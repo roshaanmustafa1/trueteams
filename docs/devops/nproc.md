@@ -1,6 +1,6 @@
 # TrueTeams on shared cPanel hosting
 
-The repository records an account budget of 100 Linux tasks. Confirm the
+The repository records an account budget of 150 Linux tasks (actual CloudLinux NPROC limit verified in cPanel on 28 December 2026, raised from 100 to 150 that evening). Confirm the
 current CloudLinux NPROC limit and fault history in cPanel Resource Usage.
 Count all apps, scheduled commands, shells and deployment work under the
 account. A connection, request or JavaScript timer does not equal a thread.
@@ -46,7 +46,7 @@ cPanel's peak and fault counters. Restricted process visibility can undercount.
 Record API latency, database acquisition timeouts and delayed mail as well.
 Use observed restart overlap plus deployment overhead to tune the reserve.
 
-The workflow uses the lower of 100 and a numeric shell limit. It stops before
+The workflow uses the lower of 150 and a numeric shell limit. It stops before
 replacing live files if the visible account has fewer than 30 spare tasks or
 the count cannot be read. This is a point-in-time estimate. If blocked,
 inspect other jobs and reschedule after the peak. The shell environment only

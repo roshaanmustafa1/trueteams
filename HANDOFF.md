@@ -2,6 +2,8 @@
 
 ## Shared hosting NPROC tuning (28 December 2026)
 
+- Actual CloudLinux NPROC limit verified in cPanel 28 December 2026: 150 (raised from 100 that evening, 152 faults that day). Deploy guard budget updated 100 to 150, reserve stays 30.
+
 - Branch main, local changes pending. Existing untracked claude-deploy-note.txt, deploy-output/ and paste-claude.ps1 left alone. Backup at ../trueteams-pre-nproc-20261228-211107.tar.gz.
 - .github/workflows/deploy-production.yml and scripts/package-deploy.mjs reuse the CI Prisma build, omit Next cache, check thread headroom, scope rollback to this release and sequence restart requests.
 - apps/api/src config, database, app, snapshot and work repositories bound pool, mail and snapshot work. apps/web/server.js, next.config.mjs and features/messages reduce startup and polling work. Both .env.example files point to docs/devops/nproc.md.

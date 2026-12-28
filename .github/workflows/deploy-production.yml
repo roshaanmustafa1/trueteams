@@ -83,7 +83,7 @@ jobs:
           release_id=$1
           # Count Linux threads, including other apps running under this user.
           # Leave room for npm and an overlapping Passenger generation.
-          budget=100
+          budget=150
           reserve=30
           shell_limit=$(ulimit -u)
           if [[ $shell_limit =~ ^[0-9]+$ ]] && (( shell_limit < budget )); then
