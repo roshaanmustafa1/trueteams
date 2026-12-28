@@ -46,7 +46,7 @@ jobs:
           # browser calls trueteams.net/api/... and Next rewrites it to
           # the API via API_PROXY_URL in the cPanel web app env.
           # Without this the web app builds in demo mode, login breaks.
-          NEXT_PUBLIC_API_BASE_URL: https://trueteams.net
+          NEXT_PUBLIC_API_BASE_URL: https://api.trueteams.net
           # Next bakes rewrites into the build manifest, so the proxy
           # target must also be present at build time, not only in
           # the cPanel runtime env.
