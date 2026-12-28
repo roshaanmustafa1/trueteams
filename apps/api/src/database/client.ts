@@ -1,13 +1,25 @@
 import { PrismaPg } from "@prisma/adapter-pg"
+import { PrismaNeon } from "@prisma/adapter-neon"
+import { neonConfig } from "@neondatabase/serverless"
+import ws from "ws"
 import { ConflictException } from "@nestjs/common"
 import { PrismaClient, type Prisma } from "../generated/prisma/client.js"
 
 export type Database = PrismaClient
 export type Transaction = Prisma.TransactionClient
 
+// WHM blocks outbound 5432, so Neon goes over HTTPS/WebSocket (443).
+// Local Docker Postgres keeps the plain pg adapter.
+function neonAdapter(url: string) {
+  neonConfig.webSocketConstructor = ws
+  return new PrismaNeon({ connectionString: url })
+}
+
 export async function connectDatabase(url: string): Promise<Database> {
   const database = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: url }),
+    adapter: url.includes("neon.tech")
+      ? neonAdapter(url)
+      : new PrismaPg({ connectionString: url }),
   })
   // A privileged role would silently bypass tenant isolation.
   const [role] = await database.$queryRaw<{ unsafe: boolean }[]>`

@@ -1,0 +1,153 @@
+# Deploy production (trueteams) - push to main builds on GitHub and
+# deploys to the WHM/cPanel account. No staging.
+#
+# Server layout (cPanel account: trueteams):
+#   /home/trueteams/trueteams-web   Node app, startup server.js
+#   /home/trueteams/trueteams-api   Node app, startup dist/main.js
+# Runtime env lives in the cPanel Node app settings, never in git.
+#
+# NPROC care: build happens on the runner. On the server we only extract,
+# run npm install when a package.json changed, regenerate the Prisma
+# client, fix the @trueteams package links, and restart.
+#
+# Database migrations are NOT run here. If a change adds a migration,
+# run `prisma migrate deploy` from the PC (DIRECT_URL = trueteams_owner)
+# BEFORE pushing, so the new code never meets an old schema.
+name: Deploy production (trueteams)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: deploy-trueteams-production
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      WHM_HOST: ${{ secrets.WHM_HOST }}
+      WHM_USER: ${{ secrets.WHM_USER }}
+      WHM_PORT: ${{ secrets.WHM_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Package release
+        run: |
+          node scripts/package-deploy.mjs
+          tar -czf release.tar.gz -C deploy-output/release .
+          ls -lh release.tar.gz
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WHM_SSH_KEY }}
+      - name: Set up known_hosts
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.WHM_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Transfer release
+        run: |
+          scp -P "$WHM_PORT" -o StrictHostKeyChecking=yes \
+            release.tar.gz "$WHM_USER@$WHM_HOST:~/incoming-trueteams.tar.gz"
+      - name: Deploy on server
+        run: |
+          ssh -p "$WHM_PORT" -o StrictHostKeyChecking=yes \
+            "$WHM_USER@$WHM_HOST" 'bash -s' <<'EOF'
+          set -euo pipefail
+          cd "$HOME"
+          exec 9>"$HOME/deploy-trueteams.lock"
+          flock -n 9 || { echo "deploy already running"; exit 1; }
+          rm -rf deploy-staging
+          mkdir deploy-staging
+          tar -xzf incoming-trueteams.tar.gz -C deploy-staging
+          rm -f incoming-trueteams.tar.gz
+          test -f deploy-staging/api/dist/main.js
+          test -f deploy-staging/web/.next/BUILD_ID
+          test -f deploy-staging/web/server.js
+          # Backup for rollback (build output only, not node_modules)
+          rm -rf deploy-previous
+          mkdir -p deploy-previous/api deploy-previous/web
+          [ -d trueteams-api/dist ] && cp -a trueteams-api/dist deploy-previous/api/
+          [ -d trueteams-web/.next ] && cp -a trueteams-web/.next deploy-previous/web/
+          # Sync new code, keep server node_modules untouched
+          rsync -a --delete --exclude node_modules deploy-staging/api/ trueteams-api/
+          rsync -a --delete --exclude node_modules deploy-staging/web/ trueteams-web/
+          cp deploy-staging/tsconfig.base.json tsconfig.base.json
+          rm -rf deploy-staging
+          # npm install only when dependencies changed
+          for app in trueteams-api trueteams-web; do
+            hash=$(md5sum "$app/package.json" | cut -d' ' -f1)
+            if [ "$(cat "$app/.deploy-pkg-hash" 2>/dev/null)" != "$hash" ]; then
+              echo "dependencies changed in $app - npm install"
+              ( source "$HOME/nodevenv/$app/22/bin/activate" && cd "$app" && npm install --no-audit --no-fund )
+              printf '%s' "$hash" > "$app/.deploy-pkg-hash"
+            else
+              echo "dependencies unchanged in $app - skipping npm install"
+            fi
+          done
+          # Prisma client (schema may have changed) + package link fix.
+          # cPanel node_modules is a symlink into nodevenv, so npm's
+          # relative file: links break; absolute links fix @trueteams/*.
+          source "$HOME/nodevenv/trueteams-api/22/bin/activate"
+          cd "$HOME/trueteams-api"
+          ./node_modules/.bin/prisma generate
+          mkdir -p node_modules/@trueteams
+          for p in api-contracts types validation; do
+            rm -rf "node_modules/@trueteams/$p"
+            ln -s "$HOME/trueteams-api/local-packages/$p" "node_modules/@trueteams/$p"
+          done
+          node -e "import('@trueteams/api-contracts').then(()=>console.log('api-contracts import OK'))"
+          cd "$HOME"
+          # Restart both Passenger apps
+          mkdir -p trueteams-api/tmp trueteams-web/tmp
+          touch trueteams-api/tmp/restart.txt trueteams-web/tmp/restart.txt
+          echo "DEPLOYED $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> deploy-trueteams.log
+          EOF
+      - name: Health check
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 10 "https://api.trueteams.net/health" | grep -q '"status":"ok"' \
+               && curl -fsS --max-time 10 -o /dev/null "https://trueteams.net"; then
+              echo "HEALTHY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "health check failed"
+          exit 1
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          ssh -p "$WHM_PORT" -o StrictHostKeyChecking=yes \
+            "$WHM_USER@$WHM_HOST" 'bash -s' <<'EOF'
+          set -euo pipefail
+          cd "$HOME"
+          [ -d deploy-previous/api/dist ] || { echo "no previous release"; exit 1; }
+          rm -rf trueteams-api/dist trueteams-web/.next
+          mv deploy-previous/api/dist trueteams-api/dist
+          mv deploy-previous/web/.next trueteams-web/.next
+          touch trueteams-api/tmp/restart.txt trueteams-web/tmp/restart.txt
+          echo "ROLLBACK $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> deploy-trueteams.log
+          EOF
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 10 "https://api.trueteams.net/health" | grep -q '"status":"ok"'; then
+              echo "rollback healthy again - deploy failed"
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "rollback health check FAILED"
+          exit 1
