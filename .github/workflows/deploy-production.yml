@@ -82,9 +82,16 @@ jobs:
           mkdir -p deploy-previous/api deploy-previous/web
           [ -d trueteams-api/dist ] && cp -a trueteams-api/dist deploy-previous/api/
           [ -d trueteams-web/.next ] && cp -a trueteams-web/.next deploy-previous/web/
-          # Sync new code, keep server node_modules untouched
-          rsync -a --delete --exclude node_modules deploy-staging/api/ trueteams-api/
-          rsync -a --delete --exclude node_modules deploy-staging/web/ trueteams-web/
+          # Sync new code, keep server node_modules untouched.
+          # No rsync on this server: clear each app folder except
+          # node_modules/tmp/hash, then copy the release in.
+          for pair in "api trueteams-api" "web trueteams-web"; do
+            set -- $pair
+            find "$2" -mindepth 1 -maxdepth 1 \
+              ! -name node_modules ! -name tmp ! -name .deploy-pkg-hash \
+              -exec rm -rf {} +
+            cp -a "deploy-staging/$1/." "$2/"
+          done
           cp deploy-staging/tsconfig.base.json tsconfig.base.json
           rm -rf deploy-staging
           # npm install only when dependencies changed
