@@ -66,7 +66,9 @@ jobs:
         run: |
           ssh -p "$WHM_PORT" -o StrictHostKeyChecking=yes \
             "$WHM_USER@$WHM_HOST" 'bash -s' <<'EOF'
-          set -euo pipefail
+          # No set -u: the nodevenv activate script reads CL_VIRTUAL_ENV
+          # before setting it, which aborts under nounset.
+          set -eo pipefail
           cd "$HOME"
           exec 9>"$HOME/deploy-trueteams.lock"
           flock -n 9 || { echo "deploy already running"; exit 1; }
