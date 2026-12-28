@@ -380,6 +380,12 @@ export const messages: Record<string, [string, string, string, string]> = {
     "Escribe tu correo arriba y luego reenvía el enlace de confirmación.",
     "Saisissez votre e-mail ci-dessus, puis renvoyez le lien de confirmation.",
   ],
+  "Email confirmed. Sign in to continue.": [
+    "تم تأكيد البريد الإلكتروني. سجل الدخول للمتابعة.",
+    "E-Mail bestätigt. Melde dich an, um fortzufahren.",
+    "Correo confirmado. Inicia sesión para continuar.",
+    "E-mail confirmé. Connectez-vous pour continuer.",
+  ],
   "Forgot password?": [
     "هل نسيت كلمة المرور؟",
     "Passwort vergessen?",

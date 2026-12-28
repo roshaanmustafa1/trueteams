@@ -81,6 +81,19 @@ const modes: Record<
   },
 }
 
+/**
+ * Where a verification link lands. The sign-in page checks for the session
+ * the verification created and continues to the original destination, or
+ * asks the person to sign in if no session arrived with the redirect.
+ */
+function verificationCallback() {
+  return (
+    location.origin +
+    "/sign-in?confirmed=1&next=" +
+    encodeURIComponent(nextPath())
+  )
+}
+
 /** Sends one account form and returns what to tell the person. */
 async function submitAccount(mode: AuthMode, form: FormData) {
   const value = (name: string) => String(form.get(name) ?? "")
@@ -113,7 +126,7 @@ async function submitAccount(mode: AuthMode, form: FormData) {
     // without it the link would return them to the API host. It must be
     // this site's own origin or the API refuses it as untrusted.
     await request("/api/auth/sign-in/email", {
-      body: { email, password, callbackURL: location.origin + nextPath() },
+      body: { email, password, callbackURL: verificationCallback() },
     })
     location.replace(nextPath())
     return { message: "Signed in." }
@@ -125,7 +138,7 @@ async function submitAccount(mode: AuthMode, form: FormData) {
         name: value("name"),
         email,
         password,
-        callbackURL: location.origin + nextPath(),
+        callbackURL: verificationCallback(),
       },
     }
   )
@@ -162,6 +175,27 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     () => new URLSearchParams(location.search).get("error") ?? "",
     () => ""
   )
+  const confirmed = useSyncExternalStore(
+    unchanging,
+    () => new URLSearchParams(location.search).get("confirmed") === "1",
+    () => false
+  )
+  useEffect(() => {
+    if (!connected || mode !== "sign-in" || !confirmed) return
+    let live = true
+    request("/api/auth/get-session")
+      .then((session) => {
+        if (!live) return
+        if (session) location.replace(nextPath())
+        else setResult("Email confirmed. Sign in to continue.")
+      })
+      .catch(() => {
+        if (live) setResult("Email confirmed. Sign in to continue.")
+      })
+    return () => {
+      live = false
+    }
+  }, [confirmed, mode])
   useEffect(() => {
     if (cooldown <= 0) return
     const timer = setTimeout(() => setCooldown(cooldown - 1), 1000)
@@ -237,7 +271,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     setError("")
     try {
       await request("/api/auth/send-verification-email", {
-        body: { email, callbackURL: location.origin + nextPath() },
+        body: { email, callbackURL: verificationCallback() },
       })
       setUnverifiedEmail(email)
       setResult(
