@@ -83,7 +83,14 @@ export function createAuth(
       ? prismaAdapter(database, { provider: "postgresql" })
       : memoryAdapter(tables),
     trustedOrigins: [config.appUrl],
-    rateLimit: { enabled: true },
+    rateLimit: {
+      enabled: true,
+      customRules: {
+        // Verification mail is a spam vector; five a minute per address is
+        // plenty beside the resend button's own cooldown.
+        "/send-verification-email": { window: 60, max: 5 },
+      },
+    },
     hooks: { before: checkIds },
     advanced: {
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
@@ -109,12 +116,22 @@ export function createAuth(
     },
     emailVerification: {
       sendOnSignUp: Boolean(config.smtp),
+      // An unverified account whose first link expired gets a fresh one by
+      // trying to sign in; without this it could never get in at all.
+      sendOnSignIn: Boolean(config.smtp),
+      // One hour, stated rather than inherited so the mail text stays true.
+      expiresIn: 60 * 60,
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user, url }) => {
         mailer.send({
           to: user.email,
           subject: "Confirm your TrueTeams email",
-          text: "Confirm your email address:\n" + url,
+          text:
+            "Confirm your email address:\n" +
+            url +
+            "\n\nThe link works for one hour. If it expires, sign in again" +
+            " or use the resend button and a new link will be sent." +
+            "\n\nIf you did not create this account, ignore this email.",
         })
       },
     },

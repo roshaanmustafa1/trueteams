@@ -2,11 +2,16 @@
 
 import { Eye, EyeOff } from "lucide-react"
 import Link from "next/link"
-import { useState, useSyncExternalStore, type FormEvent } from "react"
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { connected, nextPath, request } from "../api/client"
+import { ApiRequestError, connected, nextPath, request } from "../api/client"
 import { SocialButtons } from "./social-buttons"
 import { useTranslation } from "react-i18next"
 
@@ -90,7 +95,9 @@ async function submitAccount(mode: AuthMode, form: FormData) {
     await request("/api/auth/request-password-reset", {
       body: { email, redirectTo: location.origin + "/reset-password" },
     })
-    return "If an account uses that email, a reset link is on its way."
+    return {
+      message: "If an account uses that email, a reset link is on its way.",
+    }
   }
   if (mode === "reset") {
     const token = new URLSearchParams(location.search).get("token")
@@ -99,12 +106,17 @@ async function submitAccount(mode: AuthMode, form: FormData) {
     await request("/api/auth/reset-password", {
       body: { token, newPassword: password },
     })
-    return "Password saved. You can sign in with it now."
+    return { message: "Password saved. You can sign in with it now." }
   }
   if (mode === "sign-in") {
-    await request("/api/auth/sign-in/email", { body: { email, password } })
+    // The callback is where a fresh verification link lands the person;
+    // without it the link would return them to the API host. It must be
+    // this site's own origin or the API refuses it as untrusted.
+    await request("/api/auth/sign-in/email", {
+      body: { email, password, callbackURL: location.origin + nextPath() },
+    })
     location.replace(nextPath())
-    return "Signed in."
+    return { message: "Signed in." }
   }
   const created = await request<{ token: string | null }>(
     "/api/auth/sign-up/email",
@@ -119,9 +131,12 @@ async function submitAccount(mode: AuthMode, form: FormData) {
   )
   // No session means the address has to be confirmed first.
   if (!created.token)
-    return "Check your email and follow the link to confirm your address."
+    return {
+      message: "Check your email and follow the link to confirm your address.",
+      unverifiedEmail: email,
+    }
   location.replace(nextPath())
-  return "Account created."
+  return { message: "Account created." }
 }
 
 const unchanging = () => () => {}
@@ -136,6 +151,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [result, setResult] = useState("")
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
+  // Set when the account exists but its address is not confirmed yet, so
+  // the resend button knows where the new link goes.
+  const [unverifiedEmail, setUnverifiedEmail] = useState("")
+  const [resending, setResending] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+  // A verification link that expired lands back here with ?error=... .
+  const linkError = useSyncExternalStore(
+    unchanging,
+    () => new URLSearchParams(location.search).get("error") ?? "",
+    () => ""
+  )
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = setTimeout(() => setCooldown(cooldown - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [cooldown])
   const missingToken = useSyncExternalStore(
     unchanging,
     () => !new URLSearchParams(location.search).get("token"),
@@ -163,13 +194,62 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     }
     setBusy(true)
     try {
-      setResult(await submitAccount(mode, form))
+      const outcome = await submitAccount(mode, form)
+      setResult(outcome.message)
+      if (outcome.unverifiedEmail) {
+        setUnverifiedEmail(outcome.unverifiedEmail)
+        // The sign-up mail just went out; do not offer an instant resend.
+        setCooldown(60)
+      }
       if (mode === "forgot" || mode === "reset") element.reset()
       if (mode === "reset") setDone(true)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Try again.")
+      const notVerified =
+        reason instanceof ApiRequestError &&
+        reason.status === 403 &&
+        /not verified/i.test(reason.message)
+      if (notVerified) {
+        // Signing in already sent a fresh link; the button is the fallback
+        // if that mail does not arrive.
+        setUnverifiedEmail(String(form.get("email") ?? ""))
+        setCooldown(60)
+        setError(
+          "Your email is not confirmed yet. A new confirmation link was " +
+            "just sent; check your inbox, then sign in again."
+        )
+      } else {
+        setError(reason instanceof Error ? reason.message : "Try again.")
+      }
     }
     setBusy(false)
+  }
+  async function resendVerification() {
+    const email =
+      unverifiedEmail ||
+      document.querySelector<HTMLInputElement>('[name="email"]')?.value ||
+      ""
+    if (!email) {
+      setError("Enter your email above, then resend the confirmation link.")
+      document.querySelector<HTMLInputElement>('[name="email"]')?.focus()
+      return
+    }
+    setResending(true)
+    setError("")
+    try {
+      await request("/api/auth/send-verification-email", {
+        body: { email, callbackURL: location.origin + nextPath() },
+      })
+      setUnverifiedEmail(email)
+      setResult(
+        "If that address still needs confirming, a new link is on its way."
+      )
+      setCooldown(60)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Try again.")
+      if (reason instanceof ApiRequestError && reason.status === 429)
+        setCooldown(60)
+    }
+    setResending(false)
   }
   if (connected && mode === "reset" && missingToken)
     return (
@@ -317,6 +397,34 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       >
         {t(result)}
       </p>
+      {connected &&
+        (mode === "sign-in" || mode === "sign-up") &&
+        (unverifiedEmail || linkError) && (
+          <div className="space-y-3 sm:col-span-2">
+            {linkError && !unverifiedEmail && (
+              <p role="alert" className="text-sm text-destructive">
+                {t(
+                  "That confirmation link is no longer valid. Enter your " +
+                    "email above and resend a new one."
+                )}
+              </p>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="h-[3.25rem] w-full rounded-full text-base font-semibold"
+              disabled={resending || cooldown > 0}
+              onClick={resendVerification}
+            >
+              {resending
+                ? t("Sending...")
+                : cooldown > 0
+                  ? t("Resend in {{seconds}}s", { seconds: cooldown })
+                  : t("Resend verification email")}
+            </Button>
+          </div>
+        )}
     </form>
   )
 }

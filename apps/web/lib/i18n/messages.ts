@@ -336,6 +336,50 @@ export const messages: Record<string, [string, string, string, string]> = {
     "Solo vista previa: aún no se envía ni se guarda nada de lo que escribas.",
     "Aperçu uniquement : rien de ce que vous saisissez n’est encore envoyé ni enregistré.",
   ],
+  "Resend verification email": [
+    "إعادة إرسال بريد التأكيد",
+    "Bestätigungs-E-Mail erneut senden",
+    "Reenviar correo de verificación",
+    "Renvoyer l'e-mail de confirmation",
+  ],
+  "Sending...": [
+    "جارٍ الإرسال...",
+    "Wird gesendet...",
+    "Enviando...",
+    "Envoi...",
+  ],
+  "Resend in {{seconds}}s": [
+    "إعادة الإرسال بعد {{seconds}} ث",
+    "Erneut senden in {{seconds}} s",
+    "Reenviar en {{seconds}} s",
+    "Renvoyer dans {{seconds}} s",
+  ],
+  "If that address still needs confirming, a new link is on its way.": [
+    "إذا كان هذا العنوان ما زال بحاجة إلى التأكيد، فالرابط الجديد في طريقه إليك.",
+    "Wenn diese Adresse noch bestätigt werden muss, ist ein neuer Link unterwegs.",
+    "Si esa dirección aún necesita confirmación, un nuevo enlace va en camino.",
+    "Si cette adresse doit encore être confirmée, un nouveau lien est en route.",
+  ],
+  "That confirmation link is no longer valid. Enter your email above and resend a new one.":
+    [
+      "لم يعد رابط التأكيد هذا صالحًا. أدخل بريدك أعلاه وأعد إرسال رابط جديد.",
+      "Dieser Bestätigungslink ist nicht mehr gültig. Gib oben deine E-Mail ein und sende einen neuen.",
+      "Ese enlace de confirmación ya no es válido. Escribe tu correo arriba y reenvía uno nuevo.",
+      "Ce lien de confirmation n'est plus valide. Saisissez votre e-mail ci-dessus et renvoyez-en un nouveau.",
+    ],
+  "Your email is not confirmed yet. A new confirmation link was just sent; check your inbox, then sign in again.":
+    [
+      "لم يتم تأكيد بريدك بعد. تم إرسال رابط تأكيد جديد للتو؛ تحقق من بريدك ثم سجل الدخول مرة أخرى.",
+      "Deine E-Mail ist noch nicht bestätigt. Ein neuer Bestätigungslink wurde gerade gesendet; prüfe dein Postfach und melde dich dann erneut an.",
+      "Tu correo aún no está confirmado. Acabamos de enviar un nuevo enlace de confirmación; revisa tu bandeja y vuelve a iniciar sesión.",
+      "Votre e-mail n'est pas encore confirmé. Un nouveau lien de confirmation vient d'être envoyé ; vérifiez votre boîte de réception, puis reconnectez-vous.",
+    ],
+  "Enter your email above, then resend the confirmation link.": [
+    "أدخل بريدك أعلاه، ثم أعد إرسال رابط التأكيد.",
+    "Gib oben deine E-Mail ein und sende dann den Bestätigungslink erneut.",
+    "Escribe tu correo arriba y luego reenvía el enlace de confirmación.",
+    "Saisissez votre e-mail ci-dessus, puis renvoyez le lien de confirmation.",
+  ],
   "Forgot password?": [
     "هل نسيت كلمة المرور؟",
     "Passwort vergessen?",
