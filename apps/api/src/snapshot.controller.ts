@@ -29,38 +29,33 @@ export class SnapshotController {
     @Req() request: ApiRequest
   ): Promise<WorkspaceSnapshot> {
     const { workspaceId: id, userId } = scope
-    const [
-      { members },
-      projects,
-      tasks,
-      subtasks,
-      comments,
-      attachments,
-      activity,
-      read,
-      documents,
-      time,
-      issues,
-      tests,
-      timer,
-    ] = await Promise.all([
+    // Keep each wave within the shared hosting pool.
+    const [{ members }, projects, tasks, activity] = await Promise.all([
       this.auth.api.listMembers({
         headers: fromNodeHeaders(request.headers),
         query: { organizationId: id },
       }),
       this.work.listProjects(id),
       this.work.listTasks(id),
+      this.work.listActivity(id, ACTIVITY_LIMIT),
+    ])
+    const [subtasks, comments, attachments, read] = await Promise.all([
       this.work.listSubtasks(id),
       this.work.listComments(id),
       this.work.listAttachments(id),
-      this.work.listActivity(id),
-      this.work.readActivityIds(id, userId),
+      this.work.readActivityIds(
+        id,
+        userId,
+        activity.map((a) => a.id)
+      ),
+    ])
+    const [documents, time, issues, tests] = await Promise.all([
       this.records.list("documents", id),
       this.records.list("time", id),
       this.records.list("issues", id),
       this.records.list("tests", id),
-      this.records.getTimer(userId),
     ])
+    const timer = await this.records.getTimer(userId)
     return {
       viewerId: userId,
       members: members.map((m) => ({
@@ -74,7 +69,7 @@ export class SnapshotController {
       subtasks,
       comments,
       attachments,
-      activity: activity.slice(0, ACTIVITY_LIMIT).map((a) => ({
+      activity: activity.map((a) => ({
         ...a,
         // What you did yourself is never unread.
         read: a.actorId === userId || read.has(a.id),

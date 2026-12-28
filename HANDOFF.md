@@ -1,5 +1,13 @@
 # Worklane Handoff
 
+## Shared hosting NPROC tuning (28 December 2026)
+
+- Branch main, local changes pending. Existing untracked claude-deploy-note.txt, deploy-output/ and paste-claude.ps1 left alone. Backup at ../trueteams-pre-nproc-20261228-211107.tar.gz.
+- .github/workflows/deploy-production.yml and scripts/package-deploy.mjs reuse the CI Prisma build, omit Next cache, check thread headroom, scope rollback to this release and sequence restart requests.
+- apps/api/src config, database, app, snapshot and work repositories bound pool, mail and snapshot work. apps/web/server.js, next.config.mjs and features/messages reduce startup and polling work. Both .env.example files point to docs/devops/nproc.md.
+- Verified 28 December 2026 on the PC: typecheck, lint and build pass (web 19 routes, next.config.mjs loaded); API tests 11 pass, 1 skipped (PostgreSQL). dist/generated/prisma/client.js imports without server-side generation; its runtime comes from the @prisma/client dependency. Polling cleanup/backoff/hidden-pause, snapshot activity limit/read filter and pool config defaults were simulation-tested. Workflow YAML and embedded bash syntax checked. Fixes during review: rollback no longer restarts web when the thread check blocked the deploy before live files changed; formatting in client.ts and nproc.md. No browser, live SSH, deployment or cPanel changes. No measured NPROC result; rollback still restores build directories only and /health can answer from the old Passenger generation.
+- Next, confirm hosting budget and Passenger settings, apply startup variables and measure idle, peak and restart counts. Check pool latency and mail delays before adjusting defaults.
+
 ## Task delete (26 December 2026, Claude Code)
 
 - DELETE /api/v1/workspaces/:id/tasks/:taskId, owners and admins only. UI: card menu and task details, with a confirm prompt.

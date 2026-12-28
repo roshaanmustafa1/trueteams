@@ -46,10 +46,14 @@ export interface WorkRepository {
   ): Promise<Uint8Array | undefined>
   deleteAttachment(workspaceId: string, id: string): Promise<void>
   /** Newest first. */
-  listActivity(workspaceId: string): Promise<ActivityRecord[]>
+  listActivity(workspaceId: string, limit?: number): Promise<ActivityRecord[]>
   addActivity(entries: ActivityRecord[]): Promise<void>
   /** Read state belongs to one user. */
-  readActivityIds(workspaceId: string, userId: string): Promise<Set<string>>
+  readActivityIds(
+    workspaceId: string,
+    userId: string,
+    ids?: string[]
+  ): Promise<Set<string>>
   setActivityRead(
     workspaceId: string,
     userId: string,

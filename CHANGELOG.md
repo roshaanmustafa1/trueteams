@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Reduced shared-host deployment work and staggered Passenger restart requests. Added a thread headroom check and release-specific rollback guard.
+- Limited production database and mail concurrency, bounded snapshot activity reads and paused hidden-tab chat polling. Collapsed chat refreshes every 15 seconds and presence expires when the tab remains hidden.
+
 - Owners and admins can now delete a task, from the card menu or the task details. Its comments, files, checklist, activity and logged time go with it; linked issues stay without the link.
 
 - Added a language choice to the web app (English, Arabic, German, Spanish, French) with right-to-left layout for Arabic, using react-i18next. The choice is kept in the browser.

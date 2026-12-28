@@ -19,6 +19,7 @@ import { Attachment } from "./attachment"
 import { ChatMenu } from "./chat-menu"
 import { FILE_LIMIT, messagesProvider, type Chat, type Message } from "./data"
 import type { ChatPrefs } from "./prefs"
+import { pollVisible } from "./poll-visible"
 import { statusText, Typing, type Presence } from "./status"
 import {
   chatKey,
@@ -277,31 +278,15 @@ function Conversation({
 
   useEffect(() => {
     const target: Chat = member ? { member } : project ? { project } : null
-    let active = true
-    let busy = false
-    function load() {
-      if (busy) return
-      busy = true
-      messagesProvider
-        .list(workspace, target)
-        .then((next) => {
-          if (!active) return
-          setMessages(next)
-          setFailed(false)
-        })
-        .catch(() => {
-          if (active) setFailed(true)
-        })
-        .finally(() => (busy = false))
-    }
-    load()
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load()
-    }, REFRESH_MS)
-    return () => {
-      active = false
-      clearInterval(timer)
-    }
+    return pollVisible(
+      REFRESH_MS,
+      () => messagesProvider.list(workspace, target),
+      (next) => {
+        setMessages(next)
+        setFailed(false)
+      },
+      () => setFailed(true)
+    )
   }, [workspace, member, project, sent])
 
   // Without what this person deleted from their own view.
@@ -316,27 +301,16 @@ function Conversation({
   }, [newestId])
   useEffect(() => {
     const target: Chat = member ? { member } : project ? { project } : null
-    let active = true
-    function report() {
-      const visible = document.visibilityState === "visible"
-      messagesProvider
-        .status(workspace, {
+    return pollVisible(
+      STATUS_MS,
+      () =>
+        messagesProvider.status(workspace, {
           chat: target,
           typing: Date.now() - lastKey.current < IDLE_MS,
-          // Seen only if the window could actually be looked at.
-          readAt: visible ? newestTime : undefined,
-        })
-        .then((next) => {
-          if (active) setOthers(next)
-        })
-        .catch(() => {})
-    }
-    report()
-    const timer = setInterval(report, STATUS_MS)
-    return () => {
-      active = false
-      clearInterval(timer)
-    }
+          readAt: newestTime,
+        }),
+      setOthers
+    )
   }, [workspace, member, project, newestTime, pulse])
   const typing = others.typing.length
   useLayoutEffect(() => {

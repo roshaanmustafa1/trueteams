@@ -2,6 +2,8 @@
 
 Status values: NOT STARTED, IN PROGRESS, BLOCKED, READY FOR REVIEW, READY FOR QA, COMPLETED.
 
+**P0 · Shared hosting NPROC · IN PROGRESS** — Local deployment and runtime changes prepared. Host settings, peak measurements and regression checks pending. See [runbook](docs/devops/nproc.md).
+
 | Category | Task | Description                                  | Priority | Status           | Dependencies          | Assigned agent | Completion / testing notes                                                                                                                                 | Outstanding issues                                                                          |
 | -------- | ---- | -------------------------------------------- | -------- | ---------------- | --------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | 01       | 01-A | Core monorepo, web and API foundation        | P0       | READY FOR QA     | None                  | Codex          | Lint, typecheck, build, format passed in isolated core worktree                                                                                            | Local integration into master approved                                                      |

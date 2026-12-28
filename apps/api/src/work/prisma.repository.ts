@@ -297,11 +297,15 @@ export class PrismaWorkRepository implements WorkRepository {
     )
   }
 
-  async listActivity(workspaceId: string): Promise<ActivityRecord[]> {
+  async listActivity(
+    workspaceId: string,
+    limit?: number
+  ): Promise<ActivityRecord[]> {
     const rows = await this.in(workspaceId, (tx) =>
       tx.activity.findMany({
         where: { tenantId: workspaceId },
         orderBy: { seq: "desc" },
+        ...(limit !== undefined && { take: limit }),
       })
     )
     return rows.map((row) => ({
@@ -331,10 +335,15 @@ export class PrismaWorkRepository implements WorkRepository {
       })
     )
   }
-  async readActivityIds(workspaceId: string, userId: string) {
+  async readActivityIds(workspaceId: string, userId: string, ids?: string[]) {
+    if (ids?.length === 0) return new Set<string>()
     const rows = await this.in(workspaceId, (tx) =>
       tx.activityRead.findMany({
-        where: { tenantId: workspaceId, userId },
+        where: {
+          tenantId: workspaceId,
+          userId,
+          ...(ids && { activityId: { in: ids } }),
+        },
         select: { activityId: true },
       })
     )

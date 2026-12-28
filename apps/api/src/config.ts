@@ -12,6 +12,7 @@ const schema = z.object({
   AUTH_SECRET: z.string().min(32).optional(),
   /** The restricted application role. Without it data is kept in memory. */
   DATABASE_URL: z.string().optional(),
+  DATABASE_POOL_MAX: z.coerce.number().int().positive().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().default(465),
   SMTP_USER: z.string().optional(),
@@ -28,6 +29,7 @@ export type Config = {
   secret: string
   trustProxy: number
   databaseUrl?: string
+  databasePoolMax?: number
   smtp?: {
     host: string
     port: number
@@ -60,6 +62,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     )
   return {
     production,
+    databasePoolMax: values.DATABASE_POOL_MAX ?? (production ? 4 : 10),
     host: values.API_HOST,
     port: values.API_PORT,
     apiUrl: values.API_URL,

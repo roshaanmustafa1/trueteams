@@ -7,8 +7,7 @@
 # Runtime env lives in the cPanel Node app settings, never in git.
 #
 # NPROC care: build happens on the runner. On the server we only extract,
-# run npm install when a package.json changed, regenerate the Prisma
-# client, fix the @trueteams package links, and restart.
+# install changed dependencies, fix package links and restart in sequence.
 #
 # Database migrations are NOT run here. If a change adds a migration,
 # run `prisma migrate deploy` from the PC (DIRECT_URL = trueteams_owner)
@@ -42,9 +41,7 @@ jobs:
           cache: pnpm
       - name: Install and build
         env:
-          # Baked into the web bundle at build time. Same origin: the
-          # browser calls trueteams.net/api/... and Next rewrites it to
-          # the API via API_PROXY_URL in the cPanel web app env.
+          # The browser calls the API subdomain directly.
           # Without this the web app builds in demo mode, login breaks.
           NEXT_PUBLIC_API_BASE_URL: https://api.trueteams.net
           # Next bakes rewrites into the build manifest, so the proxy
@@ -73,20 +70,40 @@ jobs:
           scp -P "$WHM_PORT" -o StrictHostKeyChecking=yes \
             release.tar.gz "$WHM_USER@$WHM_HOST:~/incoming-trueteams.tar.gz"
       - name: Deploy on server
+        id: deploy
         run: |
           ssh -p "$WHM_PORT" -o StrictHostKeyChecking=yes \
-            "$WHM_USER@$WHM_HOST" 'bash -s' <<'EOF'
+            "$WHM_USER@$WHM_HOST" 'bash -s -- ${{ github.run_id }}-${{ github.run_attempt }}' <<'EOF'
           # No set -u: the nodevenv activate script reads CL_VIRTUAL_ENV
           # before setting it, which aborts under nounset.
           set -eo pipefail
           cd "$HOME"
           exec 9>"$HOME/deploy-trueteams.lock"
           flock -n 9 || { echo "deploy already running"; exit 1; }
+          release_id=$1
+          # Count Linux threads, including other apps running under this user.
+          # Leave room for npm and an overlapping Passenger generation.
+          budget=100
+          reserve=30
+          shell_limit=$(ulimit -u)
+          if [[ $shell_limit =~ ^[0-9]+$ ]] && (( shell_limit < budget )); then
+            budget=$shell_limit
+          fi
+          used=$(ps -u "$UID" -o nlwp= | awk '{n += $1} END {print n+0}')
+          echo "Account threads before deploy: $used (budget $budget, reserve $reserve)"
+          if (( used == 0 || used + reserve > budget )); then
+            echo "Cannot confirm enough NPROC headroom. Live files unchanged."
+            exit 1
+          fi
+          export UV_THREADPOOL_SIZE=2
+          export NODE_OPTIONS="${NODE_OPTIONS:-} --v8-pool-size=1"
+          export npm_config_maxsockets=4
           rm -rf deploy-staging
           mkdir deploy-staging
           tar -xzf incoming-trueteams.tar.gz -C deploy-staging
           rm -f incoming-trueteams.tar.gz
           test -f deploy-staging/api/dist/main.js
+          test -f deploy-staging/api/dist/generated/prisma/client.js
           test -f deploy-staging/web/.next/BUILD_ID
           test -f deploy-staging/web/server.js
           # Backup for rollback (build output only, not node_modules)
@@ -94,6 +111,7 @@ jobs:
           mkdir -p deploy-previous/api deploy-previous/web
           [ -d trueteams-api/dist ] && cp -a trueteams-api/dist deploy-previous/api/
           [ -d trueteams-web/.next ] && cp -a trueteams-web/.next deploy-previous/web/
+          printf '%s' "$release_id" > deploy-previous/release-id
           # Sync new code, keep server node_modules untouched.
           # No rsync on this server: clear each app folder except
           # node_modules/tmp/hash, then copy the release in.
@@ -101,6 +119,7 @@ jobs:
             set -- $pair
             find "$2" -mindepth 1 -maxdepth 1 \
               ! -name node_modules ! -name tmp ! -name .deploy-pkg-hash \
+              ! -name .htaccess ! -name .env ! -name '.env.*' \
               -exec rm -rf {} +
             cp -a "deploy-staging/$1/." "$2/"
           done
@@ -111,30 +130,37 @@ jobs:
             hash=$(md5sum "$app/package.json" | cut -d' ' -f1)
             if [ "$(cat "$app/.deploy-pkg-hash" 2>/dev/null)" != "$hash" ]; then
               echo "dependencies changed in $app - npm install"
-              ( source "$HOME/nodevenv/$app/22/bin/activate" && cd "$app" && npm install --no-audit --no-fund )
+              ( source "$HOME/nodevenv/$app/22/bin/activate" && cd "$app" && npm install --no-audit --no-fund --foreground-scripts )
               printf '%s' "$hash" > "$app/.deploy-pkg-hash"
             else
               echo "dependencies unchanged in $app - skipping npm install"
             fi
           done
-          # Prisma client (schema may have changed) + package link fix.
+          # CI already compiled the generated Prisma client into dist.
           # cPanel node_modules is a symlink into nodevenv, so npm's
           # relative file: links break; absolute links fix @trueteams/*.
-          source "$HOME/nodevenv/trueteams-api/22/bin/activate"
           cd "$HOME/trueteams-api"
-          ./node_modules/.bin/prisma generate
           mkdir -p node_modules/@trueteams
           for p in api-contracts types validation; do
             rm -rf "node_modules/@trueteams/$p"
             ln -s "$HOME/trueteams-api/local-packages/$p" "node_modules/@trueteams/$p"
+            test -f "node_modules/@trueteams/$p/dist/index.js"
           done
-          node -e "import('@trueteams/api-contracts').then(()=>console.log('api-contracts import OK'))"
           cd "$HOME"
-          # Restart both Passenger apps
           mkdir -p trueteams-api/tmp trueteams-web/tmp
-          touch trueteams-api/tmp/restart.txt trueteams-web/tmp/restart.txt
-          echo "DEPLOYED $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> deploy-trueteams.log
+          touch trueteams-api/tmp/restart.txt
           EOF
+      - name: Wait for API before restarting web
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 10 https://api.trueteams.net/health | grep -q '"status":"ok"'; then
+              ssh -p "$WHM_PORT" -o StrictHostKeyChecking=yes \
+                "$WHM_USER@$WHM_HOST" 'touch "$HOME/trueteams-web/tmp/restart.txt" && echo "DEPLOYED $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$HOME/deploy-trueteams.log"'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
       - name: Health check
         run: |
           for i in $(seq 1 24); do
@@ -148,21 +174,39 @@ jobs:
           echo "health check failed"
           exit 1
       - name: Rollback on failure
-        if: failure()
+        if: failure() && steps.deploy.outcome != 'skipped'
         run: |
+          # Deploy thread check par ruka ho to live files change nahi huin:
+          # rollback aur web restart dono skip karo.
+          if ! ssh -p "$WHM_PORT" -o StrictHostKeyChecking=yes \
+              "$WHM_USER@$WHM_HOST" 'test -f "$HOME/deploy-previous/release-id" && test "$(cat "$HOME/deploy-previous/release-id")" = "${{ github.run_id }}-${{ github.run_attempt }}"'; then
+            echo "No live change in this run, rollback not needed"
+            exit 0
+          fi
           ssh -p "$WHM_PORT" -o StrictHostKeyChecking=yes \
             "$WHM_USER@$WHM_HOST" 'bash -s' <<'EOF'
           set -euo pipefail
           cd "$HOME"
-          [ -d deploy-previous/api/dist ] || { echo "no previous release"; exit 1; }
+          [[ -f deploy-previous/release-id && $(<deploy-previous/release-id) == "${{ github.run_id }}-${{ github.run_attempt }}" ]] || { echo "No live change in this run"; exit 1; }
+          [ -d deploy-previous/api/dist ] && [ -d deploy-previous/web/.next ] || { echo "no previous release"; exit 1; }
           rm -rf trueteams-api/dist trueteams-web/.next
           mv deploy-previous/api/dist trueteams-api/dist
           mv deploy-previous/web/.next trueteams-web/.next
-          touch trueteams-api/tmp/restart.txt trueteams-web/tmp/restart.txt
+          touch trueteams-api/tmp/restart.txt
           echo "ROLLBACK $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> deploy-trueteams.log
           EOF
           for i in $(seq 1 12); do
             if curl -fsS --max-time 10 "https://api.trueteams.net/health" | grep -q '"status":"ok"'; then
+              break
+            fi
+            sleep 5
+          done
+          # Restore web even when API recovery timed out.
+          ssh -p "$WHM_PORT" -o StrictHostKeyChecking=yes \
+            "$WHM_USER@$WHM_HOST" 'touch "$HOME/trueteams-web/tmp/restart.txt"'
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 10 -o /dev/null "https://trueteams.net" \
+              && curl -fsS --max-time 10 "https://api.trueteams.net/health" | grep -q '"status":"ok"'; then
               echo "rollback healthy again - deploy failed"
               exit 1
             fi

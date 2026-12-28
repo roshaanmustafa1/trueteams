@@ -18,6 +18,7 @@ function fail(msg) {
 
 for (const p of [
   "apps/api/dist/main.js",
+  "apps/api/dist/generated/prisma/client.js",
   "apps/web/.next/BUILD_ID",
   "apps/web/server.js",
   ...PACKAGES.map((n) => `packages/${n}/dist/index.js`),
@@ -31,6 +32,7 @@ mkdirSync(out, { recursive: true })
 const skip = (src) => {
   const parts = src.split(/[\\/]/)
   if (parts.includes("node_modules") || parts.includes(".turbo")) return false
+  if (parts.at(-2) === ".next" && parts.at(-1) === "cache") return false
   const base = parts[parts.length - 1]
   if (base === ".env" || base.startsWith(".env.") && base !== ".env.example") return false
   if (base.endsWith(".tsbuildinfo")) return false

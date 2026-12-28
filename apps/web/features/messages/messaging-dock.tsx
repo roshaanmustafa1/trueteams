@@ -20,13 +20,15 @@ import { Avatar } from "../dashboard/shared"
 import { ChatMenu } from "./chat-menu"
 import { ChatWindow, iconButton, windowClass } from "./chat-window"
 import { useChatPrefs } from "./prefs"
+import { pollVisible } from "./poll-visible"
 import { messagesProvider, type Chat, type Recent } from "./data"
 import { chatKey, ContactAvatar, contacts, listTime } from "./parts"
 import { PresenceDot, type Presence } from "./status"
 import { useTranslation } from "react-i18next"
 
 const REFRESH_MS = 4000
-const HEARTBEAT_MS = 20_000
+const COLLAPSED_MS = 15_000
+const HEARTBEAT_MS = 30_000
 const tabs = ["Direct", "Teams", "Archived"] as const
 
 /** The messaging bar in the corner of every page, with its chat window. */
@@ -44,45 +46,21 @@ export function MessagingDock() {
   const [query, setQuery] = useState("")
   const [presence, setPresence] = useState<Record<string, Presence>>({})
 
-  // Also while the tab is in the background: the person is still online.
   useEffect(() => {
-    let active = true
-    function beat() {
-      messagesProvider
-        .status(workspace)
-        .then((next) => {
-          if (active) setPresence(next.presence)
-        })
-        .catch(() => {})
-    }
-    beat()
-    const timer = setInterval(beat, HEARTBEAT_MS)
-    return () => {
-      active = false
-      clearInterval(timer)
-    }
+    return pollVisible(
+      HEARTBEAT_MS,
+      () => messagesProvider.status(workspace),
+      (next) => setPresence(next.presence)
+    )
   }, [workspace])
 
   useEffect(() => {
-    let active = true
-    function load() {
-      messagesProvider
-        .recent(workspace, viewer)
-        .then((next) => {
-          if (active) setRecent(next)
-        })
-        // The open conversation reports connection problems.
-        .catch(() => {})
-    }
-    load()
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load()
-    }, REFRESH_MS)
-    return () => {
-      active = false
-      clearInterval(timer)
-    }
-  }, [workspace, viewer, sent])
+    return pollVisible(
+      dock ? REFRESH_MS : COLLAPSED_MS,
+      () => messagesProvider.recent(workspace, viewer),
+      setRecent
+    )
+  }, [workspace, viewer, sent, dock])
 
   const newestOf = (target: Chat) =>
     recent.find((r) => chatKey(r.chat) === chatKey(target))?.last

@@ -21,7 +21,7 @@ import { MemoryWorkRepository } from "./work/memory.repository.js"
 export async function createApp(
   config: Config,
   {
-    jobs = createJobQueue(),
+    jobs = createJobQueue(config.production ? { concurrency: 1 } : {}),
     mailer = createMailer(config.smtp, jobs),
   }: {
     jobs?: JobQueue
@@ -32,7 +32,7 @@ export async function createApp(
   if (config.production && !config.databaseUrl)
     throw new Error("Production needs DATABASE_URL.")
   const database = config.databaseUrl
-    ? await connectDatabase(config.databaseUrl)
+    ? await connectDatabase(config.databaseUrl, config.databasePoolMax)
     : undefined
   const memory = new MemoryRecordsRepository()
   const records = database ? new PrismaRecordsRepository(database) : memory

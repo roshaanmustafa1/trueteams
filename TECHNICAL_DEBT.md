@@ -1,5 +1,7 @@
 # Technical Debt and Open Risks
 
+**NPROC (P0)** — Confirm the account limit, process visibility, Passenger instance limits and peak thread counts on the host. The 30-task deploy reserve and four-connection API pool are provisional. Check latency, mail backlog and rollback overlap. See [runbook](docs/devops/nproc.md).
+
 | ID    | Issue                                                                        | Impact                                                      | Follow-up                                                                                    |
 | ----- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | TD-01 | Corrected database privilege setup has not been exercised against PostgreSQL | The resulting function privileges are not engine-verified   | Run bootstrap in isolated PostgreSQL and inspect effective/default privileges                |

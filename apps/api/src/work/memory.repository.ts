@@ -129,16 +129,17 @@ export class MemoryWorkRepository implements WorkRepository {
       (s) => s.workspaceId !== workspaceId || s.id !== id
     )
   }
-  async listActivity(workspaceId: string) {
+  async listActivity(workspaceId: string, limit?: number) {
     return structuredClone(
-      this.activity.filter((a) => a.workspaceId === workspaceId)
+      this.activity.filter((a) => a.workspaceId === workspaceId).slice(0, limit)
     )
   }
   async addActivity(entries: ActivityRecord[]) {
     this.activity.unshift(...structuredClone(entries))
   }
-  async readActivityIds(workspaceId: string, userId: string) {
-    return new Set(this.reads.get(workspaceId + ":" + userId))
+  async readActivityIds(workspaceId: string, userId: string, ids?: string[]) {
+    const read = this.reads.get(workspaceId + ":" + userId)
+    return new Set(ids ? ids.filter((id) => read?.has(id)) : read)
   }
   async setActivityRead(
     workspaceId: string,
