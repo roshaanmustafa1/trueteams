@@ -65,6 +65,7 @@ export function CardMenu({
   const { t } = useTranslation()
   const { data, open, save } = useWorkspace()
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [opened] = useState(task)
   const [title, setTitle] = useState(task.title)
   const [query, setQuery] = useState("")
   const [error, setError] = useState("")
@@ -118,10 +119,16 @@ export function CardMenu({
   }
   /** The card as it is, with some of it changed. */
   function edit(changes: Partial<TaskFields>, then?: "close" | "stay") {
+    // Typed over a value that someone else has changed since the menu opened:
+    // the older version makes the server refuse instead of undoing their work.
+    const outdated = (["title", "start", "due"] as const).some(
+      (field) => field in changes && task[field] !== opened[field]
+    )
     return run(
       {
         type: "edit",
         id: task.id,
+        version: outdated ? opened.version : task.version,
         fields: {
           title: task.title,
           project: task.project,
@@ -199,7 +206,7 @@ export function CardMenu({
             onSubmit={(event) => {
               event.preventDefault()
               const name = title.trim()
-              if (!name || name === task.title) return onClose()
+              if (!name || name === opened.title) return onClose()
               void edit({ title: name })
             }}
           >

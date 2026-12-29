@@ -1,11 +1,17 @@
-import { Controller, Get, Inject } from "@nestjs/common"
-import type { HealthResponse } from "@trueteams/api-contracts"
+import { Controller, Get, Inject, SerializeOptions } from "@nestjs/common"
+import {
+  featuresResponseSchema,
+  healthResponseSchema,
+  type FeaturesResponse,
+  type HealthResponse,
+} from "@trueteams/api-contracts"
 import { CONFIG } from "./common/guards.js"
 import type { Config } from "./config.js"
 
 @Controller("health")
 export class HealthController {
   @Get()
+  @SerializeOptions({ schema: healthResponseSchema })
   getHealth(): HealthResponse {
     return { status: "ok" }
   }
@@ -17,7 +23,8 @@ export class FeaturesController {
   constructor(@Inject(CONFIG) private readonly config: Config) {}
 
   @Get()
-  getFeatures() {
+  @SerializeOptions({ schema: featuresResponseSchema })
+  getFeatures(): FeaturesResponse {
     return { email: Boolean(this.config.smtp) }
   }
 }

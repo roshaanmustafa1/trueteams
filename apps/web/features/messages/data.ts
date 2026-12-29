@@ -1,6 +1,16 @@
-import type { ChatStatus, MessageRecord } from "@trueteams/api-contracts"
+import {
+  chatStatusResponseSchema,
+  messageSchema,
+  type ChatStatus,
+  type MessageRecord,
+} from "@trueteams/api-contracts"
 import { base64Of, readDataUrl } from "@/lib/files"
-import { connected, request, requestFile } from "../api/client"
+import {
+  confirmWrite,
+  connected,
+  requestFile,
+  requestJson,
+} from "../api/client"
 
 export type Message = {
   id: string
@@ -49,7 +59,7 @@ const base = (workspace: string) =>
 const api: MessagesProvider = {
   async status(workspace, open) {
     const chat = open?.chat
-    return request<ChatStatus>(base(workspace) + "/status", {
+    return requestJson(base(workspace) + "/status", chatStatusResponseSchema, {
       body: open
         ? {
             chat: !chat
@@ -71,11 +81,17 @@ const api: MessagesProvider = {
       : "member" in chat
         ? "?with=" + encodeURIComponent(chat.member)
         : "?project=" + encodeURIComponent(chat.project)
-    const rows = await request<MessageRecord[]>(base(workspace) + query)
+    const rows = await requestJson(
+      base(workspace) + query,
+      messageSchema.array()
+    )
     return rows.map(toMessage)
   },
   async recent(workspace, viewer) {
-    const rows = await request<MessageRecord[]>(base(workspace) + "/recent")
+    const rows = await requestJson(
+      base(workspace) + "/recent",
+      messageSchema.array()
+    )
     return rows.map((m) => ({
       chat: m.projectId
         ? { project: m.projectId }
@@ -100,9 +116,11 @@ const api: MessagesProvider = {
       name: file.name.slice(0, 200),
       data: base64Of(await readDataUrl(file)),
     }
-    await request(base(workspace), {
-      body: { text: body, ...audience, ...(attachment && { attachment }) },
-    })
+    await confirmWrite(
+      requestJson(base(workspace), messageSchema, {
+        body: { text: body, ...audience, ...(attachment && { attachment }) },
+      })
+    )
   },
 }
 

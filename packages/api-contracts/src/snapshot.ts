@@ -1,40 +1,45 @@
-import type {
-  DocumentRecord,
-  IssueRecord,
-  TestRecord,
-  TimeRecord,
-  TimerRecord,
+import { z } from "zod"
+import { idSchema } from "@trueteams/validation"
+import {
+  documentSchema,
+  issueSchema,
+  testCaseSchema,
+  timeEntrySchema,
+  timerSchema,
 } from "./records.js"
-import type {
-  CommentRecord,
-  NotificationRecord,
-  ProjectRecord,
-  SubtaskRecord,
-  TaskAttachmentRecord,
-  TaskRecord,
-  WorkspaceRole,
+import {
+  commentSchema,
+  notificationSchema,
+  projectSchema,
+  subtaskSchema,
+  taskAttachmentSchema,
+  taskSchema,
+  workspaceRoles,
 } from "./work.js"
 
 /** Everything the dashboard shows for one workspace, in one response. */
-export type WorkspaceSnapshot = {
-  viewerId: string
-  members: {
-    userId: string
-    name: string
-    role: WorkspaceRole
-    image?: string | null
-  }[]
-  projects: ProjectRecord[]
-  tasks: TaskRecord[]
-  subtasks: SubtaskRecord[]
-  comments: CommentRecord[]
-  attachments: TaskAttachmentRecord[]
+export const snapshotSchema = z.object({
+  viewerId: idSchema,
+  members: z.array(
+    z.object({
+      userId: idSchema,
+      name: z.string(),
+      role: z.enum(workspaceRoles),
+      image: z.string().nullable(),
+    })
+  ),
+  projects: z.array(projectSchema),
+  tasks: z.array(taskSchema),
+  subtasks: z.array(subtaskSchema),
+  comments: z.array(commentSchema),
+  attachments: z.array(taskAttachmentSchema),
   /** Newest first, including the viewer's own. */
-  activity: NotificationRecord[]
-  documents: DocumentRecord[]
-  time: TimeRecord[]
-  issues: IssueRecord[]
-  tests: TestRecord[]
+  activity: z.array(notificationSchema),
+  documents: z.array(documentSchema),
+  time: z.array(timeEntrySchema),
+  issues: z.array(issueSchema),
+  tests: z.array(testCaseSchema),
   /** The viewer's running timer in this workspace. */
-  timer: TimerRecord | null
-}
+  timer: timerSchema.nullable(),
+})
+export type WorkspaceSnapshot = z.infer<typeof snapshotSchema>

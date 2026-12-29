@@ -25,7 +25,11 @@ export type Invitation = {
   expired?: boolean
 }
 export type DocumentFields = { title: string; body: string; project: string }
-export type Note = DocumentFields & { id: string; updated: number }
+export type Note = DocumentFields & {
+  id: string
+  updated: number
+  version?: number
+}
 export type TimeFields = {
   task: string
   day: string
@@ -43,7 +47,11 @@ export type IssueFields = {
   project: string
   task: string
 }
-export type Issue = IssueFields & { id: string; created: number }
+export type Issue = IssueFields & {
+  id: string
+  created: number
+  version?: number
+}
 export type TestFields = { title: string; steps: string; project: string }
 export type TestCase = TestFields & {
   id: string
@@ -69,11 +77,13 @@ export const collections = [
   "issues",
   "testCases",
 ] as const
+/** An edit names the version its form was opened on. */
+type Edited = { id?: string; version?: number | undefined }
 export type ModuleChange =
   | { type: "invite"; email: string; role: Invitation["role"] }
-  | { type: "save-document"; id?: string; fields: DocumentFields }
+  | ({ type: "save-document"; fields: DocumentFields } & Edited)
   | { type: "save-time"; id?: string; fields: TimeFields }
-  | { type: "save-issue"; id?: string; fields: IssueFields }
+  | ({ type: "save-issue"; fields: IssueFields } & Edited)
   | { type: "save-test"; id?: string; fields: TestFields }
   | { type: "test-result"; id: string; result: TestCase["result"] }
   | { type: "remove"; collection: (typeof collections)[number]; id: string }

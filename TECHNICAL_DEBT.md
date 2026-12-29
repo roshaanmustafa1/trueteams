@@ -11,6 +11,14 @@
 | TD-07 | Product terminology (workspace vs organization) and access roles are open    | Inconsistent UX/contracts/schema risk                     | Decide vocabulary and role model before business features                                    |
 | TD-08 | Performance/recovery/coverage figures in docs are proposals                  | Could be mistaken for approved guarantees                 | Obtain owner approval before treating as release criteria                                    |
 
+## API (Phase 03)
+
+- The snapshot still holds the whole workspace. Replacing it needs filtering and paging in SQL first (Phase 04), then a client cache per list (Phase 06).
+- Creates have no idempotency key, and a task with a checklist and files is several requests. Both need database work.
+- Projects, subtasks, time entries and test cases have no version, so the last save wins.
+- No OpenAPI file: `@nestjs/swagger` needs approval.
+- Better Auth keeps its own error shape. When the API is down, the Next.js proxy answers a plain-text 500.
+
 ## Demo limitations
 
 These apply only when the web app is built without `NEXT_PUBLIC_API_BASE_URL`, and to `/preview`. Notes on Categories 06 to 08 predate the API; the API now stores comments, files, invitations, roles and time.
@@ -37,7 +45,7 @@ Category 10 update: committed API tests now exist. They use node:test, not Jest 
 
 Category 11: lists are loaded per workspace and filtered and paged in the API, not in SQL. No outbox events or audit log entries are written yet. Better Auth rate limits and the job queue are still per process. The global tables need owner review.
 
-Category 11 web connection: every change reloads the whole workspace; other people's changes appear when the tab regains focus, not live. The interface does not hide actions a role cannot perform; the server refuses them with a message. Production needs the web app and API on the same site for the session cookie.
+Category 11 web connection: task, comment, list and invitation changes still reload the whole workspace, other changes apply the server's answer; other people's changes appear when the tab regains focus, not live. The interface does not hide actions a role cannot perform; the server refuses them with a message. Production needs the web app and API on the same site for the session cookie.
 
 Production backups (PITR, encryption, off-host copy, a dedicated BYPASSRLS backup role) are not set up; only a local logical restore drill has run.
 

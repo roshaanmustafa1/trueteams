@@ -17,6 +17,7 @@ import type {
   Dashboard,
   DashboardProvider,
   Change,
+  SavedChange,
   Workspace as WorkspaceInfo,
 } from "./model"
 import { dashboardProvider } from "./data/provider"
@@ -158,16 +159,25 @@ function Workspace({
   useWatchdog(!data && !error, stuck)
   useEffect(() => {
     let active = true
+    let shown = false
     function load() {
       refresh()
       provider
         .load(id)
         .then((result) => {
+          shown = true
           if (active) setData(result)
         })
         .catch((reason) => {
           if (reason instanceof ApiRequestError && reason.status === 401)
             location.replace("/sign-in")
+          else if (active && shown)
+            // What is on screen still stands; only the refresh failed.
+            toast.add({
+              id: "refresh",
+              title: tr("Could not refresh"),
+              description: tr("You are seeing the last data that was loaded."),
+            })
           else if (active) setError(true)
         })
     }
@@ -177,6 +187,8 @@ function Workspace({
       active = false
       unsubscribe()
     }
+    // The toast manager and tr change identity without a reason to reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, provider, refresh])
   const viewName = typeof view === "string" ? view : (project?.name ?? "")
   const workspaceName = data?.workspace.name
@@ -215,31 +227,39 @@ function Workspace({
   async function save(change: Change, inline = false) {
     // Moves show at once; waiting for the server makes a dropped card jump back.
     const before = data
+    let moved: Dashboard | undefined
     if (change.type === "move" && before) {
       try {
-        setData({ ...before, tasks: changeTask(before, change).tasks })
+        moved = { ...before, tasks: changeTask(before, change).tasks }
+        setData(moved)
       } catch {
         // The provider reports the problem below.
       }
     }
+    function receive({ data: next, warning }: SavedChange) {
+      if (next) setData(next)
+      if (warning)
+        toast.add({ title: tr("Change saved"), description: tr(warning) })
+    }
     try {
-      const next = await provider.update(id, change)
-      setData(next)
+      const saved = await provider.update(id, change)
+      receive(saved)
       // Starting a timer means work began, so a waiting card moves along.
       if (
         change.type === "start-timer" &&
-        next.tasks.find((t) => t.id === change.task)?.stage === "To do"
+        saved.data?.tasks.find((t) => t.id === change.task)?.stage === "To do"
       )
-        setData(
-          await provider.update(id, {
-            type: "move",
-            id: change.task,
-            stage: "In progress",
-          })
-        )
+        await provider
+          .update(id, { type: "move", id: change.task, stage: "In progress" })
+          .then(receive, () =>
+            receive({
+              warning: "The timer is running, but the card could not be moved.",
+            })
+          )
       return null
     } catch (reason) {
-      if (change.type === "move") setData(before)
+      // Unless something newer has been loaded meanwhile.
+      if (moved) setData((now) => (now === moved ? before : now))
       const message = saveErrorMessage(reason)
       if (!inline)
         toast.add({ title: "Could not save changes", description: message })
@@ -264,7 +284,8 @@ function Workspace({
     manage(async () => {
       await provider.renameWorkspace(id, name)
       refresh()
-      setData(await provider.load(id))
+      const workspace = provider.listWorkspaces().find((w) => w.id === id)
+      if (workspace) setData((now) => now && { ...now, workspace })
     })
   const deleteWorkspace = () =>
     manage(async () => {
@@ -276,7 +297,7 @@ function Workspace({
   function navigate(next: View) {
     showView(id, next)
   }
-  if (error)
+  if (error && !data)
     return (
       <main className="space-y-4 p-10">
         <p role="alert">

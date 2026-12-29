@@ -92,6 +92,8 @@ export type Task = Omit<
   start: string
   done: boolean
   description: string
+  /** Which edit of the task this is; the demo keeps none. */
+  version?: number
   subtasks: Subtask[]
   comments: TaskComment[]
 }
@@ -157,10 +159,22 @@ export type Change =
   | { type: "delete-task"; id: string }
   | { type: "toggle"; id: string }
   | { type: "create"; fields: TaskFields }
-  | { type: "edit"; id: string; fields: TaskFields }
+  | {
+      type: "edit"
+      id: string
+      fields: TaskFields
+      /** The version the form was opened on; a newer one is not replaced. */
+      version?: number | undefined
+    }
   | { type: "move"; id: string; stage: Stage; anchor?: string; after?: boolean }
   | { type: "read" }
   | { type: "layout"; hidden: Widget[] }
+/** A saved change. A warning says what did not work around it. */
+export type SavedChange = {
+  /** Left out when the change was saved but could not be read back. */
+  data?: Dashboard
+  warning?: string | undefined
+}
 export interface DashboardProvider {
   /** Signs in the data source and fetches the workspace list, if remote. */
   connect?(): Promise<void>
@@ -170,7 +184,8 @@ export interface DashboardProvider {
   /** Removes a user-created workspace and its data. */
   deleteWorkspace(id: string): Promise<void>
   load(id: string): Promise<Dashboard>
-  update(workspace: string, change: Change): Promise<Dashboard>
+  /** Rejects only if the change was not saved, or may not have been. */
+  update(workspace: string, change: Change): Promise<SavedChange>
   /** Discards saved data so the next load starts from the demo seed. */
   reset(workspace: string): Promise<void>
   /** Reports changes made elsewhere, such as another tab. */

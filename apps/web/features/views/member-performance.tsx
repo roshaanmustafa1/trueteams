@@ -1,11 +1,15 @@
 "use client"
 
 import { FormError } from "@/components/ui/form-error"
-import { measurePerformance, type Performance } from "@trueteams/api-contracts"
+import {
+  measurePerformance,
+  performanceSchema,
+  type Performance,
+} from "@trueteams/api-contracts"
 import { useEffect, useState } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Select } from "@/components/ui/select"
-import { connected, request } from "../api/client"
+import { connected, requestJson } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { assigneesOf, localDay, type Member } from "../dashboard/model"
 import { formatMinutes } from "../dashboard/modules"
@@ -63,13 +67,14 @@ function Report({ member, onOpen }: { member: Member; onOpen: () => void }) {
     }
     const load = async () =>
       connected
-        ? request<Performance>(
+        ? requestJson(
             "/api/v1/workspaces/" +
               data.workspace.id +
               "/performance/" +
               member.id +
               "?" +
-              new URLSearchParams({ ...query, offset: String(query.offset) })
+              new URLSearchParams({ ...query, offset: String(query.offset) }),
+            performanceSchema
           )
         : measurePerformance({
             ...query,

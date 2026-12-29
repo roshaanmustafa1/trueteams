@@ -1,4 +1,6 @@
+import type { ServerResponse } from "node:http"
 import {
+  BadRequestException,
   ForbiddenException,
   HttpException,
   Inject,
@@ -11,8 +13,13 @@ import {
   type ExecutionContext,
 } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
+import { APIError } from "better-auth/api"
 import { fromNodeHeaders } from "better-auth/node"
-import { workspaceRoles, type WorkspaceRole } from "@trueteams/api-contracts"
+import {
+  idSchema,
+  workspaceRoles,
+  type WorkspaceRole,
+} from "@trueteams/api-contracts"
 import type { Auth } from "../auth/auth.js"
 import type { Config } from "../config.js"
 import type { Scope } from "../work/scope.js"
@@ -58,7 +65,14 @@ export class WorkspaceGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<ScopedRequest>()
-    this.limit(request.ip ?? "unknown")
+    const wait = this.limit(request.ip ?? "unknown")
+    if (wait) {
+      context
+        .switchToHttp()
+        .getResponse<ServerResponse>()
+        .setHeader("retry-after", wait)
+      throw new HttpException("Too many requests. Try again shortly.", 429)
+    }
     // Cookies are sent by browsers automatically, so writes must name us.
     const origin = request.headers.origin
     if (
@@ -71,6 +85,8 @@ export class WorkspaceGuard implements CanActivate {
     if (!session) throw new UnauthorizedException("Sign in to continue.")
 
     const workspaceId = request.params.workspaceId ?? ""
+    if (!idSchema.safeParse(workspaceId).success)
+      throw new BadRequestException("workspaceId: Not a valid id.")
     const query = { organizationId: workspaceId }
     let role: string
     let memberIds: Set<string>
@@ -78,7 +94,9 @@ export class WorkspaceGuard implements CanActivate {
       role = (await this.auth.api.getActiveMemberRole({ headers, query })).role
       const { members } = await this.auth.api.listMembers({ headers, query })
       memberIds = new Set(members.map((m) => m.userId))
-    } catch {
+    } catch (error) {
+      // A fault, such as no database, says nothing about membership.
+      if (!(error instanceof APIError) || error.statusCode >= 500) throw error
       // The same answer whether the workspace is missing or not theirs.
       throw new NotFoundException("Workspace not found.")
     }
@@ -98,7 +116,8 @@ export class WorkspaceGuard implements CanActivate {
     return true
   }
 
-  private limit(key: string): void {
+  /** Seconds to wait when over the limit, otherwise 0. */
+  private limit(key: string): number {
     const now = Date.now()
     if (now > this.windowEnds) {
       this.hits.clear()
@@ -106,7 +125,6 @@ export class WorkspaceGuard implements CanActivate {
     }
     const count = (this.hits.get(key) ?? 0) + 1
     this.hits.set(key, count)
-    if (count > LIMIT)
-      throw new HttpException("Too many requests. Try again shortly.", 429)
+    return count > LIMIT ? Math.ceil((this.windowEnds - now) / 1000) || 1 : 0
   }
 }

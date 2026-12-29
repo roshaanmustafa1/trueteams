@@ -12,7 +12,19 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { ApiRequestError, connected, nextPath, request } from "../api/client"
+import {
+  authStatusSchema,
+  featuresResponseSchema,
+  sessionSchema,
+  signInSchema,
+  signUpSchema,
+} from "@trueteams/api-contracts"
+import {
+  ApiRequestError,
+  connected,
+  nextPath,
+  requestJson,
+} from "../api/client"
 import { SocialButtons } from "./social-buttons"
 import { useTranslation } from "react-i18next"
 
@@ -101,12 +113,12 @@ async function submitAccount(mode: AuthMode, form: FormData) {
   const email = value("email")
   const password = value("password")
   if (mode === "forgot") {
-    const server = await request<{ email: boolean }>("/api/v1/features")
+    const server = await requestJson("/api/v1/features", featuresResponseSchema)
     if (!server.email)
       throw new Error(
         "This server cannot send email yet, so no link was sent. Contact your administrator."
       )
-    await request("/api/auth/request-password-reset", {
+    await requestJson("/api/auth/request-password-reset", authStatusSchema, {
       body: { email, redirectTo: location.origin + "/reset-password" },
     })
     return {
@@ -117,7 +129,7 @@ async function submitAccount(mode: AuthMode, form: FormData) {
     const token = new URLSearchParams(location.search).get("token")
     if (!token)
       throw new Error("This reset link is not valid. Request a new one.")
-    await request("/api/auth/reset-password", {
+    await requestJson("/api/auth/reset-password", authStatusSchema, {
       body: { token, newPassword: password },
     })
     return { message: "Password saved. You can sign in with it now." }
@@ -126,25 +138,22 @@ async function submitAccount(mode: AuthMode, form: FormData) {
     // The callback is where a fresh verification link lands the person;
     // without it the link would return them to the API host. It must be
     // this site's own origin or the API refuses it as untrusted.
-    await request("/api/auth/sign-in/email", {
+    await requestJson("/api/auth/sign-in/email", signInSchema, {
       body: { email, password, callbackURL: verificationCallback() },
     })
     location.replace(nextPath())
     return { message: "Signed in." }
   }
-  const created = await request<{ token: string | null }>(
-    "/api/auth/sign-up/email",
-    {
-      body: {
-        name: value("name"),
-        email,
-        password,
-        callbackURL: verificationCallback(),
-      },
-    }
-  )
+  const created = await requestJson("/api/auth/sign-up/email", signUpSchema, {
+    body: {
+      name: value("name"),
+      email,
+      password,
+      callbackURL: verificationCallback(),
+    },
+  })
   // No session means the address has to be confirmed first.
-  if (!created.token)
+  if (!created.signedIn)
     return {
       message: "Check your email and follow the link to confirm your address.",
       unverifiedEmail: email,
@@ -184,7 +193,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   useEffect(() => {
     if (!connected || mode !== "sign-in" || !confirmed) return
     let live = true
-    request("/api/auth/get-session")
+    requestJson("/api/auth/get-session", sessionSchema)
       .then((session) => {
         if (!live) return
         if (session) location.replace(nextPath())
@@ -271,7 +280,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     setResending(true)
     setError("")
     try {
-      await request("/api/auth/send-verification-email", {
+      await requestJson("/api/auth/send-verification-email", authStatusSchema, {
         body: { email, callbackURL: verificationCallback() },
       })
       setUnverifiedEmail(email)

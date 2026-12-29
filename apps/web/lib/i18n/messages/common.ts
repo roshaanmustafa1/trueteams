@@ -1122,4 +1122,41 @@ export const common: Messages = {
     "Ya eres miembro de este espacio de trabajo.",
     "Vous êtes déjà membre de cet espace de travail.",
   ],
+  "The server sent an unexpected answer. Try again shortly.": [
+    "أرسل الخادم ردًا غير متوقع. حاول مرة أخرى بعد قليل.",
+    "Der Server hat unerwartet geantwortet. Versuche es gleich noch einmal.",
+    "El servidor envió una respuesta inesperada. Inténtalo de nuevo en breve.",
+    "Le serveur a envoyé une réponse inattendue. Réessayez dans un instant.",
+  ],
+  "Could not confirm that this was saved. Check the latest data before trying again.":
+    [
+      "تعذّر التأكد من الحفظ. راجع أحدث البيانات قبل المحاولة مرة أخرى.",
+      "Es ist unklar, ob dies gespeichert wurde. Prüfe die aktuellen Daten, bevor du es erneut versuchst.",
+      "No se pudo confirmar que se guardara. Revisa los datos actuales antes de volver a intentarlo.",
+      "Impossible de confirmer l’enregistrement. Vérifiez les données actuelles avant de réessayer.",
+    ],
+  "Change saved": [
+    "تم حفظ التغيير",
+    "Änderung gespeichert",
+    "Cambio guardado",
+    "Modification enregistrée",
+  ],
+  "Your change was saved, but the latest data could not be loaded.": [
+    "تم حفظ تغييرك، لكن تعذّر تحميل أحدث البيانات.",
+    "Deine Änderung wurde gespeichert, aber die aktuellen Daten konnten nicht geladen werden.",
+    "Tu cambio se guardó, pero no se pudieron cargar los datos más recientes.",
+    "Votre modification est enregistrée, mais les dernières données n’ont pas pu être chargées.",
+  ],
+  "Could not refresh": [
+    "تعذّر التحديث",
+    "Aktualisierung fehlgeschlagen",
+    "No se pudo actualizar",
+    "Actualisation impossible",
+  ],
+  "You are seeing the last data that was loaded.": [
+    "أنت ترى آخر بيانات تم تحميلها.",
+    "Du siehst die zuletzt geladenen Daten.",
+    "Estás viendo los últimos datos cargados.",
+    "Vous voyez les dernières données chargées.",
+  ],
 }

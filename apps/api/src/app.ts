@@ -1,4 +1,5 @@
-import { NestFactory } from "@nestjs/core"
+import { StandardSchemaSerializerInterceptor } from "@nestjs/common"
+import { NestFactory, Reflector } from "@nestjs/core"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { toNodeHandler } from "better-auth/node"
 import { AppModule } from "./app.module.js"
@@ -6,6 +7,7 @@ import { createAuth } from "./auth/auth.js"
 import {
   ApiExceptionFilter,
   limitAuthBody,
+  explainBodyError,
   limitBody,
   requestContext,
 } from "./common/http.js"
@@ -66,6 +68,11 @@ export async function createApp(
   // Only sending a message may carry a file; everything else stays small.
   app.use(limitBody)
   app.useBodyParser("json", { limit: "3mb" })
+  app.use(explainBodyError)
+  // Each route names its response schema; only what that lists is sent.
+  app.useGlobalInterceptors(
+    new StandardSchemaSerializerInterceptor(app.get(Reflector))
+  )
   app.useGlobalFilters(new ApiExceptionFilter())
   return app
 }

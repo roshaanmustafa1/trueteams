@@ -282,7 +282,7 @@ export const previewProvider: DashboardProvider = {
   renameWorkspace: async () => {},
   deleteWorkspace: async () => {},
   load: async () => data,
-  update: async () => data,
+  update: async () => ({ data }),
   reset: async () => {},
   subscribe: () => () => {},
 }

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { request } from "../api/client"
+import { passwordChangedSchema } from "@trueteams/api-contracts"
+import { requestJson } from "../api/client"
 import { SettingsSection } from "./settings-section"
 import { useTranslation } from "react-i18next"
 
@@ -28,7 +29,7 @@ export function PasswordCard() {
     setPending(true)
     setMessage({ text: "", failed: false })
     try {
-      await request("/api/auth/change-password", {
+      await requestJson("/api/auth/change-password", passwordChangedSchema, {
         body: {
           currentPassword: value("currentPassword"),
           newPassword: value("newPassword"),

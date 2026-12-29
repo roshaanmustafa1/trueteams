@@ -11,7 +11,7 @@ import {
   memberAc,
   ownerAc,
 } from "better-auth/plugins/organization/access"
-import { z } from "zod"
+import { idSchema } from "@trueteams/api-contracts"
 import { CLIENT_IP_HEADER } from "../common/http.js"
 import type { Config } from "../config.js"
 import type { Database } from "../database/client.js"
@@ -36,8 +36,15 @@ const roles = {
 // Other members load this, so a remote address is not accepted.
 const inlineImage = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
 
-/** A malformed id would otherwise reach a uuid column and fail as a 500. */
-const checkIds = createAuthMiddleware(async (ctx) => {
+/** Values PostgreSQL cannot store would otherwise fail as a 500. */
+const checkInput = createAuthMiddleware(async (ctx) => {
+  const values = [ctx.query, ctx.body, ctx.body?.data].flatMap((part) =>
+    part && typeof part === "object" ? Object.values(part) : []
+  )
+  if (values.some((v) => typeof v === "string" && v.includes("\0")))
+    throw new APIError("BAD_REQUEST", {
+      message: "Contains an unsupported character.",
+    })
   const image: unknown = ctx.body?.image
   if (
     (ctx.path === "/update-user" || ctx.path === "/sign-up/email") &&
@@ -52,7 +59,7 @@ const checkIds = createAuthMiddleware(async (ctx) => {
     ctx.body?.invitationId,
     ctx.body?.organizationId,
   ]
-  if (ids.some((id) => id != null && !z.guid().safeParse(id).success))
+  if (ids.some((id) => id != null && !idSchema.safeParse(id).success))
     throw new APIError("BAD_REQUEST", { message: "That id is not valid." })
 })
 
@@ -92,7 +99,7 @@ export function createAuth(
         "/send-verification-email": { window: 60, max: 5 },
       },
     },
-    hooks: { before: checkIds },
+    hooks: { before: checkInput },
     advanced: {
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       database: { generateId: () => randomUUID() },

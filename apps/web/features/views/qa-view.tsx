@@ -105,9 +105,10 @@ export function QaView() {
         fields={fields}
         cancel={close}
         done={close}
-        toChange={(value) => ({
+        version={issue?.version}
+        toChange={(value, version) => ({
           type: "save-issue",
-          ...(issue ? { id: issue.id } : {}),
+          ...(issue ? { id: issue.id, version } : {}),
           fields: {
             title: value("title"),
             description: value("description"),

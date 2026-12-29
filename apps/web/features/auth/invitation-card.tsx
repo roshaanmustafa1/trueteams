@@ -5,7 +5,16 @@ import { InvitationSkeleton } from "../dashboard/skeletons"
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ApiRequestError, connected, request } from "../api/client"
+import {
+  invitationAnswerSchema,
+  invitationDetailsSchema,
+  invitationStatusSchema,
+  organizationSchema,
+  sessionSchema,
+  type InvitationDetails,
+  type InvitationStatus,
+} from "@trueteams/api-contracts"
+import { ApiRequestError, connected, requestJson } from "../api/client"
 import { useTranslation } from "react-i18next"
 import { useWatchdog } from "@/hooks/use-watchdog"
 
@@ -45,28 +54,15 @@ function Preview() {
   )
 }
 
-type Details = {
-  organizationId: string
-  organizationName: string
-  inviterEmail: string
-  email: string
-}
-
-type Status = {
-  status: string
-  member?: boolean
-  organizationId?: string
-}
-
 type State =
   | { kind: "loading" }
   | { kind: "signed-out" }
-  | { kind: "ready"; details: Details; error?: string }
+  | { kind: "ready"; details: InvitationDetails; error?: string }
   | { kind: "joining"; message: string }
   | { kind: "closed"; message: string }
   | { kind: "failed"; message: string }
 
-const closed: Record<string, string> = {
+const closed: Record<InvitationStatus["status"], string> = {
   invalid:
     "This invitation link is not valid. Check the link or ask for a new invitation.",
   "wrong-account":
@@ -89,7 +85,10 @@ const reason = (error: unknown) =>
   error instanceof Error ? error.message : "Try again."
 
 const statusOf = (id: string) =>
-  request<Status>("/api/auth/invitation-status?id=" + encodeURIComponent(id))
+  requestJson(
+    "/api/auth/invitation-status?id=" + encodeURIComponent(id),
+    invitationStatusSchema
+  )
 
 const open = (organizationId: string) =>
   location.replace("/?workspace=" + encodeURIComponent(organizationId))
@@ -99,10 +98,10 @@ async function settle({
   status,
   member,
   organizationId,
-}: Status): Promise<State> {
+}: InvitationStatus): Promise<State> {
   if (member && organizationId) {
     // The address picks the workspace, so a failure here changes nothing seen.
-    await request("/api/auth/organization/set-active", {
+    await requestJson("/api/auth/organization/set-active", organizationSchema, {
       body: { organizationId },
     }).catch(() => {})
     open(organizationId)
@@ -111,15 +110,17 @@ async function settle({
       message: "You are already a member. Opening the workspace…",
     }
   }
-  return { kind: "closed", message: closed[status] ?? closed.invalid! }
+  return { kind: "closed", message: closed[status] }
 }
 
 async function load(id: string): Promise<State> {
   try {
-    if (!(await request("/api/auth/get-session"))) return { kind: "signed-out" }
+    if (!(await requestJson("/api/auth/get-session", sessionSchema)))
+      return { kind: "signed-out" }
     try {
-      const details = await request<Details>(
-        "/api/auth/organization/get-invitation?id=" + encodeURIComponent(id)
+      const details = await requestJson(
+        "/api/auth/organization/get-invitation?id=" + encodeURIComponent(id),
+        invitationDetailsSchema
       )
       return { kind: "ready", details }
     } catch (error) {
@@ -163,7 +164,7 @@ function Invitation() {
     void Promise.resolve().then(refresh)
   }, [refresh])
   async function answer(
-    details: Details,
+    details: InvitationDetails,
     action: "accept-invitation" | "reject-invitation"
   ) {
     if (sending.current) return
@@ -171,9 +172,13 @@ function Invitation() {
     setBusy(true)
     setState({ kind: "ready", details })
     try {
-      await request("/api/auth/organization/" + action, {
-        body: { invitationId: id },
-      })
+      await requestJson(
+        "/api/auth/organization/" + action,
+        invitationAnswerSchema,
+        {
+          body: { invitationId: id },
+        }
+      )
       if (action === "accept-invitation") {
         setState({
           kind: "joining",

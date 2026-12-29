@@ -1,14 +1,22 @@
 import { randomUUID } from "node:crypto"
-import type { IncomingMessage, ServerResponse } from "node:http"
+import {
+  STATUS_CODES,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http"
 import {
   Catch,
   HttpException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
+  type ArgumentMetadata,
   type ArgumentsHost,
   type ExceptionFilter,
   type PipeTransform,
 } from "@nestjs/common"
 import { BadRequestException } from "@nestjs/common"
-import type { ApiError } from "@trueteams/api-contracts"
+import { errorCodes, idSchema, type ApiError } from "@trueteams/api-contracts"
+import { isUnavailable } from "../database/client.js"
 import type { ZodType } from "zod"
 import { log } from "./log.js"
 
@@ -23,26 +31,60 @@ export type ApiRequest = IncomingMessage & {
 
 export class ZodPipe<T> implements PipeTransform<unknown, T> {
   constructor(private readonly schema: ZodType<T>) {}
-  transform(value: unknown): T {
+  transform(
+    value: unknown,
+    { data }: ArgumentMetadata = { type: "custom" }
+  ): T {
     const result = this.schema.safeParse(value)
     if (result.success) return result.data
     const issue = result.error.issues[0]
     throw new BadRequestException(
       issue
-        ? (issue.path.join(".") || "request") + ": " + issue.message
+        ? (issue.path.join(".") || data || "request") + ": " + issue.message
         : "Invalid request."
     )
   }
 }
 
-const codes: Record<number, string> = {
-  400: "invalid_request",
-  401: "unauthenticated",
-  403: "forbidden",
-  404: "not_found",
-  409: "conflict",
-  413: "too_large",
-  429: "rate_limited",
+/** For ids in the path; a malformed one never reaches the database. */
+export const validId = new ZodPipe(idSchema)
+
+/** Answers in the one error shape every client understands. */
+function sendError(
+  request: ApiRequest,
+  response: ServerResponse,
+  status: number,
+  message: string
+): void {
+  const body: ApiError = {
+    code:
+      (errorCodes as Record<number, string>)[status] ??
+      (status < 500 ? errorCodes[400] : errorCodes[500]),
+    message: message || STATUS_CODES[status] || "The request failed.",
+    ...(request.requestId ? { requestId: request.requestId } : {}),
+  }
+  response.statusCode = status
+  response.setHeader("content-type", "application/json; charset=utf-8")
+  response.end(JSON.stringify(body))
+}
+
+/** Enough to find a fault without logging a message that may hold data. */
+function faultOf(error: unknown) {
+  if (!(error instanceof Error)) return { reason: "unknown" }
+  const { code } = error as { code?: unknown }
+  const contract = error.message.startsWith("Serialization failed")
+  return {
+    reason: error.name,
+    ...(typeof code === "string" && { code }),
+    // How the answer broke its contract; Zod never quotes the value.
+    ...(contract && { contract: error.message.slice(0, 300) }),
+    at: (error.stack ?? "")
+      .split("\n")
+      .filter((line) => /^\s+at /.test(line))
+      .slice(0, 3)
+      .map((line) => line.trim())
+      .join(" | "),
+  }
 }
 
 @Catch()
@@ -51,25 +93,51 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const http = host.switchToHttp()
     const request = http.getRequest<ApiRequest>()
     const response = http.getResponse<ServerResponse>()
-    const status = error instanceof HttpException ? error.getStatus() : 500
+    const status =
+      error instanceof HttpException
+        ? error.getStatus()
+        : isUnavailable(error)
+          ? 503
+          : 500
     if (status >= 500)
       log("error", "unhandled error", {
         requestId: request.requestId ?? "",
-        reason: error instanceof Error ? error.name : "unknown",
+        ...faultOf(error),
       })
-    const body: ApiError = {
-      code: codes[status] ?? "internal_error",
-      message:
-        status < 500 && error instanceof HttpException
+    // Part of a file may be out already; ending it early shows it is cut.
+    if (response.headersSent) return void response.destroy()
+    sendError(
+      request,
+      response,
+      status,
+      status === 503
+        ? "The service is unavailable right now. Try again shortly."
+        : status < 500 && error instanceof HttpException
           ? error.message
-          : "Something went wrong.",
-      ...(request.requestId ? { requestId: request.requestId } : {}),
-    }
-    response.statusCode = status
-    response.setHeader("content-type", "application/json; charset=utf-8")
-    response.end(JSON.stringify(body))
+          : "Something went wrong."
+    )
   }
 }
+
+/** The body parser's own errors, in words that do not quote the body. */
+export function explainBodyError(
+  error: { type?: string },
+  _request: ApiRequest,
+  _response: ServerResponse,
+  next: (error: unknown) => void
+): void {
+  if (error.type === "entity.parse.failed")
+    return next(new BadRequestException("The request body is not valid JSON."))
+  if (error.type === "entity.too.large")
+    return next(new PayloadTooLargeException(TOO_LARGE))
+  if (error.type?.endsWith(".unsupported"))
+    return next(
+      new UnsupportedMediaTypeException("Send the request body as UTF-8 JSON.")
+    )
+  next(error)
+}
+
+const TOO_LARGE = "This request is too large."
 
 /** Email links carry a one-time token in the path; keep it out of logs. */
 export function safePath(url: string): string {
@@ -94,8 +162,12 @@ export function limitAuthBody(
       ? 413
       : 0
   if (!status) return next()
-  response.statusCode = status
-  response.end()
+  sendError(
+    request,
+    response,
+    status,
+    status === 411 ? "Send the length of the request body." : TOO_LARGE
+  )
 }
 
 const SLOW_REQUEST = 10_000
@@ -161,6 +233,5 @@ export function limitBody(
     )
   const length = Number(request.headers["content-length"] ?? 0)
   if (message || length <= BODY_LIMIT) return next()
-  response.statusCode = 413
-  response.end()
+  sendError(request, response, 413, TOO_LARGE)
 }

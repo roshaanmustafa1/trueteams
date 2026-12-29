@@ -23,6 +23,7 @@ export function RecordForm({
   label,
   fields,
   submitLabel,
+  version,
   toChange,
   done,
   cancel,
@@ -31,13 +32,19 @@ export function RecordForm({
   label: string
   fields: Field[]
   submitLabel: string
-  toChange: (value: (name: string) => string) => Change
+  /** Of the item being edited; the one from when the form opened is used. */
+  version?: number | undefined
+  toChange: (
+    value: (name: string) => string,
+    version: number | undefined
+  ) => Change
   done?: () => void
   cancel?: () => void
   className?: string
 }) {
   const { t } = useTranslation()
   const { save } = useWorkspace()
+  const [opened] = useState(version)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -48,7 +55,7 @@ export function RecordForm({
     setPending(true)
     setError("")
     const message = await save(
-      toChange((name) => String(form.get(name) ?? "")),
+      toChange((name) => String(form.get(name) ?? ""), opened),
       true
     )
     setPending(false)

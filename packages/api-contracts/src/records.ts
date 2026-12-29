@@ -1,6 +1,17 @@
 import { z } from "zod"
-import { calendarDaySchema, nonEmptyStringSchema } from "@trueteams/validation"
-import { pageQuerySchema, taskPriorities, taskStages } from "./work.js"
+import {
+  calendarDaySchema,
+  idSchema as id,
+  nonEmptyStringSchema,
+  textSchema,
+  timestampSchema,
+} from "@trueteams/validation"
+import {
+  pageQuerySchema,
+  pageSchema,
+  taskPriorities,
+  taskStages,
+} from "./work.js"
 
 /** Documents, time, issues, test cases and reports under /api/v1. */
 export const issueSeverities = ["Critical", "High", "Medium", "Low"] as const
@@ -12,28 +23,27 @@ export const issueStatuses = [
 ] as const
 export const testResults = ["Not run", "Passed", "Failed"] as const
 
-const id = nonEmptyStringSchema.max(100)
 /** Null means "not linked". */
 const link = id.nullable()
 const title = nonEmptyStringSchema.max(120)
-const longText = z.string().trim().max(5000)
+const longText = textSchema.trim().max(5000)
 const minutes = z.int().min(1).max(1440)
-const note = z.string().trim().max(200)
+const note = textSchema.trim().max(200)
 
 export const documentInputSchema = z.strictObject({
   title,
-  body: z.string().max(20000).default(""),
+  body: textSchema.max(20000).default(""),
   projectId: link.default(null),
 })
 export const documentPatchSchema = z.strictObject({
   version: z.int().positive(),
   title: title.optional(),
-  body: z.string().max(20000).optional(),
+  body: textSchema.max(20000).optional(),
   projectId: link.optional(),
 })
 export const documentQuerySchema = pageQuerySchema.extend({
   projectId: id.optional(),
-  query: z.string().trim().max(120).optional(),
+  query: textSchema.trim().max(120).optional(),
 })
 export const timeInputSchema = z.strictObject({
   taskId: id,
@@ -93,7 +103,7 @@ export const testPatchSchema = z.strictObject({
   projectId: link.optional(),
   result: z.enum(testResults).optional(),
 })
-export const reportQuerySchema = z.object({
+export const reportQuerySchema = z.strictObject({
   projectId: id.optional(),
   assigneeId: id.optional(),
   /** Used for "overdue"; defaults to the server's UTC day. */
@@ -115,56 +125,71 @@ export type TestInput = z.infer<typeof testInputSchema>
 export type TestPatch = z.infer<typeof testPatchSchema>
 export type ReportQuery = z.infer<typeof reportQuerySchema>
 
-type Owned = { id: string; workspaceId: string }
-export type DocumentRecord = Owned & {
-  title: string
-  body: string
-  projectId: string | null
-  updatedAt: string
-  version: number
-}
-export type TimeRecord = Owned & {
-  userId: string
-  taskId: string
-  day: string
-  minutes: number
-  note: string
-}
-export type IssueRecord = Owned & {
-  title: string
-  description: string
-  severity: (typeof issueSeverities)[number]
-  status: (typeof issueStatuses)[number]
-  assigneeId: string
-  projectId: string | null
-  taskId: string | null
-  createdAt: string
-  version: number
-}
-export type TestRecord = Owned & {
-  title: string
-  steps: string
-  projectId: string | null
-  result: (typeof testResults)[number]
-}
-export type TimerRecord = {
-  userId: string
-  workspaceId: string
-  taskId: string
-  startedAt: string
-}
-export type ReportSummary = {
-  total: number
-  completed: number
-  overdue: number
-  minutes: number
-  byStage: Record<(typeof taskStages)[number], number>
-  openByPriority: Record<(typeof taskPriorities)[number], number>
-  projects: {
-    projectId: string
-    total: number
-    completed: number
-    minutes: number
-  }[]
-  workload: { userId: string; open: number }[]
-}
+const owned = { id, workspaceId: id }
+const count = z.int().nonnegative()
+export const documentSchema = z.object({
+  ...owned,
+  title: z.string(),
+  body: z.string(),
+  projectId: link,
+  updatedAt: timestampSchema,
+  version: z.int().positive(),
+})
+export const timeEntrySchema = z.object({
+  ...owned,
+  userId: id,
+  taskId: id,
+  day: calendarDaySchema,
+  minutes: count,
+  note: z.string(),
+})
+export const issueSchema = z.object({
+  ...owned,
+  title: z.string(),
+  description: z.string(),
+  severity: z.enum(issueSeverities),
+  status: z.enum(issueStatuses),
+  assigneeId: id,
+  projectId: link,
+  taskId: link,
+  createdAt: timestampSchema,
+  version: z.int().positive(),
+})
+export const testCaseSchema = z.object({
+  ...owned,
+  title: z.string(),
+  steps: z.string(),
+  projectId: link,
+  result: z.enum(testResults),
+})
+export const timerSchema = z.object({
+  userId: id,
+  workspaceId: id,
+  taskId: id,
+  startedAt: timestampSchema,
+})
+/** Null while the caller has no timer running in this workspace. */
+export const timerResponseSchema = z.object({ timer: timerSchema.nullable() })
+export const reportSchema = z.object({
+  total: count,
+  completed: count,
+  overdue: count,
+  minutes: count,
+  byStage: z.record(z.enum(taskStages), count),
+  openByPriority: z.record(z.enum(taskPriorities), count),
+  projects: z.array(
+    z.object({ projectId: id, total: count, completed: count, minutes: count })
+  ),
+  workload: z.array(z.object({ userId: id, open: count })),
+})
+export const documentPageSchema = pageSchema(documentSchema)
+export const timePageSchema = pageSchema(timeEntrySchema)
+export const issuePageSchema = pageSchema(issueSchema)
+export const testPageSchema = pageSchema(testCaseSchema)
+
+export type DocumentRecord = z.infer<typeof documentSchema>
+export type TimeRecord = z.infer<typeof timeEntrySchema>
+export type IssueRecord = z.infer<typeof issueSchema>
+export type TestRecord = z.infer<typeof testCaseSchema>
+export type TimerRecord = z.infer<typeof timerSchema>
+export type ReportSummary = z.infer<typeof reportSchema>

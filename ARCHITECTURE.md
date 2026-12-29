@@ -6,11 +6,13 @@ The repository is a pnpm/Turborepo monorepo. `apps/web` owns the Next.js App Rou
 
 The API stores its data in PostgreSQL through Prisma (`apps/api/prisma`), with row-level security per workspace; without a database URL it runs on memory for development. Production is deployed to cPanel by `.github/workflows/deploy-production.yml` on every push to `main`. Assets in `infrastructure/database` are bootstrap and reference material, and `infrastructure/ci-templates` is not active.
 
+Both sides share the contracts in `packages/api-contracts`: Zod schemas for input, answers and errors, with the types inferred from them. Rules, routes and versioning are in [docs/api](docs/api/README.md).
+
 ## Web dashboard
 
 The App Router serves the dashboard at `/` and design examples at `/design-system`. Under `apps/web/features/dashboard`, layout handles navigation, panels handle interactions and widgets render workspace data. The URL selects workspace and project or section. The provider resolves workspace IDs against its available demo workspaces.
 
-`model.ts` defines DashboardProvider. `api-provider.ts` implements it over the API: `api-snapshot.ts` maps what is read, `api-changes.ts` sends each change and `api-preferences.ts` keeps device settings. `demo-provider.ts` implements it in localStorage, with fictional data, when no API address is built in. Authorization and tenant isolation are enforced on the server.
+`model.ts` defines DashboardProvider. `api-provider.ts` implements it over the API: `api-snapshot.ts` maps what is read, `api-changes.ts` sends each change and `api-preferences.ts` keeps device settings. `features/api/client.ts` is the only place that calls the API: each call names the schema, 204 or file it expects, and nothing is retried. `demo-provider.ts` implements it in localStorage, with fictional data, when no API address is built in. Authorization and tenant isolation are enforced on the server.
 
 ## Planned boundaries
 

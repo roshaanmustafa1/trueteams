@@ -9,19 +9,27 @@ import {
   Patch,
   Post,
   Query,
+  SerializeOptions,
   StreamableFile,
   UseGuards,
 } from "@nestjs/common"
 import {
   attachmentSchema,
+  chatStatusResponseSchema,
   chatStatusSchema,
   commentInputSchema,
+  commentSchema,
   messageInputSchema,
   messageQuerySchema,
+  messageSchema,
+  notificationPageSchema,
+  notificationSchema,
   pageQuerySchema,
   readSchema,
   subtaskInputSchema,
   subtaskPatchSchema,
+  subtaskSchema,
+  taskAttachmentSchema,
   type AttachmentInput,
   type ChatStatusInput,
   type CommentInput,
@@ -31,7 +39,7 @@ import {
   type SubtaskPatch,
 } from "@trueteams/api-contracts"
 import { Allow, WorkspaceGuard, WorkspaceScope } from "../common/guards.js"
-import { ZodPipe } from "../common/http.js"
+import { validId, ZodPipe } from "../common/http.js"
 import { ChatService } from "./chat.service.js"
 import { NotificationsService } from "./notifications.service.js"
 import type { Scope } from "./scope.js"
@@ -50,6 +58,7 @@ export class CollaborationController {
   // A private conversation is only ever read as one of its two people.
   @Get("messages")
   @Allow("read")
+  @SerializeOptions({ schema: messageSchema })
   listMessages(
     @WorkspaceScope() scope: Scope,
     @Query(new ZodPipe(messageQuerySchema)) query: MessageQuery
@@ -58,11 +67,13 @@ export class CollaborationController {
   }
   @Get("messages/recent")
   @Allow("read")
+  @SerializeOptions({ schema: messageSchema })
   listRecentMessages(@WorkspaceScope() scope: Scope) {
     return this.chat.listRecentMessages(scope)
   }
   @Post("messages")
   @Allow("write")
+  @SerializeOptions({ schema: messageSchema })
   sendMessage(
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(messageInputSchema)) input: MessageInput
@@ -73,6 +84,7 @@ export class CollaborationController {
   @Post("messages/status")
   @Allow("read")
   @HttpCode(200)
+  @SerializeOptions({ schema: chatStatusResponseSchema })
   chatStatus(
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(chatStatusSchema)) input: ChatStatusInput
@@ -81,7 +93,10 @@ export class CollaborationController {
   }
   @Get("messages/:id/attachment")
   @Allow("read")
-  async attachment(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
+  async attachment(
+    @WorkspaceScope() scope: Scope,
+    @Param("id", validId) id: string
+  ) {
     const file = await this.chat.getAttachment(scope, id)
     // Always a download: nothing uploaded is ever run as a page.
     return new StreamableFile(file.data, {
@@ -92,26 +107,29 @@ export class CollaborationController {
   }
   @Get("tasks/:taskId/comments")
   @Allow("read")
+  @SerializeOptions({ schema: commentSchema })
   listComments(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string
+    @Param("taskId", validId) taskId: string
   ) {
     return this.details.listComments(scope.workspaceId, taskId)
   }
   @Post("tasks/:taskId/comments")
   @Allow("write")
+  @SerializeOptions({ schema: commentSchema })
   addComment(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string,
+    @Param("taskId", validId) taskId: string,
     @Body(new ZodPipe(commentInputSchema)) input: CommentInput
   ) {
     return this.details.addComment(scope, taskId, input)
   }
   @Post("tasks/:taskId/attachments")
   @Allow("write")
+  @SerializeOptions({ schema: taskAttachmentSchema })
   addAttachment(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string,
+    @Param("taskId", validId) taskId: string,
     @Body(new ZodPipe(attachmentSchema)) input: AttachmentInput
   ) {
     return this.details.addAttachment(scope, taskId, input)
@@ -120,8 +138,8 @@ export class CollaborationController {
   @Allow("read")
   async taskFile(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string,
-    @Param("id") id: string
+    @Param("taskId", validId) taskId: string,
+    @Param("id", validId) id: string
   ) {
     const file = await this.details.getTaskFile(scope.workspaceId, taskId, id)
     return new StreamableFile(file.data, {
@@ -135,34 +153,37 @@ export class CollaborationController {
   @HttpCode(204)
   deleteAttachment(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string,
-    @Param("id") id: string
+    @Param("taskId", validId) taskId: string,
+    @Param("id", validId) id: string
   ) {
     return this.details.deleteAttachment(scope.workspaceId, taskId, id)
   }
   @Get("tasks/:taskId/subtasks")
   @Allow("read")
+  @SerializeOptions({ schema: subtaskSchema })
   listSubtasks(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string
+    @Param("taskId", validId) taskId: string
   ) {
     return this.details.listSubtasks(scope.workspaceId, taskId)
   }
   @Post("tasks/:taskId/subtasks")
   @Allow("write")
+  @SerializeOptions({ schema: subtaskSchema })
   addSubtask(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string,
+    @Param("taskId", validId) taskId: string,
     @Body(new ZodPipe(subtaskInputSchema)) input: SubtaskInput
   ) {
     return this.details.addSubtask(scope, taskId, input)
   }
   @Patch("tasks/:taskId/subtasks/:id")
   @Allow("write")
+  @SerializeOptions({ schema: subtaskSchema })
   updateSubtask(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string,
-    @Param("id") id: string,
+    @Param("taskId", validId) taskId: string,
+    @Param("id", validId) id: string,
     @Body(new ZodPipe(subtaskPatchSchema)) patch: SubtaskPatch
   ) {
     return this.details.updateSubtask(scope.workspaceId, taskId, id, patch)
@@ -172,8 +193,8 @@ export class CollaborationController {
   @HttpCode(204)
   deleteSubtask(
     @WorkspaceScope() scope: Scope,
-    @Param("taskId") taskId: string,
-    @Param("id") id: string
+    @Param("taskId", validId) taskId: string,
+    @Param("id", validId) id: string
   ) {
     return this.details.deleteSubtask(scope.workspaceId, taskId, id)
   }
@@ -181,6 +202,7 @@ export class CollaborationController {
   // Read state is the caller's own, so viewers may change it.
   @Get("notifications")
   @Allow("read")
+  @SerializeOptions({ schema: notificationPageSchema })
   listNotifications(
     @WorkspaceScope() scope: Scope,
     @Query(new ZodPipe(pageQuerySchema))
@@ -196,9 +218,10 @@ export class CollaborationController {
   }
   @Patch("notifications/:id")
   @Allow("read")
+  @SerializeOptions({ schema: notificationSchema })
   setRead(
     @WorkspaceScope() scope: Scope,
-    @Param("id") id: string,
+    @Param("id", validId) id: string,
     @Body(new ZodPipe(readSchema)) body: { read: boolean }
   ) {
     return this.notifications.setRead(scope, id, body.read)

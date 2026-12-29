@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { randomUUID } from "node:crypto"
 import { after, before, test } from "node:test"
 import { createApp } from "../dist/app.js"
 import { loadConfig } from "../dist/config.js"
@@ -197,7 +198,7 @@ test("accounts, roles, tenancy, work and records", async () => {
   assert.equal(
     (
       await call(owner, "POST", ws + "/tasks/bulk", {
-        ids: [a.data.id, "missing"],
+        ids: [a.data.id, randomUUID()],
         stage: "Done",
       })
     ).status,

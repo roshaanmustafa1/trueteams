@@ -2,7 +2,12 @@ import { currentLocale } from "@/lib/i18n"
 import { useEffect, useState, type ChangeEvent } from "react"
 import { Camera, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { connected, request } from "../api/client"
+import {
+  authStatusSchema,
+  sessionSchema,
+  type Session,
+} from "@trueteams/api-contracts"
+import { connected, requestJson } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { roleName } from "../dashboard/modules"
 import { Avatar } from "@/components/ui/avatar"
@@ -10,7 +15,7 @@ import { RecordForm } from "../views/record-form"
 import { SettingsSection } from "./settings-section"
 import { useTranslation } from "react-i18next"
 
-type Account = { email: string; emailVerified: boolean; createdAt: string }
+type Account = Session["user"]
 
 /** Crops to a small square, so the photo fits the API's request limit. */
 async function thumbnail(file: File) {
@@ -47,7 +52,7 @@ export function ProfileCard() {
   useEffect(() => {
     if (!connected) return
     let active = true
-    request<{ user: Account } | null>("/api/auth/get-session")
+    requestJson("/api/auth/get-session", sessionSchema)
       .then((session) => {
         if (active) setAccount(session?.user)
       })
@@ -62,7 +67,7 @@ export function ProfileCard() {
     setPending(true)
     setError("")
     try {
-      await request("/api/auth/update-user", {
+      await requestJson("/api/auth/update-user", authStatusSchema, {
         body: { image: await image() },
       })
       // Saving the unchanged preferences reloads the members with the photo.

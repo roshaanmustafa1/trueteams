@@ -64,9 +64,10 @@ export function DocumentsView() {
             value: document?.body,
           },
         ]}
-        toChange={(value) => ({
+        version={document?.version}
+        toChange={(value, version) => ({
           type: "save-document",
-          ...(document ? { id: document.id } : {}),
+          ...(document ? { id: document.id, version } : {}),
           fields: {
             title: value("title"),
             body: value("body"),

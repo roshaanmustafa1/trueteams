@@ -35,6 +35,33 @@ export async function connectDatabase(
   return database
 }
 
+/** Prisma's codes for a database that is down, unreachable or full. */
+const outages = new Set([
+  "P1000",
+  "P1001",
+  "P1002",
+  "P1008",
+  "P1010",
+  "P1011",
+  "P1017",
+  "P2024",
+  "P2028",
+  "P2037",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+])
+export function isUnavailable(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  const { code } = error as { code?: unknown }
+  return (
+    error.name === "PrismaClientInitializationError" ||
+    (typeof code === "string" && outages.has(code)) ||
+    isUnavailable(error.cause)
+  )
+}
+
 const conflicts = new Set(["P2002", "P2003", "P2034"])
 
 /**

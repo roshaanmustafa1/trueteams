@@ -1,5 +1,14 @@
 # TrueTeams Handoff
 
+## Phase 03: API contracts and transport (29 December 2026, Claude Code)
+
+- Local branch review/phase-03 on top of review/phase-01-02 (465c2a2). Not pushed, merged or deployed. No new dependency, migration, environment variable or design change.
+- Every /api/v1 route has a Zod response schema that the server enforces and the web app checks again. The web client accepts only what a call expects (JSON, 204 or a file). Malformed ids and input are a 400, a lost database is a 503, and all /api/v1 errors have one shape. See docs/api.
+- A saved change is no longer reported as failed when only the refresh fails. Editors send the version they were opened on, so a newer change is refused with a 409 instead of being overwritten.
+- Passed on Node 26.13 and 22.18: build, typecheck, lint, format, tests (API 29/29 on PostgreSQL, web 36/36). Local browser flows and a 280-screen comparison passed. Not run: production, other browsers, independent QA.
+- Deploy the API before or together with the web app: the new web app expects what the new API sends.
+- Next: independent review, then the owner decisions in the completion report, which is kept out of the repository.
+
 ## Phase 01 and 02: refactoring and shared UI (29 December 2026, Claude Code)
 
 - Local branch review/phase-01-02, not pushed, merged or deployed. A push to main deploys to production. Backup: ../trueteams-pre-phase01-20261229.tar.gz.

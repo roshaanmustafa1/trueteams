@@ -1,5 +1,11 @@
 import { z } from "zod"
-import { calendarDaySchema, nonEmptyStringSchema } from "@trueteams/validation"
+import {
+  calendarDaySchema,
+  idSchema as id,
+  nonEmptyStringSchema,
+  textSchema,
+  timestampSchema,
+} from "@trueteams/validation"
 
 /** Request and response shapes of /api/v1. */
 export const taskStages = ["To do", "In progress", "In review", "Done"] as const
@@ -8,7 +14,6 @@ export const projectAccents = ["success", "info", "warning"] as const
 export const workspaceRoles = ["owner", "admin", "member", "viewer"] as const
 export type WorkspaceRole = (typeof workspaceRoles)[number]
 
-const id = nonEmptyStringSchema.max(100)
 /** A default column or one of the project's own lists; the server checks which. */
 const stage = nonEmptyStringSchema.max(40)
 export const projectListSchema = z.strictObject({ name: stage })
@@ -20,13 +25,13 @@ const labels = z
 
 export const projectInputSchema = z.strictObject({
   name: nonEmptyStringSchema.max(60),
-  description: z.string().trim().max(500).default(""),
+  description: textSchema.trim().max(500).default(""),
   accent: z.enum(projectAccents).default("info"),
   memberIds: z.array(id).max(200).default([]),
 })
 export const projectPatchSchema = z.strictObject({
   name: nonEmptyStringSchema.max(60).optional(),
-  description: z.string().trim().max(500).optional(),
+  description: textSchema.trim().max(500).optional(),
   accent: z.enum(projectAccents).optional(),
   archived: z.boolean().optional(),
   memberIds: z.array(id).max(200).optional(),
@@ -43,7 +48,7 @@ export const taskInputSchema = z.strictObject({
   stage: stage.default("To do"),
   priority: priority.default("Medium"),
   labels: labels.default([]),
-  description: z.string().trim().max(10000).default(""),
+  description: textSchema.trim().max(10000).default(""),
 })
 export const taskPatchSchema = z.strictObject({
   /** The version the client last read; a stale one is rejected. */
@@ -57,7 +62,7 @@ export const taskPatchSchema = z.strictObject({
   stage: stage.optional(),
   priority: priority.optional(),
   labels: labels.optional(),
-  description: z.string().trim().max(10000).optional(),
+  description: textSchema.trim().max(10000).optional(),
 })
 export const taskMoveSchema = z.strictObject({
   stage,
@@ -70,8 +75,8 @@ export const taskBulkSchema = z.strictObject({
   assigneeId: id.optional(),
   priority: priority.optional(),
 })
-export const pageQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const pageQuerySchema = z.strictObject({
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(50),
 })
 export const taskQuerySchema = pageQuerySchema.extend({
@@ -79,7 +84,7 @@ export const taskQuerySchema = pageQuerySchema.extend({
   assigneeId: id.optional(),
   stage: stage.optional(),
   priority: priority.optional(),
-  query: z.string().trim().max(120).optional(),
+  query: textSchema.trim().max(120).optional(),
 })
 
 export const projectListRenameSchema = projectListSchema.extend({
@@ -96,34 +101,49 @@ export type TaskMove = z.infer<typeof taskMoveSchema>
 export type TaskBulk = z.infer<typeof taskBulkSchema>
 export type TaskQuery = z.infer<typeof taskQuerySchema>
 
-export type ProjectRecord = {
-  id: string
-  workspaceId: string
-  name: string
-  description: string
-  accent: (typeof projectAccents)[number]
-  archived: boolean
-  memberIds: string[]
+/**
+ * Responses. Unknown fields are dropped, so a newer server may add one
+ * without breaking an older client.
+ */
+const owned = { id, workspaceId: id }
+export const projectSchema = z.object({
+  ...owned,
+  name: z.string(),
+  description: z.string(),
+  accent: z.enum(projectAccents),
+  archived: z.boolean(),
+  memberIds: z.array(id),
   /** Its own board columns, after the default ones. */
-  lists: string[]
+  lists: z.array(z.string()),
   /** Who made each of those lists: its name to a member id. */
-  listOwners: Record<string, string>
-}
-export type TaskRecord = {
-  id: string
-  workspaceId: string
-  projectId: string
-  assigneeId: string
-  coAssigneeIds: string[]
-  title: string
-  description: string
-  start: string
-  due: string
-  stage: string
-  priority: (typeof taskPriorities)[number]
-  labels: string[]
-  version: number
-}
+  listOwners: z.record(z.string(), id),
+})
+export const taskSchema = z.object({
+  ...owned,
+  projectId: id,
+  assigneeId: id,
+  coAssigneeIds: z.array(id),
+  title: z.string(),
+  description: z.string(),
+  start: calendarDaySchema,
+  due: calendarDaySchema,
+  stage: z.string(),
+  priority,
+  labels: z.array(z.string()),
+  version: z.int().positive(),
+})
+/** One page of a filtered list; total counts every match. */
+export const pageSchema = <T extends z.ZodType>(item: T) =>
+  z.object({
+    items: z.array(item),
+    page: z.int().positive(),
+    pageSize: z.int().positive(),
+    total: z.int().nonnegative(),
+  })
+export const taskPageSchema = pageSchema(taskSchema)
+
+export type ProjectRecord = z.infer<typeof projectSchema>
+export type TaskRecord = z.infer<typeof taskSchema>
 export type Page<T> = {
   items: T[]
   page: number
@@ -153,37 +173,54 @@ export const activityActions = [
 export type CommentInput = z.infer<typeof commentInputSchema>
 export type SubtaskInput = z.infer<typeof subtaskInputSchema>
 export type SubtaskPatch = z.infer<typeof subtaskPatchSchema>
-export type CommentRecord = {
-  id: string
-  workspaceId: string
-  taskId: string
-  authorId: string
-  text: string
-  createdAt: string
-}
-export type SubtaskRecord = {
-  id: string
-  workspaceId: string
-  taskId: string
-  title: string
-  done: boolean
-}
-export type ActivityRecord = {
-  id: string
-  workspaceId: string
-  taskId: string
-  actorId: string
-  action: (typeof activityActions)[number]
-  createdAt: string
+export const commentSchema = z.object({
+  ...owned,
+  taskId: id,
+  authorId: id,
+  text: z.string(),
+  createdAt: timestampSchema,
+})
+export const subtaskSchema = z.object({
+  ...owned,
+  taskId: id,
+  title: z.string(),
+  done: z.boolean(),
+})
+export const activitySchema = z.object({
+  ...owned,
+  taskId: id,
+  actorId: id,
+  action: z.enum(activityActions),
+  createdAt: timestampSchema,
   /** Kept when a change moved a task between lists or changed its due date. */
-  fromStage?: string
-  toStage?: string
-  fromDue?: string
-  toDue?: string
-}
+  fromStage: z.string().exactOptional(),
+  toStage: z.string().exactOptional(),
+  fromDue: calendarDaySchema.exactOptional(),
+  toDue: calendarDaySchema.exactOptional(),
+})
 /** Activity by someone else, with the caller's own read state. */
-export type NotificationRecord = ActivityRecord & { read: boolean }
+export const notificationSchema = activitySchema.extend({ read: z.boolean() })
+export const notificationPageSchema = pageSchema(notificationSchema)
 
+export type CommentRecord = z.infer<typeof commentSchema>
+export type SubtaskRecord = z.infer<typeof subtaskSchema>
+export type ActivityRecord = z.infer<typeof activitySchema>
+export type NotificationRecord = z.infer<typeof notificationSchema>
+
+/** What an upload may be served as; anything but a known image is just bytes. */
+export const fileTypes = [
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "application/octet-stream",
+] as const
+export type FileType = (typeof fileTypes)[number]
+const fileInfo = {
+  name: z.string(),
+  type: z.string(),
+  size: z.int().nonnegative(),
+}
 export const ATTACHMENT_BYTES = 2 * 1024 * 1024
 export const attachmentSchema = z.strictObject({
   name: nonEmptyStringSchema.max(200),
@@ -199,7 +236,7 @@ export const messageInputSchema = z
   .strictObject({
     to: id.optional(),
     projectId: id.optional(),
-    text: z.string().trim().max(4000).default(""),
+    text: textSchema.trim().max(4000).default(""),
     attachment: attachmentSchema.optional(),
   })
   .refine((m) => !(m.to && m.projectId), "Choose a person or a project.")
@@ -215,38 +252,40 @@ export const chatStatusSchema = z.strictObject({
     .optional(),
   typing: z.boolean().default(false),
   /** The time of the newest message on screen. */
-  readAt: z.iso.datetime().optional(),
+  readAt: timestampSchema.optional(),
 })
 export type ChatStatusInput = z.infer<typeof chatStatusSchema>
-export type ChatStatus = {
+export const chatStatusResponseSchema = z.object({
   /** Members who have ever been active, by id. */
-  presence: Record<string, { online: boolean; lastActiveAt: string }>
+  presence: z.record(
+    id,
+    z.object({ online: z.boolean(), lastActiveAt: timestampSchema })
+  ),
   /** Who else is typing in the open chat. */
-  typing: string[]
+  typing: z.array(id),
   /** How far the other person has read a private chat. */
-  readAt: string | null
-}
+  readAt: timestampSchema.nullable(),
+})
+export type ChatStatus = z.infer<typeof chatStatusResponseSchema>
 export type AttachmentInput = z.infer<typeof attachmentSchema>
 /** A file kept with a task; its bytes are fetched separately. */
-export type TaskAttachmentRecord = {
-  id: string
-  workspaceId: string
-  taskId: string
-  name: string
-  type: string
-  size: number
-  createdAt: string
-}
+export const taskAttachmentSchema = z.object({
+  ...owned,
+  taskId: id,
+  ...fileInfo,
+  createdAt: timestampSchema,
+})
+export type TaskAttachmentRecord = z.infer<typeof taskAttachmentSchema>
 export type MessageInput = z.infer<typeof messageInputSchema>
 export type MessageQuery = z.infer<typeof messageQuerySchema>
-export type MessageRecord = {
-  id: string
-  workspaceId: string
-  senderId: string
-  recipientId: string | null
-  projectId: string | null
-  text: string
-  createdAt: string
+export const messageSchema = z.object({
+  ...owned,
+  senderId: id,
+  recipientId: id.nullable(),
+  projectId: id.nullable(),
+  text: z.string(),
+  createdAt: timestampSchema,
   /** Its bytes are fetched separately. */
-  attachment: { name: string; type: string; size: number } | null
-}
+  attachment: z.object(fileInfo).nullable(),
+})
+export type MessageRecord = z.infer<typeof messageSchema>

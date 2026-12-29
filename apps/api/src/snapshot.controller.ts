@@ -1,5 +1,16 @@
-import { Controller, Get, Inject, Req, UseGuards } from "@nestjs/common"
-import type { WorkspaceRole, WorkspaceSnapshot } from "@trueteams/api-contracts"
+import {
+  Controller,
+  Get,
+  Inject,
+  Req,
+  SerializeOptions,
+  UseGuards,
+} from "@nestjs/common"
+import {
+  snapshotSchema,
+  workspaceRoles,
+  type WorkspaceSnapshot,
+} from "@trueteams/api-contracts"
 import { fromNodeHeaders } from "better-auth/node"
 import type { Auth } from "./auth/auth.js"
 import { Allow, AUTH, WorkspaceGuard, WorkspaceScope } from "./common/guards.js"
@@ -13,6 +24,10 @@ import type { Scope } from "./work/scope.js"
 
 const ACTIVITY_LIMIT = 500
 
+/** Better Auth may store several, as "admin,member"; the strongest counts. */
+const highestRole = (stored: string) =>
+  workspaceRoles.find((role) => stored.split(",").includes(role)) ?? "viewer"
+
 @Controller("api/v1/workspaces/:workspaceId")
 @UseGuards(WorkspaceGuard)
 export class SnapshotController {
@@ -24,6 +39,7 @@ export class SnapshotController {
 
   @Get("snapshot")
   @Allow("read")
+  @SerializeOptions({ schema: snapshotSchema })
   async snapshot(
     @WorkspaceScope() scope: Scope,
     @Req() request: ApiRequest
@@ -62,7 +78,7 @@ export class SnapshotController {
         userId: m.userId,
         name: m.user.name,
         image: m.user.image ?? null,
-        role: m.role as WorkspaceRole,
+        role: highestRole(m.role),
       })),
       projects,
       tasks,

@@ -540,4 +540,24 @@ export const tasks: Messages = {
       '¿Eliminar "{{name}}" para todos? También se eliminarán sus comentarios, archivos, lista de verificación y tiempo registrado. No se puede deshacer.',
       "Supprimer « {{name}} » pour tout le monde ? Ses commentaires, fichiers, liste de contrôle et temps saisi seront aussi supprimés. Cette action est irréversible.",
     ],
+  "The task was created, but part of its checklist or files was not saved. Open the task to add the rest.":
+    [
+      "تم إنشاء المهمة، لكن لم يُحفظ جزء من قائمة التحقق أو الملفات. افتح المهمة لإضافة الباقي.",
+      "Die Aufgabe wurde erstellt, aber ein Teil der Checkliste oder Dateien wurde nicht gespeichert. Öffne die Aufgabe, um den Rest hinzuzufügen.",
+      "La tarea se creó, pero parte de su lista o de sus archivos no se guardó. Abre la tarea para añadir el resto.",
+      "La tâche a été créée, mais une partie de sa liste ou de ses fichiers n’a pas été enregistrée. Ouvrez-la pour ajouter le reste.",
+    ],
+  "Some of the files were not saved. Check the list before adding them again.":
+    [
+      "لم تُحفظ بعض الملفات. راجع القائمة قبل إضافتها مرة أخرى.",
+      "Einige Dateien wurden nicht gespeichert. Prüfe die Liste, bevor du sie erneut hinzufügst.",
+      "Algunos archivos no se guardaron. Revisa la lista antes de volver a añadirlos.",
+      "Certains fichiers n’ont pas été enregistrés. Vérifiez la liste avant de les ajouter à nouveau.",
+    ],
+  "The timer is running, but the card could not be moved.": [
+    "المؤقت يعمل، لكن تعذّر نقل البطاقة.",
+    "Der Timer läuft, aber die Karte konnte nicht verschoben werden.",
+    "El temporizador está en marcha, pero no se pudo mover la tarjeta.",
+    "Le minuteur tourne, mais la carte n’a pas pu être déplacée.",
+  ],
 }

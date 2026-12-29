@@ -9,23 +9,35 @@ import {
   Patch,
   Post,
   Query,
+  SerializeOptions,
   Req,
   UseGuards,
 } from "@nestjs/common"
 import {
   documentInputSchema,
+  documentPageSchema,
   documentPatchSchema,
   documentQuerySchema,
+  documentSchema,
   issueInputSchema,
+  issuePageSchema,
   issuePatchSchema,
   issueQuerySchema,
+  issueSchema,
   pageQuerySchema,
   reportQuerySchema,
+  reportSchema,
+  testCaseSchema,
   testInputSchema,
+  testPageSchema,
   testPatchSchema,
+  timeEntrySchema,
   timeInputSchema,
+  timePageSchema,
   timePatchSchema,
   timeQuerySchema,
+  timerResponseSchema,
+  timerSchema,
   timerStartSchema,
   timerStopSchema,
   type DocumentInput,
@@ -51,7 +63,7 @@ import {
   WorkspaceGuard,
   WorkspaceScope,
 } from "../common/guards.js"
-import { ZodPipe, type ApiRequest } from "../common/http.js"
+import { validId, ZodPipe, type ApiRequest } from "../common/http.js"
 import type { Scope } from "../work/scope.js"
 import { RecordsService } from "./records.service.js"
 
@@ -65,6 +77,7 @@ export class RecordsController {
 
   @Get("documents")
   @Allow("read")
+  @SerializeOptions({ schema: documentPageSchema })
   listDocuments(
     @WorkspaceScope() scope: Scope,
     @Query(new ZodPipe(documentQuerySchema)) query: DocumentQuery
@@ -73,6 +86,7 @@ export class RecordsController {
   }
   @Post("documents")
   @Allow("write")
+  @SerializeOptions({ schema: documentSchema })
   createDocument(
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(documentInputSchema)) input: DocumentInput
@@ -81,9 +95,10 @@ export class RecordsController {
   }
   @Patch("documents/:id")
   @Allow("write")
+  @SerializeOptions({ schema: documentSchema })
   updateDocument(
     @WorkspaceScope() scope: Scope,
-    @Param("id") id: string,
+    @Param("id", validId) id: string,
     @Body(new ZodPipe(documentPatchSchema)) patch: DocumentPatch
   ) {
     return this.records.updateDocument(scope.workspaceId, id, patch)
@@ -91,12 +106,16 @@ export class RecordsController {
   @Delete("documents/:id")
   @Allow("write")
   @HttpCode(204)
-  deleteDocument(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
+  deleteDocument(
+    @WorkspaceScope() scope: Scope,
+    @Param("id", validId) id: string
+  ) {
     return this.records.remove("documents", scope.workspaceId, id)
   }
 
   @Get("time-entries")
   @Allow("read")
+  @SerializeOptions({ schema: timePageSchema })
   listTime(
     @WorkspaceScope() scope: Scope,
     @Query(new ZodPipe(timeQuerySchema)) query: TimeQuery
@@ -105,6 +124,7 @@ export class RecordsController {
   }
   @Post("time-entries")
   @Allow("write")
+  @SerializeOptions({ schema: timeEntrySchema })
   createTime(
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(timeInputSchema)) input: TimeInput
@@ -113,9 +133,10 @@ export class RecordsController {
   }
   @Patch("time-entries/:id")
   @Allow("write")
+  @SerializeOptions({ schema: timeEntrySchema })
   updateTime(
     @WorkspaceScope() scope: Scope,
-    @Param("id") id: string,
+    @Param("id", validId) id: string,
     @Body(new ZodPipe(timePatchSchema)) patch: TimePatch
   ) {
     return this.records.updateTime(scope, id, patch)
@@ -123,17 +144,19 @@ export class RecordsController {
   @Delete("time-entries/:id")
   @Allow("write")
   @HttpCode(204)
-  deleteTime(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
+  deleteTime(@WorkspaceScope() scope: Scope, @Param("id", validId) id: string) {
     return this.records.deleteTime(scope, id)
   }
 
   @Get("timer")
   @Allow("read")
+  @SerializeOptions({ schema: timerResponseSchema })
   getTimer(@WorkspaceScope() scope: Scope) {
     return this.records.getTimer(scope)
   }
   @Post("timer")
   @Allow("write")
+  @SerializeOptions({ schema: timerSchema })
   startTimer(
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(timerStartSchema)) input: TimerStart,
@@ -148,6 +171,7 @@ export class RecordsController {
   }
   @Post("timer/stop")
   @Allow("write")
+  @SerializeOptions({ schema: timeEntrySchema })
   stopTimer(
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(timerStopSchema)) input: TimerStop
@@ -163,6 +187,7 @@ export class RecordsController {
 
   @Get("issues")
   @Allow("read")
+  @SerializeOptions({ schema: issuePageSchema })
   listIssues(
     @WorkspaceScope() scope: Scope,
     @Query(new ZodPipe(issueQuerySchema)) query: IssueQuery
@@ -171,6 +196,7 @@ export class RecordsController {
   }
   @Post("issues")
   @Allow("write")
+  @SerializeOptions({ schema: issueSchema })
   createIssue(
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(issueInputSchema)) input: IssueInput
@@ -179,9 +205,10 @@ export class RecordsController {
   }
   @Patch("issues/:id")
   @Allow("write")
+  @SerializeOptions({ schema: issueSchema })
   updateIssue(
     @WorkspaceScope() scope: Scope,
-    @Param("id") id: string,
+    @Param("id", validId) id: string,
     @Body(new ZodPipe(issuePatchSchema)) patch: IssuePatch
   ) {
     return this.records.updateIssue(scope, id, patch)
@@ -189,12 +216,16 @@ export class RecordsController {
   @Delete("issues/:id")
   @Allow("write")
   @HttpCode(204)
-  deleteIssue(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
+  deleteIssue(
+    @WorkspaceScope() scope: Scope,
+    @Param("id", validId) id: string
+  ) {
     return this.records.remove("issues", scope.workspaceId, id)
   }
 
   @Get("test-cases")
   @Allow("read")
+  @SerializeOptions({ schema: testPageSchema })
   listTests(
     @WorkspaceScope() scope: Scope,
     @Query(new ZodPipe(pageQuerySchema))
@@ -204,6 +235,7 @@ export class RecordsController {
   }
   @Post("test-cases")
   @Allow("write")
+  @SerializeOptions({ schema: testCaseSchema })
   createTest(
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(testInputSchema)) input: TestInput
@@ -212,9 +244,10 @@ export class RecordsController {
   }
   @Patch("test-cases/:id")
   @Allow("write")
+  @SerializeOptions({ schema: testCaseSchema })
   updateTest(
     @WorkspaceScope() scope: Scope,
-    @Param("id") id: string,
+    @Param("id", validId) id: string,
     @Body(new ZodPipe(testPatchSchema)) patch: TestPatch
   ) {
     return this.records.updateTest(scope.workspaceId, id, patch)
@@ -222,12 +255,13 @@ export class RecordsController {
   @Delete("test-cases/:id")
   @Allow("write")
   @HttpCode(204)
-  deleteTest(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
+  deleteTest(@WorkspaceScope() scope: Scope, @Param("id", validId) id: string) {
     return this.records.remove("tests", scope.workspaceId, id)
   }
 
   @Get("reports/summary")
   @Allow("read")
+  @SerializeOptions({ schema: reportSchema })
   report(
     @WorkspaceScope() scope: Scope,
     @Query(new ZodPipe(reportQuerySchema)) query: ReportQuery

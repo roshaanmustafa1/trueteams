@@ -1,16 +1,10 @@
-import type { WorkspaceSnapshot } from "@trueteams/api-contracts"
+import type {
+  InvitationRecord,
+  WorkspaceSnapshot,
+} from "@trueteams/api-contracts"
 import type { Dashboard, Member, Workspace } from "../model"
 import type { Invitation } from "../modules"
 import { readLocal } from "./api-preferences"
-
-export type InvitationRow = {
-  id: string
-  email: string
-  role: string | null
-  status: string
-  expiresAt: string
-  createdAt?: string
-}
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -18,7 +12,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 export function toDashboard(
   workspace: Workspace,
   snapshot: WorkspaceSnapshot,
-  invitations: InvitationRow[]
+  invitations: InvitationRecord[]
 ): Dashboard {
   const members: Member[] = snapshot.members.map((m) => ({
     id: m.userId,
@@ -42,9 +36,8 @@ export function toDashboard(
       accent: p.accent,
       archived: p.archived,
       members: p.memberIds,
-      // An API from before lists existed sends none.
-      lists: p.lists ?? [],
-      listOwners: p.listOwners ?? {},
+      lists: p.lists,
+      listOwners: p.listOwners,
     })),
     tasks: snapshot.tasks.map((t) => ({
       id: t.id,
@@ -58,12 +51,12 @@ export function toDashboard(
       stage: t.stage,
       priority: t.priority,
       labels: t.labels,
+      version: t.version,
       done: t.stage === "Done",
       subtasks: snapshot.subtasks
         .filter((s) => s.taskId === t.id)
         .map((s) => ({ id: s.id, title: s.title, done: s.done })),
-      // An API from before files existed sends none.
-      attachments: (snapshot.attachments ?? [])
+      attachments: snapshot.attachments
         .filter((a) => a.taskId === t.id)
         .map((a) => ({ id: a.id, name: a.name, type: a.type, size: a.size })),
       comments: snapshot.comments
@@ -100,7 +93,7 @@ export function toDashboard(
         id: i.id,
         email: i.email,
         role: capital(i.role ?? "member") as Invitation["role"],
-        time: Date.parse(i.createdAt ?? i.expiresAt),
+        time: Date.parse(i.createdAt),
         expired: Date.parse(i.expiresAt) <= Date.now(),
       })),
     documents: snapshot.documents.map((d) => ({
@@ -109,6 +102,7 @@ export function toDashboard(
       body: d.body,
       project: d.projectId ?? "",
       updated: Date.parse(d.updatedAt),
+      version: d.version,
     })),
     timeEntries: snapshot.time.map((e) => ({
       id: e.id,
@@ -133,6 +127,7 @@ export function toDashboard(
       project: i.projectId ?? "",
       task: i.taskId ?? "",
       created: Date.parse(i.createdAt),
+      version: i.version,
     })),
     testCases: snapshot.tests.map((t) => ({
       id: t.id,

@@ -1,11 +1,12 @@
 import type { BetterAuthPlugin } from "better-auth"
 import { createAuthEndpoint, sessionMiddleware } from "better-auth/api"
 import { z } from "zod"
+import { idSchema, type InvitationStatus } from "@trueteams/api-contracts"
 
 type Invitation = {
   organizationId: string
   email: string
-  status: string
+  status: "pending" | "accepted" | "rejected" | "canceled"
   expiresAt: Date
 }
 
@@ -28,17 +29,18 @@ export function invitationStatus(requireVerifiedEmail: boolean) {
         async (ctx) => {
           const { user } = ctx.context.session
           const { id } = ctx.query
-          const invitation = z.guid().safeParse(id).success
+          const invitation = idSchema.safeParse(id).success
             ? await ctx.context.adapter.findOne<Invitation>({
                 model: "invitation",
                 where: [{ field: "id", value: id }],
               })
             : null
-          if (!invitation) return ctx.json({ status: "invalid" })
+          if (!invitation)
+            return ctx.json<InvitationStatus>({ status: "invalid" })
           if (invitation.email.toLowerCase() !== user.email.toLowerCase())
-            return ctx.json({ status: "wrong-account" })
+            return ctx.json<InvitationStatus>({ status: "wrong-account" })
           if (requireVerifiedEmail && !user.emailVerified)
-            return ctx.json({ status: "unverified" })
+            return ctx.json<InvitationStatus>({ status: "unverified" })
           const member = await ctx.context.adapter.findOne({
             model: "member",
             where: [
@@ -48,7 +50,7 @@ export function invitationStatus(requireVerifiedEmail: boolean) {
           })
           const expired =
             invitation.status === "pending" && invitation.expiresAt < new Date()
-          return ctx.json({
+          return ctx.json<InvitationStatus>({
             status: expired ? "expired" : invitation.status,
             member: Boolean(member),
             organizationId: invitation.organizationId,

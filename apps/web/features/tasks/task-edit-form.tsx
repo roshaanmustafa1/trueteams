@@ -30,6 +30,8 @@ export function TaskEditForm({ task }: { task: Task }) {
   const { t } = useTranslation()
   const { data, save, open } = useWorkspace()
   const toast = useToast()
+  // Saving over a newer version would undo what someone else just did.
+  const [version] = useState(task.version)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
   // The columns on offer follow the chosen project.
@@ -56,7 +58,10 @@ export function TaskEditForm({ task }: { task: Task }) {
     }
     setPending(true)
     setError("")
-    const message = await save({ type: "edit", id: task.id, fields }, true)
+    const message = await save(
+      { type: "edit", id: task.id, fields, version },
+      true
+    )
     if (message) {
       setError(message)
       setPending(false)

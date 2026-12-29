@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed: a change that was saved is no longer shown as failed when only the refresh after it fails, and a lost answer is no longer an invitation to send it twice.
+- Fixed: saving a task, document or issue that someone else changed after you opened it is refused, instead of replacing their work.
+- Fixed: the app refuses a web page or broken answer in place of data and offers a retry; a failed background refresh keeps the screen as it is.
+- API: responses follow published schemas; malformed input is a 400 and an unreachable database a 503, all in one error format. Unknown query parameters are now refused. Documented in docs/api.
+- Smaller saves: most changes apply the server's answer instead of loading the whole workspace again.
 - Internal: smaller modules, shared UI components and design tokens, and the first web tests. No change to how the app looks or behaves.
 - Fixed: a file preview could briefly show the previous file or its error when switching files. Dates no longer slip a day in time zones that once skipped one.
 - Development needs Node.js 22.18 or newer in the 22 line, or 24 or newer.

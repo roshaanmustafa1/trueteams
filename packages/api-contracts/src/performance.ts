@@ -1,27 +1,30 @@
 import { z } from "zod"
+import { calendarDaySchema, idSchema } from "@trueteams/validation"
 
 export const performanceQuerySchema = z.strictObject({
   /** First day of the period. Left out, everything counts. */
-  from: z.iso.date().optional(),
+  from: calendarDaySchema.optional(),
   /** The viewer's own date and clock, so days match what they see. */
-  today: z.iso.date(),
+  today: calendarDaySchema,
   offset: z.coerce.number().int().min(-840).max(840),
 })
 export type PerformanceQuery = z.infer<typeof performanceQuerySchema>
 
-export type Performance = {
+const taskIds = z.array(idSchema)
+export const performanceSchema = z.object({
   /** Task ids. A shared task counts in full for each assignee. */
-  completed: string[]
+  completed: taskIds,
   /** The completed tasks that finished after their due date. */
-  late: string[]
+  late: taskIds,
   /** Completed tasks nobody gave a due date; neither on time nor late. */
-  undated: string[]
-  overdue: string[]
-  open: string[]
+  undated: taskIds,
+  overdue: taskIds,
+  open: taskIds,
   /** Time this member logged in the period. */
-  minutes: number
-  time: { taskId: string; minutes: number }[]
-}
+  minutes: z.int().nonnegative(),
+  time: z.array(z.object({ taskId: idSchema, minutes: z.int().nonnegative() })),
+})
+export type Performance = z.infer<typeof performanceSchema>
 
 export function measurePerformance({
   userId,

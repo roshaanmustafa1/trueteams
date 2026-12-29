@@ -1,8 +1,8 @@
 import { BadRequestException } from "@nestjs/common"
-import { ATTACHMENT_BYTES } from "@trueteams/api-contracts"
+import { ATTACHMENT_BYTES, type FileType } from "@trueteams/api-contracts"
 
 /** Images are recognised by their first bytes; anything else is just a file. */
-export function fileType(data: Buffer) {
+export function fileType(data: Buffer): FileType {
   const head = data.subarray(0, 12).toString("latin1")
   if (head.startsWith("\x89PNG")) return "image/png"
   if (head.startsWith("\xff\xd8\xff")) return "image/jpeg"
