@@ -2,7 +2,7 @@ import { ArrowUpRight, Globe, Smartphone, Megaphone } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../context"
-import { tones } from "../shared"
+import { tones } from "../tones"
 import { useTranslation } from "react-i18next"
 
 const icons = { success: Globe, info: Smartphone, warning: Megaphone }

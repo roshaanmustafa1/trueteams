@@ -2,7 +2,7 @@ import { translate } from "@/lib/i18n"
 import { currentLocale } from "@/lib/i18n"
 import type { ChatStatus } from "@trueteams/api-contracts"
 import type { Member } from "../dashboard/model"
-import { Avatar } from "../dashboard/shared"
+import { Avatar } from "@/components/ui/avatar"
 import { useTranslation } from "react-i18next"
 
 export type Presence = ChatStatus["presence"][string]

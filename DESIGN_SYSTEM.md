@@ -31,6 +31,9 @@ Purple/blue-dominated generic SaaS styling, excessive gradients, glass effects, 
 - Give each input a label and connect errors with aria-describedby. Provide names for icon buttons, hide decorative icons from assistive technology and keep animations motion-safe. Toasts supplement persistent form errors.
 - ThemeSwitcher supports light, dark and system settings through next-themes. The existing D shortcut remains available outside editing fields.
 
+- Shared primitives also include Avatar, Card, Checkbox, Empty, FormError, SegmentedControl and Switch. Use them before writing the same markup again.
+- Solid colours that repeat have a token (`--blue`; `--cyan`, `--green` and `--blue-fill` on the website). Keep a see-through colour as a literal, `rgb(61 123 255 / 0.3)`: the build rounds its opacity, and building it from a variable shifts it slightly. The website keeps its own scoped tokens in `app/(site)/site.css`; its dark surfaces point at the app's.
+
 ## Light surfaces
 
 Use the light canvas for the workspace, white cards and navigation, and mint for the active navigation item. The dark theme retains the deep green sidebar. Board columns use a subtle border tint.

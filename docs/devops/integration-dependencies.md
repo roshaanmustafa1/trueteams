@@ -13,15 +13,15 @@ Found by reading those files (not executed):
 
 ## Needed from other owners
 
-| Owner                 | Needed                                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Repository / monorepo | Node version file, `.dockerignore`, remote/default branch decision, and GitHub protections                  |
-| Web                   | Typed mock/API provider seam, CSP and headers, test scripts, health route                                   |
-| API                   | Business modules, guards, validation, logging, rate limits, test scripts                                    |
+| Owner                 | Needed                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Repository / monorepo | Node version file, `.dockerignore`, remote/default branch decision, and GitHub protections                   |
+| Web                   | Typed mock/API provider seam, CSP and headers, test scripts, health route                                    |
+| API                   | Business modules, guards, validation, logging, rate limits, test scripts                                     |
 | Database              | Prisma schema meeting `TI-*`, the `trueteams_*` roles, RLS migrations, `db:migrate:deploy`, `db:drift:check` |
-| Authentication        | Provider or library decision, session design, role approval                                                 |
-| Platform              | Dockerfiles, hosting, secret manager, backup configuration                                                  |
-| Product / legal       | Approve roles, SLOs, RPO/RTO, retention, licence policy                                                     |
+| Authentication        | Provider or library decision, session design, role approval                                                  |
+| Platform              | Dockerfiles, hosting, secret manager, backup configuration                                                   |
+| Product / legal       | Approve roles, SLOs, RPO/RTO, retention, licence policy                                                      |
 
 ## Baseline of the original starter (historical, before restructure)
 

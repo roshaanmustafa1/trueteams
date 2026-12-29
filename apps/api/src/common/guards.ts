@@ -15,7 +15,7 @@ import { fromNodeHeaders } from "better-auth/node"
 import { workspaceRoles, type WorkspaceRole } from "@trueteams/api-contracts"
 import type { Auth } from "../auth/auth.js"
 import type { Config } from "../config.js"
-import type { Scope } from "../work/work.service.js"
+import type { Scope } from "../work/scope.js"
 import type { ApiRequest } from "./http.js"
 
 export const AUTH = Symbol("Auth")

@@ -1,3 +1,4 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { assigneesOf } from "../dashboard/model"
 import { useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
@@ -7,7 +8,8 @@ import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import { addDays, addMonths, formatDay, weekStart } from "../dashboard/dates"
 import { localDay } from "../dashboard/model"
-import { Empty, tones } from "../dashboard/shared"
+import { Empty } from "@/components/ui/empty"
+import { tones } from "../dashboard/tones"
 import { ScheduleForm } from "./schedule-form"
 import { useTranslation } from "react-i18next"
 
@@ -66,20 +68,14 @@ export function CalendarView() {
         <h2 aria-live="polite" className="me-auto font-semibold">
           {title}
         </h2>
-        <div className="flex rounded-full border bg-muted p-1">
-          {[true, false].map((value) => (
-            <Button
-              key={String(value)}
-              variant="ghost"
-              size="xs"
-              aria-pressed={month === value}
-              onClick={() => setMonth(value)}
-              className="aria-pressed:bg-card aria-pressed:shadow-xs"
-            >
-              {value ? tr("Month") : tr("Week")}
-            </Button>
-          ))}
-        </div>
+        <SegmentedControl
+          options={[
+            { value: true, label: tr("Month") },
+            { value: false, label: tr("Week") },
+          ]}
+          value={month}
+          onChange={setMonth}
+        />
         <Select
           aria-label={tr("Project")}
           value={project}

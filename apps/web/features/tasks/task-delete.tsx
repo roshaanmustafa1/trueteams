@@ -1,3 +1,4 @@
+import { FormError } from "@/components/ui/form-error"
 import { Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -27,11 +28,7 @@ export function TaskDelete({ task }: { task: Task }) {
         <Trash2 aria-hidden />
         {t("Delete task")}
       </Button>
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError className="text-xs">{error}</FormError>}
     </div>
   )
 }

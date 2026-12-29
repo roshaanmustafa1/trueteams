@@ -9,7 +9,7 @@ import {
   type RecordsRepository,
 } from "./records/repository.js"
 import { WORK_REPOSITORY, type WorkRepository } from "./work/repository.js"
-import type { Scope } from "./work/work.service.js"
+import type { Scope } from "./work/scope.js"
 
 const ACTIVITY_LIMIT = 500
 

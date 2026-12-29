@@ -5,7 +5,8 @@ import { StatCard } from "@/components/ui/stat-card"
 import { useWorkspace } from "../dashboard/context"
 import { localDay, priorities, stagesOf } from "../dashboard/model"
 import { formatMinutes } from "../dashboard/modules"
-import { Card, Empty } from "../dashboard/shared"
+import { Card } from "@/components/ui/card"
+import { Empty } from "@/components/ui/empty"
 import { useTranslation } from "react-i18next"
 
 type Row = { label: string; value: number; text?: string }

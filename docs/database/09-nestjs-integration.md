@@ -14,12 +14,12 @@ Status: **Planning guidance; database integration has not been implemented in `a
 
 ## 2. Environment variables
 
-| Variable                                 | Role / purpose                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Variable                                 | Role / purpose                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `DATABASE_URL`                           | `trueteams_app`, through the pooler. Runtime API                                                 |
 | `WORKER_DATABASE_URL`                    | `trueteams_worker`. Outbox relay/retention                                                       |
 | `DIRECT_URL`                             | `trueteams_owner`, direct. Prisma Migrate and ops scripts only; never present in the API runtime |
-| `DB_POOL_MAX`, `DB_STATEMENT_TIMEOUT_MS` | Client pool size / optional tighter timeout                                                     |
+| `DB_POOL_MAX`, `DB_STATEMENT_TIMEOUT_MS` | Client pool size / optional tighter timeout                                                      |
 
 Validated at boot with a schema (e.g. zod/`@nestjs/config`); the app refuses to start if `DATABASE_URL` points at the owner role (check `SELECT current_user`) or if `rolbypassrls`/`rolsuper` is true for the connected role. Secrets come from the secret manager; `.env` files are for local dev only and git-ignored.
 

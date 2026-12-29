@@ -1,3 +1,5 @@
+import { Checkbox } from "@/components/ui/checkbox"
+import { FormError } from "@/components/ui/form-error"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../context"
@@ -12,9 +14,7 @@ export function Customize() {
     <div className="space-y-3">
       {widgets.map((w) => (
         <label key={w} className="flex cursor-pointer gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
+          <Checkbox
             checked={!hidden.includes(w)}
             onChange={(event) =>
               setHidden(
@@ -27,11 +27,7 @@ export function Customize() {
           {t(w)}
         </label>
       ))}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError>{error}</FormError>}
       <div className="flex justify-end gap-2 pt-3">
         <Button variant="ghost" onClick={() => setHidden([])}>
           {t("Show all")}

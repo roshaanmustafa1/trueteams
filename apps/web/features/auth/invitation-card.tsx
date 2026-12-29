@@ -1,5 +1,6 @@
 "use client"
 
+import { FormError } from "@/components/ui/form-error"
 import { InvitationSkeleton } from "../dashboard/skeletons"
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -259,11 +260,7 @@ function Invitation() {
         })}{" "}
         <strong>{details.organizationName}</strong>.
       </p>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {t(error)}
-        </p>
-      )}
+      {error && <FormError>{t(error)}</FormError>}
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"

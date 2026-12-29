@@ -43,8 +43,8 @@ export function Beams() {
 }
 
 const notes = [
-  [Check, "Moved to Done", "Password reset link", "note-a", "#14b88a"],
-  [MessageSquare, "Moni Roy", "Testing is finished.", "note-b", "#3d7bff"],
+  [Check, "Moved to Done", "Password reset link", "note-a", "var(--green)"],
+  [MessageSquare, "Moni Roy", "Testing is finished.", "note-b", "var(--blue)"],
   [Clock, "Timer running", "01:24:08", "note-c", "#22a6e6"],
   [FlaskConical, "QA run", "12 passed, 1 failed", "note-d", "#e09b2d"],
 ] as const

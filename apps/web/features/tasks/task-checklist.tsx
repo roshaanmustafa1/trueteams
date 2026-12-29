@@ -1,3 +1,5 @@
+import { Checkbox } from "@/components/ui/checkbox"
+import { FormError } from "@/components/ui/form-error"
 import { useState } from "react"
 import { Trash2, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -37,9 +39,8 @@ export function TaskChecklist({
           {task.subtasks.map((item) => (
             <li key={item.id} className="flex items-center gap-3 px-3 py-2">
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 shrink-0 accent-primary"
+                <Checkbox
+                  className="shrink-0"
                   checked={item.done}
                   disabled={pending || !writer}
                   onChange={() =>
@@ -120,15 +121,7 @@ export function TaskChecklist({
           </Button>
         </form>
       )}
-      {error && (
-        <p
-          id="checklist-error"
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {error}
-        </p>
-      )}
+      {error && <FormError id="checklist-error">{error}</FormError>}
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { Reveal } from "@/components/ui/reveal"
 import { useState } from "react"
 import { Plus } from "lucide-react"
@@ -12,7 +13,8 @@ import {
   type Issue,
   type TestCase,
 } from "../dashboard/modules"
-import { Card, Empty } from "../dashboard/shared"
+import { Card } from "@/components/ui/card"
+import { Empty } from "@/components/ui/empty"
 import { RecordForm, type Field } from "./record-form"
 import { useTranslation } from "react-i18next"
 
@@ -171,23 +173,18 @@ export function QaView() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-full border bg-muted p-1">
-          {(["Issues", "Test cases"] as const).map((name) => (
-            <Button
-              key={name}
-              variant="ghost"
-              size="sm"
-              aria-pressed={tab === name}
-              onClick={() => {
-                setTab(name)
-                close()
-              }}
-              className="aria-pressed:bg-card aria-pressed:shadow-xs"
-            >
-              {tr(name)}
-            </Button>
-          ))}
-        </div>
+        <SegmentedControl
+          size="sm"
+          options={(["Issues", "Test cases"] as const).map((name) => ({
+            value: name,
+            label: tr(name),
+          }))}
+          value={tab}
+          onChange={(name) => {
+            setTab(name)
+            close()
+          }}
+        />
         {writes && (
           <Button onClick={() => setEditing("new")}>
             <Plus aria-hidden />

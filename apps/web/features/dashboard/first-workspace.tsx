@@ -1,3 +1,4 @@
+import { FormError } from "@/components/ui/form-error"
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -46,11 +47,7 @@ export function FirstWorkspace({
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <FormError>{error}</FormError>}
         <Button type="submit" disabled={busy || !name.trim()}>
           {t("Create workspace")}
         </Button>

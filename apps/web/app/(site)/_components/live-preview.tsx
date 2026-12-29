@@ -120,7 +120,8 @@ export function LivePreview() {
         </Glow>
       </div>
       <p className="muted-d text-center text-xs">
-        This is the real TrueTeams dashboard, filled with sample people and work.
+        This is the real TrueTeams dashboard, filled with sample people and
+        work.
       </p>
     </div>
   )

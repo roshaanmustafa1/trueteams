@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import { priorities, stagesOf } from "../dashboard/model"
-import { Avatar } from "../dashboard/shared"
+import { Avatar } from "@/components/ui/avatar"
 import { defaults, type Filters } from "./filters"
 import { useTranslation } from "react-i18next"
 

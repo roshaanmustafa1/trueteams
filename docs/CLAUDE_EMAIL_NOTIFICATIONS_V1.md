@@ -10,19 +10,19 @@ Inspection se pehle modified HANDOFF.md, apps/web/.env.example, apps/web/next.co
 
 ## 1. Source se kya mila
 
-| File / symbol | Existing behavior | V1 decision |
-|---|---|---|
-| packages/api-contracts/src/work.ts, apps/api/prisma/schema.prisma Task, application SQL tasks | Create par assigneeId required, database mein assignee_id NOT NULL. Patch aur bulk mein field optional hai. | Unassigned support ka schema change nahi. Missing patch field ka matlab existing assignee retain karna hai. |
-| apps/api/src/work/work.service.ts, change, createTask, updateTask, moveTask, bulkUpdate, validate | Create aur update task save ke baad alag record call karte hain. change stage ke mutabiq updated/completed/reopened deta hai. Bulk save ke baad loop se activities banti hain. Newly assigned user ki membership validate hoti hai. | Action text se assignment infer mat karo. Previous aur next assignee IDs compare karo. Bulk ko explicitly exclude karo. |
-| apps/api/src/work/prisma.repository.ts, saveTasks, placeTask, updateTask, addActivity | Save, board placement aur activity ke apne transaction boundaries hain. Version check aur board locking maujood hain. | Same transaction client par task, activity aur eligible outbox insert likho. Stage aur assignee ek PATCH mein change ho sakte hain. |
-| apps/api/src/work/work.service.ts notifications, setRead, readAll aur apps/api/src/snapshot.controller.ts | Shared activities se personal feed banti hai. Actor filter aur activity_reads se read state milti hai. Snapshot latest 500 activities deta hai. | Nayi notifications table nahi. Worker exact tenant, user, activity key check kare. Snapshot scan nahi. |
-| apps/api/prisma/migrations/20261218000000_foundation/migration.sql, docs/database/06-transactional-outbox.md | outbox_events aur inbox_events SQL mein hain. Dedupe, seq, available_at, lease, attempts, partial indexes aur relay policy maujood hain. Prisma schema aur runtime mein inka active relay nahi mila. | Assignment ke liye existing SQL outbox reuse karo. Docs ka architecture proposed hai. Actual migration source of truth hai. |
-| apps/api/prisma/migrations/20261218000100_application/migration.sql | members mein organization_id + user_id unique hai. activities aur activity_reads tenant-bound hain. Former user task par reh sakta hai. | Preference membership se bind karo. Send se pehle membership dobara check karo. |
-| apps/api/src/database/client.ts, inWorkspace, connectDatabase | Transaction-local app.tenant_id set hota hai. Superuser aur BYPASSRLS reject hote hain. | Same isolation reuse karo. Relay connection alag ho. |
-| apps/api/src/mail/mailer.ts, jobs/queue.ts, auth/auth.ts | Nodemailer TLS aur timeouts configured hain. Mailer.send void hai. In-memory closures, 1,000 limit, 2s/10s/60s retries hain. Better Auth reset, verification aur invite callbacks yahi use karte hain. | SMTP transport reuse karo. Durable job ke andar purana jobs.add dobara call mat karo. |
-| apps/api/src/app.ts, app.module.ts, config.ts, health.controller.ts | Bootstrap database ya memory choose karta hai. Shutdown queue drain ke baad DB close karta hai. /api/v1/features ka email flag SMTP configuration batata hai. | Worker lifecycle wire karo. Activity capability alag rakho, existing email flag preserve karo. |
-| apps/web/features/workspaces/preferences.tsx, features/dashboard/notifications.ts, features/dashboard/data/api-provider.ts | Notifications settings already hain. Muted kinds device-local hain. Preferences save profile name se bhi linked hai. set-read aur read-all API use karte hain. | Email setting ka separate server mutation banao. Local mute ya profile save ko email consent mat samjho. |
-| apps/web/features/dashboard/routing.ts, workspace.tsx, features/api/client.ts, features/auth/auth-form.tsx | Dashboard workspace aur task query params samajhta hai. nextPath local return path support karta hai. Workspace redirects abhi /sign-in par target drop karte hain. Unknown workspace pe first workspace fallback hai. | Existing deep link restore karo. Missing access par unrelated workspace ka task panel mat kholo. |
+| File / symbol                                                                                                              | Existing behavior                                                                                                                                                                                                                   | V1 decision                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| packages/api-contracts/src/work.ts, apps/api/prisma/schema.prisma Task, application SQL tasks                              | Create par assigneeId required, database mein assignee_id NOT NULL. Patch aur bulk mein field optional hai.                                                                                                                         | Unassigned support ka schema change nahi. Missing patch field ka matlab existing assignee retain karna hai.                         |
+| apps/api/src/work/work.service.ts, change, createTask, updateTask, moveTask, bulkUpdate, validate                          | Create aur update task save ke baad alag record call karte hain. change stage ke mutabiq updated/completed/reopened deta hai. Bulk save ke baad loop se activities banti hain. Newly assigned user ki membership validate hoti hai. | Action text se assignment infer mat karo. Previous aur next assignee IDs compare karo. Bulk ko explicitly exclude karo.             |
+| apps/api/src/work/prisma.repository.ts, saveTasks, placeTask, updateTask, addActivity                                      | Save, board placement aur activity ke apne transaction boundaries hain. Version check aur board locking maujood hain.                                                                                                               | Same transaction client par task, activity aur eligible outbox insert likho. Stage aur assignee ek PATCH mein change ho sakte hain. |
+| apps/api/src/work/work.service.ts notifications, setRead, readAll aur apps/api/src/snapshot.controller.ts                  | Shared activities se personal feed banti hai. Actor filter aur activity_reads se read state milti hai. Snapshot latest 500 activities deta hai.                                                                                     | Nayi notifications table nahi. Worker exact tenant, user, activity key check kare. Snapshot scan nahi.                              |
+| apps/api/prisma/migrations/20261218000000_foundation/migration.sql, docs/database/06-transactional-outbox.md               | outbox_events aur inbox_events SQL mein hain. Dedupe, seq, available_at, lease, attempts, partial indexes aur relay policy maujood hain. Prisma schema aur runtime mein inka active relay nahi mila.                                | Assignment ke liye existing SQL outbox reuse karo. Docs ka architecture proposed hai. Actual migration source of truth hai.         |
+| apps/api/prisma/migrations/20261218000100_application/migration.sql                                                        | members mein organization_id + user_id unique hai. activities aur activity_reads tenant-bound hain. Former user task par reh sakta hai.                                                                                             | Preference membership se bind karo. Send se pehle membership dobara check karo.                                                     |
+| apps/api/src/database/client.ts, inWorkspace, connectDatabase                                                              | Transaction-local app.tenant_id set hota hai. Superuser aur BYPASSRLS reject hote hain.                                                                                                                                             | Same isolation reuse karo. Relay connection alag ho.                                                                                |
+| apps/api/src/mail/mailer.ts, jobs/queue.ts, auth/auth.ts                                                                   | Nodemailer TLS aur timeouts configured hain. Mailer.send void hai. In-memory closures, 1,000 limit, 2s/10s/60s retries hain. Better Auth reset, verification aur invite callbacks yahi use karte hain.                              | SMTP transport reuse karo. Durable job ke andar purana jobs.add dobara call mat karo.                                               |
+| apps/api/src/app.ts, app.module.ts, config.ts, health.controller.ts                                                        | Bootstrap database ya memory choose karta hai. Shutdown queue drain ke baad DB close karta hai. /api/v1/features ka email flag SMTP configuration batata hai.                                                                       | Worker lifecycle wire karo. Activity capability alag rakho, existing email flag preserve karo.                                      |
+| apps/web/features/workspaces/preferences.tsx, features/dashboard/notifications.ts, features/dashboard/data/api-provider.ts | Notifications settings already hain. Muted kinds device-local hain. Preferences save profile name se bhi linked hai. set-read aur read-all API use karte hain.                                                                      | Email setting ka separate server mutation banao. Local mute ya profile save ko email consent mat samjho.                            |
+| apps/web/features/dashboard/routing.ts, workspace.tsx, features/api/client.ts, features/auth/auth-form.tsx                 | Dashboard workspace aur task query params samajhta hai. nextPath local return path support karta hai. Workspace redirects abhi /sign-in par target drop karte hain. Unknown workspace pe first workspace fallback hai.              | Existing deep link restore karo. Missing access par unrelated workspace ka task panel mat kholo.                                    |
 
 ## 2. Pehle se tay aur proposed decisions
 
@@ -87,23 +87,23 @@ Inspection se pehle modified HANDOFF.md, apps/web/.env.example, apps/web/next.co
 
 Yeh expected outcomes hain. Checks execute nahi hue.
 
-| Scenario | Expected |
-|---|---|
-| Single create ya reassignment to opted-in teammate | Ek existing activity, ek delayed job, sirf new assignee ko email |
-| Stage aur assignee same patch mein change | Existing stage activity preserve, eligible assignment email bhi |
-| Same owner, self, bulk, board move, comment | Zero assignment emails |
-| A → B → A ya bulk change before send | Purana assignment stale, latest eligible event hi send |
-| Assignment ke baad title edit | Valid assignment email suppress na ho |
-| Mark read ya read-all within delay | Matching activity email skip |
-| Task transaction conflict ya rollback | Orphan activity ya outbox job nahi |
-| Workspace A unsubscribe | A ki pending mail skip, B aur account emails unchanged |
-| Viewer preference, unauthorized member ID | Own preference allowed, doosre user ka update impossible |
-| Removed/rejoined member, deleted workspace, completed task | Stale mail cancel, private data leak nahi |
-| Worker restart ya two workers | Pending job recover, active lease par parallel duplicate claim nahi |
-| Account mail restart, expired auth link | Valid job recover, expired secret discard |
-| Quota exhaustion | Assignment skip, account budget protected, no next-day activity flood |
-| Logged-out deep link | Sign-in ke baad authorized workspace aur task restore |
-| SMTP absent, memory mode, web demo | Real assignment sends nahi, feature state accurate |
+| Scenario                                                   | Expected                                                              |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| Single create ya reassignment to opted-in teammate         | Ek existing activity, ek delayed job, sirf new assignee ko email      |
+| Stage aur assignee same patch mein change                  | Existing stage activity preserve, eligible assignment email bhi       |
+| Same owner, self, bulk, board move, comment                | Zero assignment emails                                                |
+| A → B → A ya bulk change before send                       | Purana assignment stale, latest eligible event hi send                |
+| Assignment ke baad title edit                              | Valid assignment email suppress na ho                                 |
+| Mark read ya read-all within delay                         | Matching activity email skip                                          |
+| Task transaction conflict ya rollback                      | Orphan activity ya outbox job nahi                                    |
+| Workspace A unsubscribe                                    | A ki pending mail skip, B aur account emails unchanged                |
+| Viewer preference, unauthorized member ID                  | Own preference allowed, doosre user ka update impossible              |
+| Removed/rejoined member, deleted workspace, completed task | Stale mail cancel, private data leak nahi                             |
+| Worker restart ya two workers                              | Pending job recover, active lease par parallel duplicate claim nahi   |
+| Account mail restart, expired auth link                    | Valid job recover, expired secret discard                             |
+| Quota exhaustion                                           | Assignment skip, account budget protected, no next-day activity flood |
+| Logged-out deep link                                       | Sign-in ke baad authorized workspace aur task restore                 |
+| SMTP absent, memory mode, web demo                         | Real assignment sends nahi, feature state accurate                    |
 
 ## 5. Release order aur handoff
 

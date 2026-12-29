@@ -52,7 +52,7 @@ import {
   WorkspaceScope,
 } from "../common/guards.js"
 import { ZodPipe, type ApiRequest } from "../common/http.js"
-import type { Scope } from "../work/work.service.js"
+import type { Scope } from "../work/scope.js"
 import { RecordsService } from "./records.service.js"
 
 @Controller("api/v1/workspaces/:workspaceId")

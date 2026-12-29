@@ -1,5 +1,5 @@
-import type { ChatStatus } from "@trueteams/api-contracts"
-import type { MessageRecord } from "@trueteams/api-contracts"
+import type { ChatStatus, MessageRecord } from "@trueteams/api-contracts"
+import { base64Of, readDataUrl } from "@/lib/files"
 import { connected, request, requestFile } from "../api/client"
 
 export type Message = {
@@ -9,19 +9,6 @@ export type Message = {
   time: number
   attachment: { name: string; type: string; size: number } | null
 }
-
-export const FILE_LIMIT = 2 * 1024 * 1024
-
-async function dataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(new Error("Could not read the file."))
-    reader.readAsDataURL(file)
-  })
-}
-/** The base64 after the "data:...," prefix. */
-const base64 = (url: string) => url.slice(url.indexOf(",") + 1)
 
 /** A member's private chat, a project's channel, or null for the whole team. */
 export type Chat = { member: string } | { project: string } | null
@@ -111,7 +98,7 @@ const api: MessagesProvider = {
         : { projectId: chat.project }
     const attachment = file && {
       name: file.name.slice(0, 200),
-      data: base64(await dataUrl(file)),
+      data: base64Of(await readDataUrl(file)),
     }
     await request(base(workspace), {
       body: { text: body, ...audience, ...(attachment && { attachment }) },
@@ -185,7 +172,7 @@ const demo: MessagesProvider = {
       try {
         localStorage.setItem(
           demoFile(workspace, message.id),
-          await dataUrl(file)
+          await readDataUrl(file)
         )
       } catch {
         throw new Error("This browser has no room left for the file.")

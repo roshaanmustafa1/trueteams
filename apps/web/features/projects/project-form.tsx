@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -90,12 +91,10 @@ export function ProjectForm({
             key={member.id}
             className="flex items-center gap-2 font-normal"
           >
-            <input
-              type="checkbox"
+            <Checkbox
               name="members"
               value={member.id}
               defaultChecked={project?.members?.includes(member.id)}
-              className="size-4 accent-primary"
             />
             {member.name}
           </label>

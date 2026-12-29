@@ -2,7 +2,9 @@ import { currentLocale } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../context"
 import { notificationsFor } from "../notifications"
-import { Avatar, Card, Empty } from "../shared"
+import { Avatar } from "@/components/ui/avatar"
+import { Card } from "@/components/ui/card"
+import { Empty } from "@/components/ui/empty"
 import { useTranslation } from "react-i18next"
 export function ActivityList({
   compact = false,

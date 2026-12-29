@@ -1,3 +1,4 @@
+import { FormError } from "@/components/ui/form-error"
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -188,13 +189,9 @@ export function TaskEditForm({ task }: { task: Task }) {
       {/* Stays in reach while the popup scrolls. */}
       <div className="sticky -bottom-6 z-10 -mx-6 mt-6 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t bg-popover px-6 py-4">
         {error && (
-          <p
-            id="task-edit-error"
-            role="alert"
-            className="me-auto text-sm text-destructive"
-          >
+          <FormError id="task-edit-error" className="me-auto">
             {error}
-          </p>
+          </FormError>
         )}
         <Button
           type="button"

@@ -1,5 +1,5 @@
 import { translate } from "@/lib/i18n"
-import { currentLocale } from "@/lib/i18n"
+import { formatDay, toDate, toDay } from "./dates"
 import type { ModuleChange, ModuleData } from "./modules"
 
 export type Member = {
@@ -179,20 +179,15 @@ export interface DashboardProvider {
 export function localDay(offset = 0) {
   const d = new Date()
   d.setDate(d.getDate() + offset)
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
-  ].join("-")
+  return toDay(d)
 }
 export function dueLabel(day: string) {
   if (day === localDay()) return translate("Today")
   if (day === localDay(1)) return translate("Tomorrow")
-  const date = new Date(day + "T12:00:00")
-  return date.toLocaleDateString(currentLocale(), {
+  return formatDay(day, {
     month: "short",
     day: "numeric",
-    ...(date.getFullYear() !== new Date().getFullYear()
+    ...(toDate(day).getFullYear() !== new Date().getFullYear()
       ? { year: "numeric" }
       : {}),
   })

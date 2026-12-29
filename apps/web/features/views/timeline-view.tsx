@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import { addDays, daysBetween, formatDay, weekStart } from "../dashboard/dates"
 import { localDay } from "../dashboard/model"
-import { Empty } from "../dashboard/shared"
+import { Empty } from "@/components/ui/empty"
 import { ScheduleForm } from "./schedule-form"
 import { useTranslation } from "react-i18next"
 

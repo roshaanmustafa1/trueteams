@@ -1,12 +1,14 @@
+import { FormError } from "@/components/ui/form-error"
 import { Bold, FileUp, ImagePlus, Italic, List, X } from "lucide-react"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
+import { fileSize } from "@/lib/files"
 import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import type { NewFile, Task } from "../dashboard/model"
 import { canWrite } from "../dashboard/modules"
-import { ACCEPTED, fileSize, readFiles } from "./files"
+import { ACCEPTED, readFiles } from "./files"
 import { useTaskAction } from "./use-task-action"
 
 /** Marks a line of a comment that stands for one of the task's files. */
@@ -204,11 +206,7 @@ export function CommentEditor({ task }: { task: Task }) {
           {busy ? t("Posting…") : t("Post comment")}
         </Button>
       </div>
-      {(problem || error) && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem || error}
-        </p>
-      )}
+      {(problem || error) && <FormError>{problem || error}</FormError>}
     </form>
   )
 }

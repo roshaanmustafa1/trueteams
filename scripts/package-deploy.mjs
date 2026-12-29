@@ -4,7 +4,14 @@
 // Output: deploy-output/release/{api,web,tsconfig.base.json}
 // No node_modules and no .env files are shipped: the server installs
 // dependencies in its nodevenv, and runtime env lives in cPanel.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { join } from "node:path"
 
 const root = process.cwd()
@@ -34,7 +41,8 @@ const skip = (src) => {
   if (parts.includes("node_modules") || parts.includes(".turbo")) return false
   if (parts.at(-2) === ".next" && parts.at(-1) === "cache") return false
   const base = parts[parts.length - 1]
-  if (base === ".env" || base.startsWith(".env.") && base !== ".env.example") return false
+  if (base === ".env" || (base.startsWith(".env.") && base !== ".env.example"))
+    return false
   if (base.endsWith(".tsbuildinfo")) return false
   return true
 }
@@ -56,14 +64,20 @@ function rewritePackageJson(dir, workspaceTarget) {
 function fixTsconfig(dir) {
   const file = join(dir, "tsconfig.json")
   if (!existsSync(file)) return
-  const text = readFileSync(file, "utf8").replaceAll("../../tsconfig.base.json", "../tsconfig.base.json")
+  const text = readFileSync(file, "utf8").replaceAll(
+    "../../tsconfig.base.json",
+    "../tsconfig.base.json"
+  )
   writeFileSync(file, text)
 }
 
 function copyLocalPackages(appOut) {
   for (const name of PACKAGES) {
     const dest = join(appOut, "local-packages", name)
-    cpSync(join(root, "packages", name), dest, { recursive: true, filter: skip })
+    cpSync(join(root, "packages", name), dest, {
+      recursive: true,
+      filter: skip,
+    })
     rewritePackageJson(dest, (short) => `file:../${short}`)
     fixTsconfig(dest)
   }

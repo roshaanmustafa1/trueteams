@@ -74,6 +74,8 @@
 
 :root {
   --radius: 0.625rem;
+  /* The website's bright blue, the same in both themes. */
+  --blue: #3d7bff;
   --navigation: var(--card);
   --navigation-foreground: var(--foreground);
   --navigation-muted: var(--muted-foreground);
@@ -139,7 +141,7 @@
   --primary-image: none;
   --primary-hover: brightness(1.08);
   --column: rgb(140 196 255 / 0.045);
-  --primary-foreground: #030818;
+  --primary-foreground: var(--canvas);
   --secondary: #132450;
   --secondary-foreground: #d5e6ff;
   --muted: #101c3d;
@@ -149,9 +151,9 @@
   --destructive: #f58a84;
   --border: #1d2b50;
   --input: #61739f;
-  --ring: #8cc4ff;
-  --chart-1: #8cc4ff;
-  --chart-2: #3d7bff;
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--blue);
   --chart-3: #22b8e6;
   --chart-4: #2a4590;
   --chart-5: var(--ink);
@@ -383,40 +385,18 @@ html[data-theme-switch]::view-transition-new(root) {
 
 /* The dashboard's backdrop: the website hero's light, held still. */
 :root {
+  --glow-start: rgb(61 123 255 / 0.28);
+  --glow-end: rgb(61 123 255 / 0.24);
+  --glow-foot: rgb(61 123 255 / 0.18);
   --app-glow:
-    radial-gradient(
-      36rem 62rem at 4% -12%,
-      rgb(61 123 255 / 0.28),
-      transparent 70%
-    ),
-    radial-gradient(
-      36rem 62rem at 96% -12%,
-      rgb(61 123 255 / 0.24),
-      transparent 70%
-    ),
-    radial-gradient(
-      64rem 36rem at 50% 108%,
-      rgb(61 123 255 / 0.18),
-      transparent 70%
-    );
+    radial-gradient(36rem 62rem at 4% -12%, var(--glow-start), transparent 70%),
+    radial-gradient(36rem 62rem at 96% -12%, var(--glow-end), transparent 70%),
+    radial-gradient(64rem 36rem at 50% 108%, var(--glow-foot), transparent 70%);
 }
 .dark {
-  --app-glow:
-    radial-gradient(
-      36rem 62rem at 4% -12%,
-      rgb(61 123 255 / 0.45),
-      transparent 70%
-    ),
-    radial-gradient(
-      36rem 62rem at 96% -12%,
-      rgb(61 123 255 / 0.38),
-      transparent 70%
-    ),
-    radial-gradient(
-      64rem 36rem at 50% 108%,
-      rgb(61 123 255 / 0.26),
-      transparent 70%
-    );
+  --glow-start: rgb(61 123 255 / 0.45);
+  --glow-end: rgb(61 123 255 / 0.38);
+  --glow-foot: rgb(61 123 255 / 0.26);
 }
 /* The strip above the sticky header repeats it, so no flat band shows. */
 body:has(#main-content),
@@ -451,7 +431,7 @@ body:has(#main-content) header.sticky::before {
   width: 11rem;
   height: 44rem;
   border-radius: 50%;
-  background: linear-gradient(#eef7ff, #3d7bff 45%, transparent 85%);
+  background: linear-gradient(#eef7ff, var(--blue) 45%, transparent 85%);
   filter: blur(48px);
   opacity: 0.65;
 }

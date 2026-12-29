@@ -15,7 +15,12 @@ import {
 } from "./records/repository.js"
 import { SnapshotController } from "./snapshot.controller.js"
 import { WorkController } from "./work/work.controller.js"
-import { WorkService } from "./work/work.service.js"
+import { ChatService } from "./work/chat.service.js"
+import { NotificationsService } from "./work/notifications.service.js"
+import { ProjectsService } from "./work/projects.service.js"
+import { TaskDetailsService } from "./work/task-details.service.js"
+import { TasksService } from "./work/tasks.service.js"
+import { WorkAccess } from "./work/work-access.js"
 
 @Module({})
 export class AppModule {
@@ -51,7 +56,12 @@ export class AppModule {
             },
           },
         },
-        WorkService,
+        WorkAccess,
+        ProjectsService,
+        TasksService,
+        TaskDetailsService,
+        ChatService,
+        NotificationsService,
         RecordsService,
         WorkspaceGuard,
       ],

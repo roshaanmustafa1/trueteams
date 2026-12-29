@@ -5,7 +5,7 @@ import { ThemeSwitcher } from "@/components/theme-switcher"
 import { connected, signOut } from "../../api/client"
 import { useWorkspace } from "../context"
 import { roleName } from "../modules"
-import { Avatar } from "../shared"
+import { Avatar } from "@/components/ui/avatar"
 import { useTranslation } from "react-i18next"
 
 const row =

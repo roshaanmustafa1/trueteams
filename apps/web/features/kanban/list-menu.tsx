@@ -1,3 +1,4 @@
+import { FormError } from "@/components/ui/form-error"
 import { useState, type FormEvent } from "react"
 import { MoreHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -101,11 +102,7 @@ export function RenameList({
         autoFocus
         onFocus={(event) => event.target.select()}
       />
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError className="text-xs">{error}</FormError>}
       <div className="flex gap-2">
         <Button size="xs" type="submit" disabled={pending}>
           {pending ? t("Saving…") : t("Save")}

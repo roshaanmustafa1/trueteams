@@ -23,7 +23,7 @@ import {
   type Task,
 } from "../dashboard/model"
 import { canManage } from "../dashboard/modules"
-import { Avatar } from "../dashboard/shared"
+import { Avatar } from "@/components/ui/avatar"
 import { confirmDeleteTask } from "../tasks/confirm-delete"
 import { CardTimer } from "../views/timer"
 import { CardMenu } from "./card-menu"

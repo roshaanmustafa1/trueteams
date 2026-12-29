@@ -1,4 +1,5 @@
-import { currentLocale } from "@/lib/i18n"
+import { addDays, formatDay } from "../dashboard/dates"
+
 // Dates typed into the new card editor. Days are "YYYY-MM-DD" strings, worked
 // out in UTC so that a time zone can never move them.
 
@@ -9,22 +10,15 @@ const weekdays =
 const iso = (date: Date) => date.toISOString().slice(0, 10)
 const read = (day: string) => new Date(day + "T00:00:00Z")
 
-export function addDays(day: string, count: number) {
-  const date = read(day)
-  date.setUTCDate(date.getUTCDate() + count)
-  return iso(date)
-}
-
 /** "Fri, Jan 1", with the year when it is not this one. */
 export function dayLabel(day: string) {
-  return read(day).toLocaleDateString(currentLocale(), {
+  return formatDay(day, {
     weekday: "short",
     month: "short",
     day: "numeric",
     ...(read(day).getUTCFullYear() !== new Date().getFullYear() && {
       year: "numeric",
     }),
-    timeZone: "UTC",
   })
 }
 

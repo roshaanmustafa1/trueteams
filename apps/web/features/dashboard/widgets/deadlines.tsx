@@ -2,7 +2,8 @@ import { currentLocale } from "@/lib/i18n"
 import { useWorkspace } from "../context"
 import { dueLabel, localDay } from "../model"
 import { Button } from "@/components/ui/button"
-import { Card, Empty } from "../shared"
+import { Card } from "@/components/ui/card"
+import { Empty } from "@/components/ui/empty"
 import { useTranslation } from "react-i18next"
 
 export function Deadlines({ compact = false }: { compact?: boolean }) {

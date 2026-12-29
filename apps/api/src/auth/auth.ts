@@ -158,8 +158,8 @@ export function createAuth(
           })
         },
         organizationHooks: {
-          // Memberships have no unique constraint, and a half-failed accept
-          // leaves the invitation pending, so a retry must not add a second.
+          // A half-failed accept leaves the invitation pending. The database
+          // refuses a second membership; this says so in plain words.
           beforeAcceptInvitation: async ({ organization, user }) => {
             if (await isMember(organization.id, user.id))
               throw new APIError("BAD_REQUEST", {

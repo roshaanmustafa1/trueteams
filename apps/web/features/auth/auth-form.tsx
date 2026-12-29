@@ -1,5 +1,6 @@
 "use client"
 
+import { FormError } from "@/components/ui/form-error"
 import { Eye, EyeOff } from "lucide-react"
 import Link from "next/link"
 import {
@@ -287,9 +288,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }
   if (connected && mode === "reset" && missingToken)
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <FormError>
         {t("This reset link is not valid. Request a new one.")}
-      </p>
+      </FormError>
     )
   if (done)
     return (
@@ -394,13 +395,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         )
       })}
       {error && (
-        <p
-          id="form-error"
-          role="alert"
-          className="text-sm text-destructive sm:col-span-2"
-        >
+        <FormError id="form-error" className="sm:col-span-2">
           {t(error)}
-        </p>
+        </FormError>
       )}
       <Button
         type="submit"
@@ -436,12 +433,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         (unverifiedEmail || linkError) && (
           <div className="space-y-3 sm:col-span-2">
             {linkError && !unverifiedEmail && (
-              <p role="alert" className="text-sm text-destructive">
+              <FormError>
                 {t(
                   "That confirmation link is no longer valid. Enter your " +
                     "email above and resend a new one."
                 )}
-              </p>
+              </FormError>
             )}
             <Button
               type="button"

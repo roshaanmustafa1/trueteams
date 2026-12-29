@@ -1,46 +1,28 @@
 import { Download, FileText } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
-import { requestFile } from "../api/client"
+import { useObjectUrl } from "@/hooks/use-object-url"
+import { fileSize } from "@/lib/files"
 import { useWorkspace } from "../dashboard/context"
 import type { Task, TaskFile } from "../dashboard/model"
-import { fileSize } from "./files"
+import { requestTaskFile } from "./files"
 
 /** A file sent with a comment: a picture is shown, anything downloads. */
 export function CommentFile({ task, file }: { task: Task; file: TaskFile }) {
   const { t } = useTranslation()
   const { data } = useWorkspace()
-  const [fetched, setFetched] = useState("")
   const workspace = data.workspace.id
   // The demo keeps the file's address with it; a saved file is fetched.
-  useEffect(() => {
-    if (file.url) return
-    let address = ""
-    let active = true
-    requestFile(
-      "/api/v1/workspaces/" +
-        workspace +
-        "/tasks/" +
-        task.id +
-        "/attachments/" +
-        file.id
-    )
-      .then((blob) => {
-        if (!active) return
-        address = URL.createObjectURL(blob)
-        setFetched(address)
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-      if (address) URL.revokeObjectURL(address)
-    }
-  }, [workspace, task.id, file.id, file.url])
+  const load = useCallback(
+    () => requestTaskFile(workspace, task.id, file.id),
+    [workspace, task.id, file.id]
+  )
+  const { url: fetched } = useObjectUrl(file.url ? null : load)
   const url = file.url ?? fetched
   const picture = file.type.startsWith("image/")
   return (
     <a
-      href={url || undefined}
+      href={url}
       download={file.name}
       aria-label={t("Download {{name}}", { name: file.name })}
       className="mt-2 block w-fit max-w-full overflow-hidden rounded-xl border bg-muted hover:border-primary focus-visible:outline-ring"

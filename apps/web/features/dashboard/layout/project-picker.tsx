@@ -22,7 +22,7 @@ import { useWorkspace } from "../context"
 import { ProjectForm } from "../../projects/project-form"
 import type { Project } from "../model"
 import { canManage } from "../modules"
-import { tones } from "../shared"
+import { tones } from "../tones"
 import { useTranslation } from "react-i18next"
 
 const trigger =

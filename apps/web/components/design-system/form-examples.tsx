@@ -1,5 +1,6 @@
 "use client"
 
+import { FormError } from "@/components/ui/form-error"
 import { TextCursorInput } from "lucide-react"
 import { useState } from "react"
 import { Input } from "@/components/ui/input"
@@ -34,9 +35,9 @@ export function FormExamples() {
         </label>
       </div>
       {invalid ? (
-        <p id="example-error" role="alert" className="text-sm text-destructive">
+        <FormError id="example-error">
           Example error — check the value and try again.
-        </p>
+        </FormError>
       ) : (
         <p className="text-sm text-muted-foreground">
           Change the input state to preview validation and disabled styles.

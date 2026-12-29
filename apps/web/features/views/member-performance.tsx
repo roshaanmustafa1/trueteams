@@ -1,5 +1,6 @@
 "use client"
 
+import { FormError } from "@/components/ui/form-error"
 import { measurePerformance, type Performance } from "@trueteams/api-contracts"
 import { useEffect, useState } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
@@ -8,7 +9,7 @@ import { connected, request } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { assigneesOf, localDay, type Member } from "../dashboard/model"
 import { formatMinutes } from "../dashboard/modules"
-import { Empty } from "../dashboard/shared"
+import { Empty } from "@/components/ui/empty"
 import { useTranslation } from "react-i18next"
 
 const periods = [
@@ -154,11 +155,7 @@ function Report({ member, onOpen }: { member: Member; onOpen: () => void }) {
           </option>
         ))}
       </Select>
-      {current?.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {tr(current.error)}
-        </p>
-      )}
+      {current?.error && <FormError>{tr(current.error)}</FormError>}
       {!current && (
         <p role="status" className="text-sm text-muted-foreground">
           {tr("Loading…")}

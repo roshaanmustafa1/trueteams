@@ -11,7 +11,7 @@ import { useWorkspace } from "../context"
 import { projectMembers } from "../model"
 import { canManage, roleName } from "../modules"
 import { cn } from "@/lib/utils"
-import { Avatar } from "../shared"
+import { Avatar } from "@/components/ui/avatar"
 import { useTranslation } from "react-i18next"
 
 /** Name and progress of the project (or workspace) whose tasks are open. */

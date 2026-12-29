@@ -1,7 +1,8 @@
 import { assigneesOf } from "../model"
 import { useWorkspace } from "../context"
 import { roleName } from "../modules"
-import { Avatar, Card } from "../shared"
+import { Avatar } from "@/components/ui/avatar"
+import { Card } from "@/components/ui/card"
 import { useTranslation } from "react-i18next"
 export function Team() {
   const { t: tr } = useTranslation()

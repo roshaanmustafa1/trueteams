@@ -9,7 +9,8 @@ import { DialogClose } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../context"
 import { roleName } from "../modules"
-import { Avatar, tones } from "../shared"
+import { Avatar } from "@/components/ui/avatar"
+import { tones } from "../tones"
 import { useTranslation } from "react-i18next"
 
 const item =

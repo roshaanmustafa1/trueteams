@@ -4,7 +4,7 @@ Database assets for TrueTeams. Architecture and rationale: [`docs/database/`](..
 
 | Path                                             | Purpose                                                                                                                                      |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sql/00_roles.sql`                               | Cluster roles (`trueteams_owner/app/worker/readonly`), timeouts, default function privileges. Passwords via psql variables                    |
+| `sql/00_roles.sql`                               | Cluster roles (`trueteams_owner/app/worker/readonly`), timeouts, default function privileges. Passwords via psql variables                   |
 | `sql/01_database_setup.sql`                      | Per-database grants, `app` schema, default table privileges                                                                                  |
 | `migrations/0001_foundation.sql`                 | Helper functions (uuid v7, tenant context, triggers, RLS helper), outbox, inbox, partitioned audit log. To become the first Prisma migration |
 | `scripts/verify-conventions.sql`                 | CI convention checks; any returned row = failure                                                                                             |

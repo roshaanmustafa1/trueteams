@@ -46,7 +46,7 @@ function Move() {
     <div className="space-y-2">
       {["Design system setup", "Build the invoice screen"].map((task) => (
         <p key={task} className={field + " flex items-center gap-2.5"}>
-          <span className="grid size-5 place-items-center rounded-full bg-[#14b88a] text-white">
+          <span className="grid size-5 place-items-center rounded-full bg-[var(--green)] text-white">
             <Check className="size-3" />
           </span>
           {task}
@@ -59,7 +59,7 @@ function Move() {
         Password reset link
       </p>
       <div className="h-2 overflow-hidden rounded-full bg-[var(--line)]">
-        <span className="fill block h-full rounded-full bg-[#14b88a]" />
+        <span className="fill block h-full rounded-full bg-[var(--green)]" />
       </div>
     </div>
   )

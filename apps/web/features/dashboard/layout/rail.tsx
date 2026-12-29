@@ -1,4 +1,3 @@
-import { useTheme } from "next-themes"
 import { Monogram } from "@/components/logo"
 import {
   Activity,
@@ -8,8 +7,6 @@ import {
   FileText,
   FolderKanban,
   LogOut,
-  Moon,
-  Sun,
   Users,
 } from "lucide-react"
 import {
@@ -20,8 +17,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { ThemeIcon } from "@/components/theme-icon"
 import { SideHint } from "@/components/ui/side-hint"
-import { changeTheme } from "@/lib/theme-transition"
+import { useThemeToggle } from "@/hooks/use-theme-toggle"
 import { cn } from "@/lib/utils"
 import { connected, signOut } from "../../api/client"
 import { useWorkspace } from "../context"
@@ -46,7 +44,7 @@ const active =
 export function Rail({ close }: { close: () => void }) {
   const { t } = useTranslation()
   const { data, workspaces, switchTo, navigate, view } = useWorkspace()
-  const { resolvedTheme, setTheme } = useTheme()
+  const toggleTheme = useThemeToggle()
   const current =
     typeof view === "object" || taskTabs.includes(view) ? "Kanban board" : view
   return (
@@ -109,16 +107,9 @@ export function Rail({ close }: { close: () => void }) {
             type="button"
             aria-label={t("Switch between light and dark")}
             className={item}
-            onClick={(event) =>
-              changeTheme(
-                setTheme,
-                resolvedTheme === "dark" ? "light" : "dark",
-                event.currentTarget
-              )
-            }
+            onClick={toggleTheme}
           >
-            <Moon className="size-4.5 dark:hidden" aria-hidden />
-            <Sun className="hidden size-4.5 dark:block" aria-hidden />
+            <ThemeIcon className="size-4.5" />
           </button>
         </SideHint>
         {connected && (

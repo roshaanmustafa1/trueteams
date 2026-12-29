@@ -19,9 +19,9 @@ import { Card } from "./effects"
 // Every name and number in these drawings is sample data.
 const statuses = [
   ["To do", 35, "#94a3c8"],
-  ["In progress", 28, "#3d7bff"],
-  ["In review", 18, "#22b8e6"],
-  ["Done", 24, "#14b88a"],
+  ["In progress", 28, "var(--blue)"],
+  ["In review", 18, "var(--cyan)"],
+  ["Done", 24, "var(--green)"],
 ] as const
 const messages = [
   ["Henry Mason", "Can we ship on Friday?", 1],
@@ -55,7 +55,7 @@ const inner = "rounded-2xl border border-[var(--line)] bg-[var(--soft)] p-4"
 
 function Avatar({ name }: { name: string }) {
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#3d7bff] text-[0.65rem] font-semibold text-white ring-2 ring-[var(--panel)]">
+    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--blue)] text-[0.65rem] font-semibold text-white ring-2 ring-[var(--panel)]">
       {name}
     </span>
   )
@@ -136,7 +136,7 @@ export function Features() {
                 <span className="muted-d block truncate text-xs">{text}</span>
               </span>
               {unread > 0 && (
-                <span className="grid size-5 place-items-center rounded-full bg-[#3d7bff] text-[0.65rem] text-white">
+                <span className="grid size-5 place-items-center rounded-full bg-[var(--blue)] text-[0.65rem] text-white">
                   {unread}
                 </span>
               )}

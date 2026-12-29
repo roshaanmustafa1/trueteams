@@ -1,3 +1,4 @@
+import { FormError } from "@/components/ui/form-error"
 import { currentLocale } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { DoneSpark } from "@/components/ui/done-spark"
@@ -80,15 +81,7 @@ export function TaskProperties({ task }: { task: Task }) {
           {task.done ? t("Reopen task") : t("Mark complete")}
         </Button>
       </DoneSpark>
-      {error && (
-        <p
-          id="properties-error"
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {error}
-        </p>
-      )}
+      {error && <FormError id="properties-error">{error}</FormError>}
     </section>
   )
 }

@@ -1,10 +1,5 @@
-import {
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react"
+import { FormError } from "@/components/ui/form-error"
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react"
 import {
   AlignLeft,
   Calendar,
@@ -18,7 +13,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import {
   localDay,
@@ -28,8 +22,15 @@ import {
   type Priority,
   type Stage,
 } from "../dashboard/model"
-import { Avatar } from "../dashboard/shared"
-import { ACCEPTED, fileSize, readFiles } from "../tasks/files"
+import { Avatar } from "@/components/ui/avatar"
+import { ACCEPTED, readFiles } from "../tasks/files"
+import {
+  ChipList,
+  FileList,
+  OptionList,
+  type Chip,
+  type Option,
+} from "./quick-add-parts"
 import { dayChoices, dayLabel } from "./quick-dates"
 import { useTranslation } from "react-i18next"
 
@@ -115,12 +116,7 @@ export function QuickAdd({
   // What has been typed to narrow or name the detail being chosen.
   const typed = asking ? title.slice(asking.from, cursor) : ""
   const query = typed.trim().toLowerCase()
-  const options: {
-    key: string
-    label: string
-    hint?: string
-    icon: ReactNode
-  }[] = asking
+  const options: Option[] = asking
     ? asking.key === "priority"
       ? priorities
           .filter((p) => p.toLowerCase().startsWith(query))
@@ -306,7 +302,7 @@ export function QuickAdd({
     setItem("")
   }
 
-  const chips = [
+  const chips: Chip[] = [
     ...data.members
       .filter((m) => assignees.includes(m.id))
       .map((m) => ({
@@ -411,48 +407,19 @@ export function QuickAdd({
                   t(": pick one, or type 28 dec, fri, +3")}
               </p>
             )}
-            <ul
-              id="new-card-options"
-              role="listbox"
-              aria-label={
+            <OptionList
+              label={
                 asking
                   ? commands.find(([key]) => key === asking.key)?.[1]
                   : trigger?.sign === "@"
                     ? t("Members")
                     : t("Card details")
               }
-              className="max-h-48 overflow-y-auto"
-            >
-              {options.map((option, index) => (
-                <li
-                  key={option.key + option.label}
-                  id={"option-" + option.key}
-                  role="option"
-                  aria-selected={index === current}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm",
-                    index === current && "bg-accent text-accent-foreground"
-                  )}
-                  // Keeps the cursor in the title.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => setHighlight(index)}
-                  onClick={() => choose(option.key)}
-                >
-                  {option.icon}
-                  {t(option.label)}
-                  {option.hint && (
-                    <span className="ms-auto text-xs text-muted-foreground">
-                      {option.hint}
-                    </span>
-                  )}
-                </li>
-              ))}
-              {!options.length && (
-                <li className="px-2 py-1.5 text-xs text-muted-foreground">
-                  {t("No match")}
-                </li>
-              )}
-            </ul>
+              options={options}
+              current={current}
+              onHighlight={setHighlight}
+              onChoose={choose}
+            />
             {(asking?.key === "due" || asking?.key === "start") && (
               // For the mouse: the keyboard never needs to leave the title.
               <Input
@@ -467,54 +434,9 @@ export function QuickAdd({
             )}
           </div>
         )}
-        {chips.length > 0 && (
-          <ul aria-label={t("Card details")} className="flex flex-wrap gap-1">
-            {chips.map((chip) => (
-              <li
-                key={chip.key}
-                className="flex items-center gap-1 rounded-full bg-muted py-0.5 ps-2 pe-1 text-xs"
-              >
-                {chip.label}
-                <button
-                  type="button"
-                  aria-label={t("Remove {{name}}", { name: chip.label })}
-                  className="cursor-pointer rounded-full p-0.5 focus-visible:outline-ring"
-                  onClick={() => {
-                    chip.remove()
-                    backToTitle()
-                  }}
-                >
-                  <X className="size-3" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {chips.length > 0 && <ChipList chips={chips} onRemoved={backToTitle} />}
       </div>
-      {files.length > 0 && (
-        <ul aria-label={t("Files")} className="space-y-1">
-          {files.map((file, index) => (
-            <li
-              key={index}
-              className="flex items-center gap-2 rounded-full border bg-card py-1 ps-3 pe-2 text-xs"
-            >
-              <Paperclip className="size-3.5 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{file.name}</span>
-              <span className="text-muted-foreground">
-                {fileSize(file.size)}
-              </span>
-              <button
-                type="button"
-                aria-label={t("Remove {{name}}", { name: file.name })}
-                className="cursor-pointer rounded-full p-0.5 focus-visible:outline-ring"
-                onClick={() => setFiles(files.filter((_, i) => i !== index))}
-              >
-                <X className="size-3" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {files.length > 0 && <FileList files={files} onChange={setFiles} />}
       <input
         ref={picker}
         type="file"
@@ -599,11 +521,7 @@ export function QuickAdd({
             ))}
         </div>
       )}
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError className="text-xs">{error}</FormError>}
       <div className="flex items-center gap-1">
         <Button type="submit" size="sm" disabled={pending || !title.trim()}>
           {t("Add card")}

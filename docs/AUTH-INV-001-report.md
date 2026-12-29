@@ -25,16 +25,16 @@ Remove cookies and invitation ids before sharing a capture.
 
 ## Fixes
 
-| Problem found in the code | Fix |
-| --- | --- |
-| No request timeout | 20 s for reads, 60 s for writes and file downloads, with a clear message |
-| Reopening an accepted invitation was a dead end | A member is sent to that workspace's Kanban board |
-| Every refusal showed one vague message | Separate messages for invalid, expired, withdrawn, declined, used, wrong account and unconfirmed email |
-| No retry or way back | "Try again" for network and server faults, "Go to the dashboard" |
-| A lost reply could lead to a second send | The page checks the invitation's state before offering Accept again; nothing is retried automatically |
-| A half-failed accept could later add a second membership (no unique constraint, no real transaction) | Accept is refused when the person is already a member |
-| Switching between sign-in and sign-up dropped the invitation | The footer links keep the destination |
-| Double click | Blocked while a request is in flight |
+| Problem found in the code                                                                            | Fix                                                                                                    |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| No request timeout                                                                                   | 20 s for reads, 60 s for writes and file downloads, with a clear message                               |
+| Reopening an accepted invitation was a dead end                                                      | A member is sent to that workspace's Kanban board                                                      |
+| Every refusal showed one vague message                                                               | Separate messages for invalid, expired, withdrawn, declined, used, wrong account and unconfirmed email |
+| No retry or way back                                                                                 | "Try again" for network and server faults, "Go to the dashboard"                                       |
+| A lost reply could lead to a second send                                                             | The page checks the invitation's state before offering Accept again; nothing is retried automatically  |
+| A half-failed accept could later add a second membership (no unique constraint, no real transaction) | Accept is refused when the person is already a member                                                  |
+| Switching between sign-in and sign-up dropped the invitation                                         | The footer links keep the destination                                                                  |
+| Double click                                                                                         | Blocked while a request is in flight                                                                   |
 
 Layout, colours, typography and components are unchanged. New text is translated into Arabic, German, Spanish and French (not reviewed by native speakers).
 
@@ -57,23 +57,23 @@ Security: the new `GET /api/auth/invitation-status` needs a session. It returns 
 - API tests: 15/15 on local PostgreSQL; 14 pass and 1 skipped in memory.
 - Temporary Node script (not committed): request timeout and the invitation page's load states, pass.
 
-| # | Scenario | Covered by | Gap |
-| --- | --- | --- | --- |
-| 1 | Existing user accepts | API test | Run without email verification enforced |
-| 2 | Register, verify, accept | Verification test only | Not run as one flow |
-| 3 | Signed out | Script (state) | Screen not seen |
-| 4 | Redirect to Kanban | Script (address) | Board not seen |
-| 5 | Reopen accepted | API test, script | |
-| 6 | Duplicate acceptance | API test (concurrent and half-failed) | |
-| 7 | Wrong email | API test | |
-| 8 | Expired, revoked, invalid | API test, script | |
-| 9 | Timeout and recovery | Script (timeout) | Retry button not clicked |
-| 10 | Refresh during and after | Not run | |
-| 11 | Workspace switching | Not run | |
-| 12 | Roles | Existing API tests | |
-| 13 | Tenant isolation | Existing API tests, row-level security | |
-| 14 | Rejection | API test | |
-| 15 | Sign-up, verify, sign-in, recovery | Existing API tests | No web flow run |
+| #   | Scenario                           | Covered by                             | Gap                                     |
+| --- | ---------------------------------- | -------------------------------------- | --------------------------------------- |
+| 1   | Existing user accepts              | API test                               | Run without email verification enforced |
+| 2   | Register, verify, accept           | Verification test only                 | Not run as one flow                     |
+| 3   | Signed out                         | Script (state)                         | Screen not seen                         |
+| 4   | Redirect to Kanban                 | Script (address)                       | Board not seen                          |
+| 5   | Reopen accepted                    | API test, script                       |                                         |
+| 6   | Duplicate acceptance               | API test (concurrent and half-failed)  |                                         |
+| 7   | Wrong email                        | API test                               |                                         |
+| 8   | Expired, revoked, invalid          | API test, script                       |                                         |
+| 9   | Timeout and recovery               | Script (timeout)                       | Retry button not clicked                |
+| 10  | Refresh during and after           | Not run                                |                                         |
+| 11  | Workspace switching                | Not run                                |                                         |
+| 12  | Roles                              | Existing API tests                     |                                         |
+| 13  | Tenant isolation                   | Existing API tests, row-level security |                                         |
+| 14  | Rejection                          | API test                               |                                         |
+| 15  | Sign-up, verify, sign-in, recovery | Existing API tests                     | No web flow run                         |
 
 The Accept and Decline click handlers have no automated test. No browser testing was run.
 
@@ -157,13 +157,13 @@ Files: `.github/workflows/deploy-production.yml`, `turbo.json`, `scripts/verify-
 
 ### Results
 
-| Check | Result |
-| --- | --- |
-| Typecheck, lint, build | PASS |
-| Web tests 4/4; API 14, 1 skipped | PASS |
-| Deployment ID reaches the pages through `pnpm build` | PASS (local) |
-| Verify script: good build, then one empty chunk | PASS (local) |
-| Production sign-in interactivity | FAIL (not yet fixed live) |
+| Check                                                                       | Result                                                  |
+| --------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Typecheck, lint, build                                                      | PASS                                                    |
+| Web tests 4/4; API 14, 1 skipped                                            | PASS                                                    |
+| Deployment ID reaches the pages through `pnpm build`                        | PASS (local)                                            |
+| Verify script: good build, then one empty chunk                             | PASS (local)                                            |
+| Production sign-in interactivity                                            | FAIL (not yet fixed live)                               |
 | Production invitation, accept, board redirect, account and permission cases | BLOCKED (page cannot start; signing in needs the owner) |
 
 ### Now, and rollback

@@ -1,3 +1,4 @@
+import { FormError } from "@/components/ui/form-error"
 import { useState, type FormEvent } from "react"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -75,11 +76,7 @@ export function AddList({ project }: { project: string }) {
           ))}
         </Select>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError>{error}</FormError>}
       <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={pending}>
           {pending ? t("Adding…") : t("Add list")}

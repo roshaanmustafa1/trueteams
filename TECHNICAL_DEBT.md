@@ -1,21 +1,19 @@
 # Technical Debt and Open Risks
 
-**Membership uniqueness** — `members` has no unique (organization_id, user_id) constraint; only the application prevents a duplicate. Check production for duplicates, then add it by migration.
-
 **NPROC (P0)** — Confirm the account limit, process visibility, Passenger instance limits and peak thread counts on the host. The 30-task deploy reserve and four-connection API pool are provisional. Check latency, mail backlog and rollback overlap. See [runbook](docs/devops/nproc.md).
 
-| ID    | Issue                                                                        | Impact                                                      | Follow-up                                                                                    |
-| ----- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| TD-01 | Corrected database privilege setup has not been exercised against PostgreSQL | The resulting function privileges are not engine-verified   | Run bootstrap in isolated PostgreSQL and inspect effective/default privileges                |
-| TD-02 | Prisma schema is reference-only; migration ownership is undecided            | API/database integration cannot be implemented consistently | Select Prisma major/adapter, pool mode, schema location, and SQL migration workflow          |
-| TD-03 | Audit retention and erasure policy is unresolved                             | Privacy and legal obligations cannot be confirmed           | Product/legal define retention, tenant erasure, and backup expiry behavior                   |
-| TD-04 | CI templates expect scripts and infrastructure not present                   | Templates cannot pass or be activated                       | Add tests, DB migrate/drift scripts, digest, Gitleaks variable, Dockerfiles, and protections |
-| TD-05 | CI targets `main`, repository currently has `master` and no remote           | Workflow triggers and branch protection are not configured  | Owner decides remote/default branch, then align templates                                    |
-| TD-06 | ESLint 9 receives an upstream support warning with current Next plugin       | Future compatibility risk                                   | Recheck supported ESLint range on dependency upgrade                                         |
-| TD-07 | Product terminology (workspace vs organization) and access roles are open    | Inconsistent UX/contracts/schema risk                       | Decide vocabulary and role model before business features                                    |
-| TD-08 | Performance/recovery/coverage figures in docs are proposals                  | Could be mistaken for approved guarantees                   | Obtain owner approval before treating as release criteria                                    |
+| ID    | Issue                                                                        | Impact                                                    | Follow-up                                                                                    |
+| ----- | ---------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| TD-01 | Corrected database privilege setup has not been exercised against PostgreSQL | The resulting function privileges are not engine-verified | Run bootstrap in isolated PostgreSQL and inspect effective/default privileges                |
+| TD-03 | Audit retention and erasure policy is unresolved                             | Privacy and legal obligations cannot be confirmed         | Product/legal define retention, tenant erasure, and backup expiry behavior                   |
+| TD-04 | CI templates expect scripts and infrastructure not present                   | Templates cannot pass or be activated                     | Add tests, DB migrate/drift scripts, digest, Gitleaks variable, Dockerfiles, and protections |
+| TD-06 | ESLint 9 receives an upstream support warning with current Next plugin       | Future compatibility risk                                 | Recheck supported ESLint range on dependency upgrade                                         |
+| TD-07 | Product terminology (workspace vs organization) and access roles are open    | Inconsistent UX/contracts/schema risk                     | Decide vocabulary and role model before business features                                    |
+| TD-08 | Performance/recovery/coverage figures in docs are proposals                  | Could be mistaken for approved guarantees                 | Obtain owner approval before treating as release criteria                                    |
 
 ## Demo limitations
+
+These apply only when the web app is built without `NEXT_PUBLIC_API_BASE_URL`, and to `/preview`. Notes on Categories 06 to 08 predate the API; the API now stores comments, files, invitations, roles and time.
 
 The dashboard stores fictitious data per browser and workspace. The first visit seeds dates. Older tasks receive additive defaults for board and collaboration fields, but storage has no general schema migration or simultaneous editing support. Replace the demo provider with an authorized API before handling customer data.
 
@@ -31,7 +29,7 @@ The task table renders every matching row; pagination or virtualisation is neede
 
 Category 08 modules are browser-local: invitations are not delivered, roles are not enforced, documents are plain text without collaboration or history, the timer blocks overlap only within one browser, and lists have no pagination.
 
-Category 10: storage is in memory; queued email is lost on restart; rate limits are per process and see a reverse proxy as one client until trusted proxy addresses are configured; a removed member stays assigned to old tasks; tasks have no subtasks or comments API yet; there are no committed automated tests.
+Category 10: storage is in memory; queued email is lost on restart; rate limits are per process and see a reverse proxy as one client until trusted proxy addresses are configured; a removed member stays assigned to old tasks; both now have an API, and committed tests exist (see below).
 
 QA report docs/QA_REPORT_CAT07-08.md: low findings C7-06 to C7-25 remain open.
 

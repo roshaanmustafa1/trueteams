@@ -1,18 +1,12 @@
-import { translate } from "@/lib/i18n"
-import { currentLocale } from "@/lib/i18n"
+import { currentLocale, translate } from "@/lib/i18n"
 import { Folder, Users } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Dashboard, Member, Project } from "../dashboard/model"
 import { roleName } from "../dashboard/modules"
-import { Avatar } from "../dashboard/shared"
+import { Avatar } from "@/components/ui/avatar"
+import { tones } from "../dashboard/tones"
 import type { Chat } from "./data"
 import { PresenceDot, type Presence } from "./status"
-
-const solid = {
-  success: "bg-emerald-700",
-  info: "bg-blue-600",
-  warning: "bg-amber-700",
-}
 
 export function dayLabel(time: number) {
   const day = new Date(time).toDateString()
@@ -94,7 +88,7 @@ export function ContactAvatar({
     <span
       className={cn(
         "grid shrink-0 place-items-center rounded-full text-white",
-        contact.project ? solid[contact.project.accent] : "bg-primary",
+        contact.project ? tones[contact.project.accent] : "bg-primary",
         className
       )}
     >

@@ -1,4 +1,11 @@
-# Worklane Handoff
+# TrueTeams Handoff
+
+## Phase 01 and 02: refactoring and shared UI (29 December 2026, Claude Code)
+
+- Local branch review/phase-01-02, not pushed, merged or deployed. A push to main deploys to production. Backup: ../trueteams-pre-phase01-20261229.tar.gz.
+- Split the task service, translations, chat window and API provider; moved shared UI into components/ui; centralised repeated colours. No dependency, database, API contract or deployment change.
+- Passed: lint, typecheck, build, format, tests (API 17/17 on PostgreSQL, web 8/8), local visual comparison and click-through. Not run: production, independent QA.
+- Next: independent review, then the open owner decisions in the completion report, which is kept out of the repository.
 
 ## AUTH-INV-001: cause confirmed (29 December 2026)
 

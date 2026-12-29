@@ -1,6 +1,6 @@
 import { Check } from "lucide-react"
 import { useWorkspace } from "../dashboard/context"
-import { Avatar } from "../dashboard/shared"
+import { Avatar } from "@/components/ui/avatar"
 import { useTranslation } from "react-i18next"
 
 /** Checkboxes named "assignees"; read them with readAssignees. */

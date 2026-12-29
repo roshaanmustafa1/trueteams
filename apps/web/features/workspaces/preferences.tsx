@@ -1,3 +1,4 @@
+import { Switch } from "@/components/ui/switch"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeSwitcher } from "@/components/theme-switcher"
 import { connected } from "../api/client"
@@ -47,10 +48,7 @@ export function Preferences() {
               className="flex cursor-pointer items-center justify-between gap-4 px-5 py-3.5 font-medium hover:bg-muted/50"
             >
               {t(kindNames[kind])}
-              <input
-                type="checkbox"
-                role="switch"
-                className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-input/60 transition-colors before:absolute before:start-0.5 before:top-0.5 before:size-4 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:bg-primary checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rtl:checked:before:-translate-x-4"
+              <Switch
                 checked={!preferences.muted.includes(kind)}
                 onChange={(event) =>
                   save({

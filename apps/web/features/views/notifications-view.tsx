@@ -1,8 +1,11 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../dashboard/context"
 import { notificationsFor } from "../dashboard/notifications"
-import { Avatar, Card, Empty } from "../dashboard/shared"
+import { Avatar } from "@/components/ui/avatar"
+import { Card } from "@/components/ui/card"
+import { Empty } from "@/components/ui/empty"
 import { TaskTime } from "../tasks/task-discussion"
 import { useTranslation } from "react-i18next"
 
@@ -17,20 +20,14 @@ export function NotificationsView() {
       title={tr("Notifications")}
       action={
         <div className="flex flex-wrap gap-2">
-          <div className="flex rounded-full border bg-muted p-1">
-            {[false, true].map((value) => (
-              <Button
-                key={String(value)}
-                variant="ghost"
-                size="xs"
-                aria-pressed={unreadOnly === value}
-                onClick={() => setUnreadOnly(value)}
-                className="aria-pressed:bg-card aria-pressed:shadow-xs"
-              >
-                {value ? tr("Unread") : tr("All")}
-              </Button>
-            ))}
-          </div>
+          <SegmentedControl
+            options={[
+              { value: false, label: tr("All") },
+              { value: true, label: tr("Unread") },
+            ]}
+            value={unreadOnly}
+            onChange={setUnreadOnly}
+          />
           <Button
             variant="outline"
             size="sm"

@@ -2,6 +2,8 @@
 
 Status values: NOT STARTED, IN PROGRESS, BLOCKED, READY FOR REVIEW, READY FOR QA, COMPLETED.
 
+**Phase 01 and 02 · Refactoring and shared UI · READY FOR REVIEW** — On the local branch review/phase-01-02.
+
 **P0 · Shared hosting NPROC · IN PROGRESS** — Local deployment and runtime changes prepared. Host settings, peak measurements and regression checks pending. See [runbook](docs/devops/nproc.md).
 
 | Category | Task | Description                                  | Priority | Status           | Dependencies          | Assigned agent | Completion / testing notes                                                                                                                                 | Outstanding issues                                                                          |

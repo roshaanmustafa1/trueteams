@@ -1,3 +1,6 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
+import { Checkbox } from "@/components/ui/checkbox"
+import { FormError } from "@/components/ui/form-error"
 import { Reveal } from "@/components/ui/reveal"
 import { useState } from "react"
 import { ArrowDown, ArrowUp } from "lucide-react"
@@ -15,7 +18,7 @@ import {
   type BulkFields,
   type Task,
 } from "../dashboard/model"
-import { Empty } from "../dashboard/shared"
+import { Empty } from "@/components/ui/empty"
 import { BoardToolbar } from "../kanban/board-toolbar"
 import { defaults, filterTasks } from "../kanban/filters"
 import { useTranslation } from "react-i18next"
@@ -116,20 +119,14 @@ export function TaskTable({ project }: { project?: string | undefined }) {
         fixedProject={Boolean(project)}
       />
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <div className="flex rounded-full border bg-muted p-1">
-          {[false, true].map((compact) => (
-            <Button
-              key={String(compact)}
-              variant="ghost"
-              size="xs"
-              aria-pressed={view.compact === compact}
-              onClick={() => remember({ ...view, compact })}
-              className="aria-pressed:bg-card aria-pressed:shadow-xs"
-            >
-              {compact ? tr("Compact") : tr("Comfortable")}
-            </Button>
-          ))}
-        </div>
+        <SegmentedControl
+          options={[
+            { value: false, label: tr("Comfortable") },
+            { value: true, label: tr("Compact") },
+          ]}
+          value={view.compact}
+          onChange={(compact) => remember({ ...view, compact })}
+        />
         <details>
           <summary className="cursor-pointer">{tr("Columns")}</summary>
           <fieldset className="mt-2 flex flex-wrap gap-3">
@@ -245,11 +242,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
           </Button>
         </div>
       </Reveal>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError>{error}</FormError>}
       <p role="status" className="text-xs text-muted-foreground">
         {rows.length} {tr("of")} {data.tasks.length} {tr("tasks")}
       </p>
@@ -263,9 +256,8 @@ export function TaskTable({ project }: { project?: string | undefined }) {
         <ul className="stagger divide-y rounded-2xl border bg-card shadow-panel">
           {rows.map((task) => (
             <li key={task.id} className="flex items-start gap-3 p-3 text-sm">
-              <input
-                type="checkbox"
-                className="mt-1 size-4 accent-primary"
+              <Checkbox
+                className="mt-1"
                 aria-label={tr("Select {{name}}", { name: task.title })}
                 checked={selected.includes(task.id)}
                 onChange={(e) => toggle(task.id, e.target.checked)}
@@ -310,9 +302,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
             <thead>
               <tr className="border-b">
                 <th className="w-10 p-3">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-primary"
+                  <Checkbox
                     aria-label={tr("Select all shown tasks")}
                     checked={chosen.length === rows.length}
                     ref={(box) => {
@@ -366,9 +356,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
                   )}
                 >
                   <td className="p-3">
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-primary"
+                    <Checkbox
                       aria-label={tr("Select {{name}}", { name: task.title })}
                       checked={selected.includes(task.id)}
                       onChange={(e) => toggle(task.id, e.target.checked)}

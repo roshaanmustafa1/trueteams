@@ -1,12 +1,9 @@
 import { Download, FileText } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useCallback } from "react"
+import { useObjectUrl } from "@/hooks/use-object-url"
+import { fileSize } from "@/lib/files"
 import { messagesProvider, type Message } from "./data"
 import { useTranslation } from "react-i18next"
-
-const size = (bytes: number) =>
-  bytes < 1024 * 1024
-    ? Math.max(1, Math.round(bytes / 1024)) + " KB"
-    : (bytes / (1024 * 1024)).toFixed(1) + " MB"
 
 /** An image shown in the chat, or a file to download. */
 export function Attachment({
@@ -19,27 +16,12 @@ export function Attachment({
   const { t } = useTranslation()
   const file = message.attachment!
   const image = file.type.startsWith("image/")
-  const [url, setUrl] = useState<string>()
-  const [failed, setFailed] = useState(false)
   const id = message.id
-  useEffect(() => {
-    let active = true
-    let made: string | undefined
-    messagesProvider
-      .file(workspace, id)
-      .then((blob) => {
-        if (!active) return
-        made = URL.createObjectURL(blob)
-        setUrl(made)
-      })
-      .catch(() => {
-        if (active) setFailed(true)
-      })
-    return () => {
-      active = false
-      if (made) URL.revokeObjectURL(made)
-    }
-  }, [workspace, id])
+  const load = useCallback(
+    () => messagesProvider.file(workspace, id),
+    [workspace, id]
+  )
+  const { url, failed } = useObjectUrl(load)
 
   if (failed)
     return (
@@ -67,7 +49,7 @@ export function Attachment({
           <span className="min-w-0">
             <span className="block truncate font-medium">{file.name}</span>
             <span className="block text-xs text-muted-foreground">
-              {size(file.size)}
+              {fileSize(file.size)}
             </span>
           </span>
           <Download className="size-4 shrink-0" aria-hidden />

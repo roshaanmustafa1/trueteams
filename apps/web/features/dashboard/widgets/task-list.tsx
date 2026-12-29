@@ -1,10 +1,13 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { CheckCircle2, Circle } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../context"
 import { dueLabel, localDay, type Task } from "../model"
-import { Card, Empty, tones } from "../shared"
+import { Card } from "@/components/ui/card"
+import { Empty } from "@/components/ui/empty"
+import { tones } from "../tones"
 import { useTranslation } from "react-i18next"
 
 export function TaskRow({
@@ -84,20 +87,15 @@ export function TaskList({
     <Card
       title={tr(title)}
       action={
-        <div className="flex rounded-full border bg-muted p-1">
-          {["Open", "Done", "All"].map((label) => (
-            <Button
-              key={tr(label)}
-              variant="ghost"
-              size="xs"
-              aria-pressed={tab === label}
-              onClick={() => setTab(label)}
-              className="text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs"
-            >
-              {tr(label)}
-            </Button>
-          ))}
-        </div>
+        <SegmentedControl
+          quiet
+          options={["Open", "Done", "All"].map((label) => ({
+            value: label,
+            label: tr(label),
+          }))}
+          value={tab}
+          onChange={setTab}
+        />
       }
     >
       {filtered.slice(0, compact ? 5 : undefined).map((t) => (

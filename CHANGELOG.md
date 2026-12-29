@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Internal: smaller modules, shared UI components and design tokens, and the first web tests. No change to how the app looks or behaves.
+
 - Loading screens end with a retry instead of waiting for ever. Pages are revalidated on each visit.
 
 - Invitations: requests now time out, the invitation page explains expired, withdrawn, used or wrong-account links with a retry or a way back, members who reopen a link go to the workspace, and the link survives switching between sign-in and sign-up.

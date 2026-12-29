@@ -47,7 +47,7 @@ Neon, Vercel aur Render par abhi kuch test nahi hua.
 | Kahan  | Setting                    | Value                      |
 | ------ | -------------------------- | -------------------------- |
 | Render | `API_URL`, `APP_URL`       | dono **Vercel** ka address |
-| Render | `DATABASE_URL`             | Neon, `trueteams_app` role  |
+| Render | `DATABASE_URL`             | Neon, `trueteams_app` role |
 | Render | `SMTP_*`, `MAIL_FROM`      | mail service se            |
 | Vercel | `NEXT_PUBLIC_API_BASE_URL` | Vercel ka apna address     |
 | Vercel | `API_PROXY_URL`            | Render ka address          |

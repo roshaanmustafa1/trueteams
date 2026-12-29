@@ -18,7 +18,6 @@ import {
   type IssuePatch,
   type IssueQuery,
   type IssueRecord,
-  type Page,
   type ReportQuery,
   type ReportSummary,
   type TestInput,
@@ -31,27 +30,16 @@ import {
   type TimerStart,
   type TimerStop,
 } from "@trueteams/api-contracts"
+import { pageOf } from "../common/paging.js"
 import { defined } from "../common/patch.js"
 import { WORK_REPOSITORY, type WorkRepository } from "../work/repository.js"
-import type { Scope } from "../work/work.service.js"
+import type { Scope } from "../work/scope.js"
 import {
   RECORDS_REPOSITORY,
   type Records,
   type RecordsRepository,
 } from "./repository.js"
 
-function paginate<T>(
-  all: T[],
-  { page, pageSize }: { page: number; pageSize: number }
-): Page<T> {
-  const from = (page - 1) * pageSize
-  return {
-    items: all.slice(from, from + pageSize),
-    page,
-    pageSize,
-    total: all.length,
-  }
-}
 function requireVersion(current: number, expected: number) {
   if (current !== expected)
     throw new ConflictException(
@@ -73,7 +61,7 @@ export class RecordsService {
         (!query.projectId || d.projectId === query.projectId) &&
         (!needle || (d.title + " " + d.body).toLowerCase().includes(needle))
     )
-    return paginate(all, query)
+    return pageOf(all, query)
   }
   async createDocument(workspaceId: string, input: DocumentInput) {
     await this.requireLinks(workspaceId, input.projectId)
@@ -114,7 +102,7 @@ export class RecordsService {
         (!query.from || e.day >= query.from) &&
         (!query.to || e.day <= query.to)
     )
-    return paginate(
+    return pageOf(
       all.sort((a, b) => b.day.localeCompare(a.day)),
       query
     )
@@ -197,7 +185,7 @@ export class RecordsService {
         (!query.severity || i.severity === query.severity) &&
         (!query.status || i.status === query.status)
     )
-    return paginate(all, query)
+    return pageOf(all, query)
   }
   async createIssue(scope: Scope, input: IssueInput) {
     await this.requireLinks(scope.workspaceId, input.projectId, input.taskId)
@@ -239,7 +227,7 @@ export class RecordsService {
     workspaceId: string,
     query: { page: number; pageSize: number }
   ) {
-    return paginate(await this.records.list("tests", workspaceId), query)
+    return pageOf(await this.records.list("tests", workspaceId), query)
   }
   async createTest(workspaceId: string, input: TestInput) {
     await this.requireLinks(workspaceId, input.projectId)

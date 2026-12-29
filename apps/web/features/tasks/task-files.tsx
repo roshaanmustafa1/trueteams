@@ -1,3 +1,4 @@
+import { FormError } from "@/components/ui/form-error"
 import {
   Download,
   FileText,
@@ -7,12 +8,13 @@ import {
 } from "lucide-react"
 import { useState } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { fileSize } from "@/lib/files"
 import { cn } from "@/lib/utils"
-import { connected, requestFile } from "../api/client"
+import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import type { Task, TaskFile } from "../dashboard/model"
 import { canWrite } from "../dashboard/modules"
-import { ACCEPTED, fileSize, readFiles } from "./files"
+import { ACCEPTED, readFiles, requestTaskFile } from "./files"
 import { useTaskAction } from "./use-task-action"
 import { useTranslation } from "react-i18next"
 
@@ -52,14 +54,7 @@ export function TaskFiles({
       const url =
         file.url ??
         URL.createObjectURL(
-          await requestFile(
-            "/api/v1/workspaces/" +
-              data.workspace.id +
-              "/tasks/" +
-              task.id +
-              "/attachments/" +
-              file.id
-          )
+          await requestTaskFile(data.workspace.id, task.id, file.id)
         )
       const link = document.createElement("a")
       link.href = url
@@ -150,11 +145,7 @@ export function TaskFiles({
           {readOnly ? t("No files.") : t("Images and documents up to 2 MB.")}
         </p>
       )}
-      {(problem || error) && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem || error}
-        </p>
-      )}
+      {(problem || error) && <FormError>{problem || error}</FormError>}
     </section>
   )
 }

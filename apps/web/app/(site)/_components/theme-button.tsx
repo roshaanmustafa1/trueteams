@@ -1,26 +1,18 @@
 "use client"
 
-import { Moon, Sun } from "lucide-react"
-import { useTheme } from "next-themes"
-import { changeTheme } from "@/lib/theme-transition"
+import { ThemeIcon } from "@/components/theme-icon"
+import { useThemeToggle } from "@/hooks/use-theme-toggle"
 
 export function ThemeButton() {
-  const { resolvedTheme, setTheme } = useTheme()
+  const toggleTheme = useThemeToggle()
   return (
     <button
       type="button"
       aria-label="Switch between light and dark"
-      onClick={(event) =>
-        changeTheme(
-          setTheme,
-          resolvedTheme === "dark" ? "light" : "dark",
-          event.currentTarget
-        )
-      }
+      onClick={toggleTheme}
       className="btn btn-glass !min-h-9 !w-9 !px-0"
     >
-      <Moon className="size-4 dark:hidden" aria-hidden />
-      <Sun className="hidden size-4 dark:block" aria-hidden />
+      <ThemeIcon className="size-4" />
     </button>
   )
 }

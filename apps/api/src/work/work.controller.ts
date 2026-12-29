@@ -35,12 +35,17 @@ import {
 } from "@trueteams/api-contracts"
 import { Allow, WorkspaceGuard, WorkspaceScope } from "../common/guards.js"
 import { ZodPipe } from "../common/http.js"
-import { WorkService, type Scope } from "./work.service.js"
+import { ProjectsService } from "./projects.service.js"
+import type { Scope } from "./scope.js"
+import { TasksService } from "./tasks.service.js"
 
 @Controller("api/v1/workspaces/:workspaceId")
 @UseGuards(WorkspaceGuard)
 export class WorkController {
-  constructor(@Inject(WorkService) private readonly work: WorkService) {}
+  constructor(
+    @Inject(ProjectsService) private readonly projects: ProjectsService,
+    @Inject(TasksService) private readonly tasks: TasksService
+  ) {}
 
   @Get("performance/:userId")
   @Allow("read")
@@ -49,12 +54,12 @@ export class WorkController {
     @Param("userId") userId: string,
     @Query(new ZodPipe(performanceQuerySchema)) query: PerformanceQuery
   ) {
-    return this.work.performance(scope, userId, query)
+    return this.tasks.performance(scope, userId, query)
   }
   @Get("projects")
   @Allow("read")
   listProjects(@WorkspaceScope() scope: Scope) {
-    return this.work.listProjects(scope.workspaceId)
+    return this.projects.listProjects(scope.workspaceId)
   }
   @Post("projects")
   @Allow("manage")
@@ -62,7 +67,7 @@ export class WorkController {
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(projectInputSchema)) input: ProjectInput
   ) {
-    return this.work.createProject(scope, input)
+    return this.projects.createProject(scope, input)
   }
   @Post("projects/:id/lists")
   @Allow("manage")
@@ -71,7 +76,7 @@ export class WorkController {
     @Param("id") id: string,
     @Body(new ZodPipe(projectListSchema)) input: ProjectListInput
   ) {
-    return this.work.addList(scope, id, input.name)
+    return this.projects.addList(scope, id, input.name)
   }
   @Patch("projects/:id/lists")
   @Allow("manage")
@@ -80,7 +85,7 @@ export class WorkController {
     @Param("id") id: string,
     @Body(new ZodPipe(projectListRenameSchema)) input: ProjectListRename
   ) {
-    return this.work.renameList(scope, id, input.name, input.newName)
+    return this.projects.renameList(scope, id, input.name, input.newName)
   }
   @Post("projects/:id/lists/delete")
   @Allow("manage")
@@ -90,7 +95,7 @@ export class WorkController {
     @Param("id") id: string,
     @Body(new ZodPipe(projectListSchema)) input: ProjectListInput
   ) {
-    return this.work.deleteList(scope, id, input.name)
+    return this.projects.deleteList(scope, id, input.name)
   }
   @Patch("projects/:id")
   @Allow("manage")
@@ -99,13 +104,13 @@ export class WorkController {
     @Param("id") id: string,
     @Body(new ZodPipe(projectPatchSchema)) patch: ProjectPatch
   ) {
-    return this.work.updateProject(scope, id, patch)
+    return this.projects.updateProject(scope, id, patch)
   }
   @Delete("projects/:id")
   @Allow("manage")
   @HttpCode(204)
   deleteProject(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
-    return this.work.deleteProject(scope.workspaceId, id)
+    return this.projects.deleteProject(scope.workspaceId, id)
   }
 
   @Get("tasks")
@@ -114,12 +119,12 @@ export class WorkController {
     @WorkspaceScope() scope: Scope,
     @Query(new ZodPipe(taskQuerySchema)) query: TaskQuery
   ) {
-    return this.work.listTasks(scope.workspaceId, query)
+    return this.tasks.listTasks(scope.workspaceId, query)
   }
   @Get("tasks/:id")
   @Allow("read")
   getTask(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
-    return this.work.getTask(scope.workspaceId, id)
+    return this.tasks.getTask(scope.workspaceId, id)
   }
   @Post("tasks")
   @Allow("write")
@@ -127,7 +132,7 @@ export class WorkController {
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(taskInputSchema)) input: TaskInput
   ) {
-    return this.work.createTask(scope, input)
+    return this.tasks.createTask(scope, input)
   }
   @Post("tasks/bulk")
   @Allow("write")
@@ -136,7 +141,7 @@ export class WorkController {
     @WorkspaceScope() scope: Scope,
     @Body(new ZodPipe(taskBulkSchema)) input: TaskBulk
   ) {
-    return this.work.bulkUpdate(scope, input)
+    return this.tasks.bulkUpdate(scope, input)
   }
   @Patch("tasks/:id")
   @Allow("write")
@@ -145,13 +150,13 @@ export class WorkController {
     @Param("id") id: string,
     @Body(new ZodPipe(taskPatchSchema)) patch: TaskPatch
   ) {
-    return this.work.updateTask(scope, id, patch)
+    return this.tasks.updateTask(scope, id, patch)
   }
   @Delete("tasks/:id")
   @Allow("manage")
   @HttpCode(204)
   deleteTask(@WorkspaceScope() scope: Scope, @Param("id") id: string) {
-    return this.work.deleteTask(scope.workspaceId, id)
+    return this.tasks.deleteTask(scope.workspaceId, id)
   }
   @Post("tasks/:id/move")
   @Allow("write")
@@ -161,6 +166,6 @@ export class WorkController {
     @Param("id") id: string,
     @Body(new ZodPipe(taskMoveSchema)) move: TaskMove
   ) {
-    return this.work.moveTask(scope, id, move)
+    return this.tasks.moveTask(scope, id, move)
   }
 }

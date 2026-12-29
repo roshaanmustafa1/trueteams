@@ -12,8 +12,6 @@ export const languages = [
   { code: "fr", label: "Français", locale: "fr-FR", dir: "ltr" },
 ] as const
 
-export type Language = (typeof languages)[number]["code"]
-
 export const languageStorageKey = "worklane-language"
 
 export function languageInfo(code: string) {

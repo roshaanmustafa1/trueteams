@@ -3,7 +3,6 @@ import { Dialog } from "@base-ui/react/dialog"
 import {
   ArrowRight,
   Calendar,
-  Check,
   CircleCheck,
   Flag,
   PanelTop,
@@ -18,29 +17,30 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import {
   assigneesOf,
-  priorities,
   stagesOf,
   type Change,
   type Task,
   type TaskFields,
 } from "../dashboard/model"
 import { canManage, canWrite } from "../dashboard/modules"
-import { Avatar } from "../dashboard/shared"
 import { confirmDeleteTask } from "../tasks/confirm-delete"
 import { shareOnWhatsApp } from "../tasks/share"
+import {
+  DatesPanel,
+  MembersPanel,
+  MovePanel,
+  PriorityPanel,
+} from "./card-menu-panels"
 import { useTranslation } from "react-i18next"
 
 type Panel = "members" | "dates" | "priority" | "move"
 
 const pill =
   "flex w-fit cursor-pointer items-center gap-2 rounded-xl border bg-popover px-3 py-1.5 text-sm font-medium text-popover-foreground shadow-raised hover:bg-muted focus-visible:outline-ring"
-const row =
-  "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted focus-visible:outline-ring"
 
 /** Room the actions need beside the card. */
 const SIDE = 272
@@ -302,127 +302,38 @@ export function CardMenu({
               </div>
 
               {panel === "members" && (
-                <>
-                  <Input
-                    autoFocus
-                    aria-label={t("Search members")}
-                    placeholder={t("Search members")}
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                  />
-                  <ul className="max-h-56 overflow-y-auto">
-                    {data.members
-                      .filter((m) =>
-                        m.name.toLowerCase().includes(query.toLowerCase())
-                      )
-                      .map((member) => (
-                        <li key={member.id}>
-                          <button
-                            type="button"
-                            className={row}
-                            aria-pressed={assigned.includes(member.id)}
-                            disabled={pending}
-                            onClick={() => toggleMember(member.id)}
-                          >
-                            <Avatar
-                              member={member}
-                              className="size-6 text-[0.625rem]"
-                            />
-                            <span className="min-w-0 flex-1 truncate">
-                              {member.name}
-                            </span>
-                            {assigned.includes(member.id) && (
-                              <Check
-                                className="size-4 text-primary"
-                                aria-hidden
-                              />
-                            )}
-                          </button>
-                        </li>
-                      ))}
-                  </ul>
-                </>
+                <MembersPanel
+                  task={task}
+                  members={data.members}
+                  pending={pending}
+                  query={query}
+                  onQuery={setQuery}
+                  onToggle={toggleMember}
+                />
               )}
-
               {panel === "dates" && (
-                <form
-                  className="grid gap-2 text-xs font-semibold text-muted-foreground"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    const form = new FormData(event.currentTarget)
-                    void run({
-                      type: "schedule",
-                      id: task.id,
-                      start: String(form.get("start")),
-                      due: String(form.get("due")),
-                    })
-                  }}
-                >
-                  <label className="grid gap-1">
-                    {t("Start date")}
-                    <Input
-                      type="date"
-                      name="start"
-                      required
-                      autoFocus
-                      defaultValue={task.start}
-                      className="font-normal text-card-foreground"
-                    />
-                  </label>
-                  <label className="grid gap-1">
-                    {t("Due date")}
-                    <Input
-                      type="date"
-                      name="due"
-                      required
-                      defaultValue={task.due}
-                      className="font-normal text-card-foreground"
-                    />
-                  </label>
-                  <Button type="submit" size="sm" disabled={pending}>
-                    {t("Save dates")}
-                  </Button>
-                </form>
+                <DatesPanel
+                  task={task}
+                  pending={pending}
+                  onSave={(start, due) =>
+                    void run({ type: "schedule", id: task.id, start, due })
+                  }
+                />
               )}
-
-              {panel === "priority" &&
-                priorities.map((priority) => (
-                  <button
-                    key={priority}
-                    type="button"
-                    className={row}
-                    autoFocus={priority === task.priority}
-                    aria-pressed={priority === task.priority}
-                    onClick={() => void edit({ priority })}
-                  >
-                    <span className="flex-1">{t(priority)}</span>
-                    {priority === task.priority && (
-                      <Check className="size-4 text-primary" aria-hidden />
-                    )}
-                  </button>
-                ))}
-
+              {panel === "priority" && (
+                <PriorityPanel
+                  task={task}
+                  onChoose={(priority) => void edit({ priority })}
+                />
+              )}
               {panel === "move" && (
-                <div className="max-h-64 overflow-y-auto">
-                  {stages.map((stage) => (
-                    <button
-                      key={stage}
-                      type="button"
-                      className={row}
-                      disabled={stage === task.stage}
-                      onClick={() =>
-                        void run({ type: "move", id: task.id, stage })
-                      }
-                    >
-                      <span className="min-w-0 flex-1 truncate">
-                        {t(stage)}
-                      </span>
-                      {stage === task.stage && (
-                        <Check className="size-4 text-primary" aria-hidden />
-                      )}
-                    </button>
-                  ))}
-                </div>
+                <MovePanel
+                  task={task}
+                  stages={stages}
+                  onMove={(stage) =>
+                    void run({ type: "move", id: task.id, stage })
+                  }
+                />
               )}
             </section>
           )}
