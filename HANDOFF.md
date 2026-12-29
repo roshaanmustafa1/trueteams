@@ -1,5 +1,11 @@
 # Worklane Handoff
 
+## AUTH-INV-001 follow-up: load recovery (29 December 2026)
+
+- 377f8c8 is in production; these changes are uncommitted. Page no-cache header, inline reload/recovery script, 25 s loading watchdogs, slow and aborted request logs, `pnpm --filter @trueteams/web test`.
+- Passed: typecheck, lint, web build, web tests 4/4, API 14 + 1 skipped, local header check. Not run: PostgreSQL tests, browser checks, production.
+- Cause of the one-account hang still unconfirmed. See docs/AUTH-INV-001-report.md.
+
 ## AUTH-INV-001: invitation acceptance (29 December 2026)
 
 - Branch main, uncommitted, not deployed. A push to main deploys to production.

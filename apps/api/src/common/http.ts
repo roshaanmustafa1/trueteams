@@ -98,6 +98,8 @@ export function limitAuthBody(
   response.end()
 }
 
+const SLOW_REQUEST = 10_000
+
 /** Request id, security headers and one log line per request. */
 export function requestContext(
   request: ApiRequest,
@@ -115,6 +117,22 @@ export function requestContext(
     "content-security-policy",
     "default-src 'none'; frame-ancestors 'none'"
   )
+  const entry = () => ({
+    requestId: request.requestId ?? "",
+    method: request.method ?? "",
+    path: safePath(request.url ?? ""),
+    ms: Date.now() - started,
+  })
+  // A request that never answers would otherwise leave no line at all.
+  const slow = setTimeout(
+    () => log("warn", "request still running", entry()),
+    SLOW_REQUEST
+  )
+  slow.unref()
+  response.on("close", () => {
+    clearTimeout(slow)
+    if (!response.writableFinished) log("warn", "request aborted", entry())
+  })
   response.on("finish", () =>
     log("info", "request", {
       requestId: request.requestId ?? "",

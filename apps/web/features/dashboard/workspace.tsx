@@ -28,6 +28,7 @@ import { AppShell } from "./layout/app-shell"
 import { DashboardContent } from "./dashboard-content"
 import { Panels } from "./panels/panels"
 import { useTranslation } from "react-i18next"
+import { useWatchdog } from "@/hooks/use-watchdog"
 
 // The board's outline is only promised once there is a session to load it for.
 const Waiting = connected ? SessionSplash : WorkspaceSkeleton
@@ -63,6 +64,8 @@ function WorkspaceRoute() {
     () => setWorkspaces(dashboardProvider.listWorkspaces()),
     []
   )
+  const stuck = useCallback(() => setStatus("failed"), [])
+  useWatchdog(status === "connecting", stuck)
   useEffect(() => {
     if (!dashboardProvider.connect) return
     dashboardProvider
@@ -151,6 +154,8 @@ function Workspace({
     ? { project: project.id }
     : (sections.find((s) => s === params.get("view")) ?? "Kanban board")
   const toast = useToast()
+  const stuck = useCallback(() => setError(true), [])
+  useWatchdog(!data && !error, stuck)
   useEffect(() => {
     let active = true
     function load() {

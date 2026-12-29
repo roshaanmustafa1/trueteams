@@ -79,7 +79,7 @@ The Accept and Decline click handlers have no automated test. No browser testing
 
 ## Limitations
 
-- A failed JavaScript load still leaves the skeleton.
+- A failed JavaScript load is handled by the follow-up below, which is not yet deployed.
 - "Forgot password" does not keep the invitation; reopen the emailed link afterwards.
 - `members` still has no unique constraint. Add one by migration after checking production for duplicates.
 
@@ -108,3 +108,20 @@ Use test accounts and a test workspace.
 12. Register, verify, sign in and reset a password as usual.
 13. Repeat one acceptance in Arabic and in dark theme.
 14. Throughout, watch the Console and Network for failures.
+
+## Follow-up: still hanging after `377f8c8`
+
+One account still hung on both the invitation page and the dashboard. **Cause still not confirmed**; no browser evidence yet.
+
+Browsers ignore `s-maxage`, so the year-long cache header alone is unlikely to have kept an old page in a browser. A tab left open across the deploy, or script files that fail to load in that profile, fit better.
+
+Added, not committed or deployed:
+
+- Pages are sent with `Cache-Control: no-cache` (checked on a local production build; hashed chunks stay immutable).
+- A small inline script reloads once when a script file fails to load, and shows a Reload button if the app has not started after 25 s. Its text is English only.
+- The invitation page and dashboard give up on any loading state after 25 s and offer a retry.
+- The API logs a request still running after 10 s, and one the browser abandoned.
+
+Checks: typecheck, lint, web build pass; web tests 4/4; API 14 pass, 1 skipped (PostgreSQL not rerun). The inline script is tested against a stand-in browser, not a real one. The watchdogs, the abandoned-request log and the screens have no test.
+
+After deploy: confirm `curl -I https://trueteams.net/sign-in` shows `no-cache` (a proxy could override it), then on the affected profile do a hard refresh and record Console and Network.

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { ApiRequestError, connected, request } from "../api/client"
 import { useTranslation } from "react-i18next"
+import { useWatchdog } from "@/hooks/use-watchdog"
 
 export function InvitationCard() {
   return connected ? <Invitation /> : <Preview />
@@ -146,6 +147,16 @@ function Invitation() {
     setId(invitation)
     setState(next)
   }, [])
+  const stuck = useCallback(
+    () =>
+      setState({
+        kind: "failed",
+        message:
+          "The server took too long to respond. Check your connection and try again.",
+      }),
+    []
+  )
+  useWatchdog(state.kind === "loading", stuck)
   useEffect(() => {
     // State is only set after the requests answer.
     void Promise.resolve().then(refresh)

@@ -102,6 +102,18 @@ test("invitations: states, duplicates and privacy", async () => {
 
   const member = await signUp("member")
   const id = await invite(member)
+  // What a new, invited person's dashboard asks first: both must answer, and
+  // the empty list is what shows the first-workspace screen.
+  const asked = Date.now()
+  assert.ok((await call(member, "GET", "/get-session")).data.user)
+  assert.deepEqual((await call(member, "GET", "/organization/list")).data, [])
+  assert.ok(Date.now() - asked < 5000)
+  const ready = await call(
+    member,
+    "GET",
+    "/organization/get-invitation?id=" + id
+  )
+  assert.equal(ready.data.organizationName, "Invites")
   assert.equal(
     (await call(null, "GET", "/invitation-status?id=" + id)).status,
     401
@@ -118,6 +130,11 @@ test("invitations: states, duplicates and privacy", async () => {
     member: true,
     organizationId,
   })
+  const joined = await call(member, "GET", "/organization/list")
+  assert.deepEqual(
+    joined.data.map((o) => o.id),
+    [organizationId]
+  )
   const session = await call(member, "GET", "/get-session")
   assert.equal(session.data.session.activeOrganizationId, organizationId)
 
