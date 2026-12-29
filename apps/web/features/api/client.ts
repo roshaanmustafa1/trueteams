@@ -23,11 +23,15 @@ export async function request<T>(
   path: string,
   { method, body }: { method?: string; body?: unknown } = {}
 ): Promise<T> {
+  const verb = method ?? (body === undefined ? "GET" : "POST")
   let response: Response
+  let text: string
   try {
     response = await fetch(apiUrl + path, {
-      method: method ?? (body === undefined ? "GET" : "POST"),
+      method: verb,
       credentials: "include",
+      // Writes may carry a file, so they get longer than reads.
+      signal: AbortSignal.timeout(verb === "GET" ? 20_000 : 60_000),
       ...(body === undefined
         ? {}
         : {
@@ -35,13 +39,15 @@ export async function request<T>(
             body: JSON.stringify(body),
           }),
     })
-  } catch {
+    text = await response.text()
+  } catch (error) {
     throw new ApiRequestError(
-      "Could not reach the server. Check your connection and try again.",
+      error instanceof Error && error.name === "TimeoutError"
+        ? "The server took too long to respond. Check your connection and try again."
+        : "Could not reach the server. Check your connection and try again.",
       0
     )
   }
-  const text = await response.text()
   let data: unknown = null
   try {
     data = text ? JSON.parse(text) : null
@@ -83,7 +89,10 @@ export async function signOut() {
 
 /** A file the API serves to the signed-in user. */
 export async function requestFile(path: string): Promise<Blob> {
-  const response = await fetch(apiUrl + path, { credentials: "include" })
+  const response = await fetch(apiUrl + path, {
+    credentials: "include",
+    signal: AbortSignal.timeout(60_000),
+  })
   if (!response.ok)
     throw new ApiRequestError("Could not load the file.", response.status)
   return response.blob()

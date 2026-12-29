@@ -2,7 +2,7 @@
 
 import { InvitationSkeleton } from "../dashboard/skeletons"
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { ApiRequestError, connected, request } from "../api/client"
 import { useTranslation } from "react-i18next"
@@ -50,52 +50,151 @@ type Details = {
   email: string
 }
 
+type Status = {
+  status: string
+  member?: boolean
+  organizationId?: string
+}
+
+type State =
+  | { kind: "loading" }
+  | { kind: "signed-out" }
+  | { kind: "ready"; details: Details; error?: string }
+  | { kind: "joining"; message: string }
+  | { kind: "closed"; message: string }
+  | { kind: "failed"; message: string }
+
+const closed: Record<string, string> = {
+  invalid:
+    "This invitation link is not valid. Check the link or ask for a new invitation.",
+  "wrong-account":
+    "This invitation was sent to a different email address. Sign in with the invited email to accept it.",
+  unverified:
+    "Confirm your email address first. Sign in again to get a new confirmation link.",
+  expired:
+    "This invitation has expired. Ask the person who invited you to send a new one.",
+  canceled:
+    "This invitation was withdrawn. Ask a workspace admin for a new one.",
+  rejected: "Invitation declined.",
+  accepted:
+    "This invitation has already been used. Ask a workspace admin for a new one.",
+  // Still pending, yet refused: the person who sent it has left.
+  pending:
+    "This invitation can no longer be used. Ask a workspace admin for a new one.",
+}
+
+const reason = (error: unknown) =>
+  error instanceof Error ? error.message : "Try again."
+
+const statusOf = (id: string) =>
+  request<Status>("/api/auth/invitation-status?id=" + encodeURIComponent(id))
+
+const open = (organizationId: string) =>
+  location.replace("/?workspace=" + encodeURIComponent(organizationId))
+
+/** A status that settles the page, opening the workspace for a member. */
+async function settle({
+  status,
+  member,
+  organizationId,
+}: Status): Promise<State> {
+  if (member && organizationId) {
+    // The address picks the workspace, so a failure here changes nothing seen.
+    await request("/api/auth/organization/set-active", {
+      body: { organizationId },
+    }).catch(() => {})
+    open(organizationId)
+    return {
+      kind: "joining",
+      message: "You are already a member. Opening the workspace…",
+    }
+  }
+  return { kind: "closed", message: closed[status] ?? closed.invalid! }
+}
+
+async function load(id: string): Promise<State> {
+  try {
+    if (!(await request("/api/auth/get-session"))) return { kind: "signed-out" }
+    try {
+      const details = await request<Details>(
+        "/api/auth/organization/get-invitation?id=" + encodeURIComponent(id)
+      )
+      return { kind: "ready", details }
+    } catch (error) {
+      const status = error instanceof ApiRequestError ? error.status : 0
+      if (status === 401) return { kind: "signed-out" }
+      // A network or server fault says nothing about the invitation.
+      if (status === 0 || status === 429 || status >= 500) throw error
+      return await settle(await statusOf(id))
+    }
+  } catch (error) {
+    return { kind: "failed", message: reason(error) }
+  }
+}
+
 function Invitation() {
   const { t } = useTranslation()
   const [id, setId] = useState("")
-  const [details, setDetails] = useState<Details>()
-  const [signedOut, setSignedOut] = useState(false)
-  const [message, setMessage] = useState("")
+  const [state, setState] = useState<State>({ kind: "loading" })
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
+  // Two clicks can land before the disabled button is drawn.
+  const sending = useRef(false)
+  const refresh = useCallback(async () => {
     const invitation =
       new URLSearchParams(location.search).get("id")?.trim() ?? ""
-    async function load() {
-      setId(invitation)
-      if (!(await request("/api/auth/get-session"))) return setSignedOut(true)
-      setDetails(
-        await request<Details>(
-          "/api/auth/organization/get-invitation?id=" +
-            encodeURIComponent(invitation)
-        )
-      )
-    }
-    load().catch((error) =>
-      setMessage(
-        error instanceof ApiRequestError && error.status === 0
-          ? error.message
-          : "This invitation is not available. It may have expired, or it was sent to a different email."
-      )
-    )
+    const next = await load(invitation)
+    setId(invitation)
+    setState(next)
   }, [])
-  async function answer(action: "accept-invitation" | "reject-invitation") {
+  useEffect(() => {
+    // State is only set after the requests answer.
+    void Promise.resolve().then(refresh)
+  }, [refresh])
+  async function answer(
+    details: Details,
+    action: "accept-invitation" | "reject-invitation"
+  ) {
+    if (sending.current) return
+    sending.current = true
     setBusy(true)
+    setState({ kind: "ready", details })
     try {
       await request("/api/auth/organization/" + action, {
         body: { invitationId: id },
       })
-      if (action === "accept-invitation")
-        return location.replace(
-          details ? "/?workspace=" + details.organizationId : "/"
-        )
-      setDetails(undefined)
-      setMessage("Invitation declined.")
+      if (action === "accept-invitation") {
+        setState({
+          kind: "joining",
+          message: "Invitation accepted. Opening the workspace…",
+        })
+        // Stays locked: the page is being replaced.
+        return open(details.organizationId)
+      }
+      setState({ kind: "closed", message: "Invitation declined." })
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Try again.")
+      // The answer may have been saved even though the reply was lost, so
+      // look before offering to send it again.
+      try {
+        const current = await statusOf(id)
+        setState(
+          current.status === "pending" && !current.member
+            ? { kind: "ready", details, error: reason(error) }
+            : await settle(current)
+        )
+      } catch {
+        setState({ kind: "failed", message: reason(error) })
+      }
     }
+    sending.current = false
     setBusy(false)
   }
-  if (signedOut) {
+  function retry() {
+    sending.current = false
+    setBusy(false)
+    setState({ kind: "loading" })
+    void refresh()
+  }
+  if (state.kind === "signed-out") {
     const next = encodeURIComponent("/accept-invitation?id=" + id)
     return (
       <div className="space-y-3 text-sm">
@@ -111,40 +210,66 @@ function Invitation() {
       </div>
     )
   }
+  if (state.kind === "loading") return <InvitationSkeleton />
+  if (state.kind === "joining")
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {t(state.message)}
+      </p>
+    )
+  if (state.kind === "closed" || state.kind === "failed")
+    return (
+      <div className="space-y-4">
+        <p role="alert" className="text-sm text-muted-foreground">
+          {t(state.message)}
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          {state.kind === "failed" && (
+            <Button size="lg" onClick={retry}>
+              {t("Try again")}
+            </Button>
+          )}
+          <Link
+            href="/"
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t("Go to the dashboard")}
+          </Link>
+        </div>
+      </div>
+    )
+  const { details, error } = state
   return (
     <div className="space-y-4">
-      {details && (
-        <>
-          <p className="text-sm wrap-anywhere">
-            {t("{{inviter}} invited {{email}} to", {
-              inviter: details.inviterEmail,
-              email: details.email,
-            })}{" "}
-            <strong>{details.organizationName}</strong>.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="lg"
-              disabled={busy}
-              onClick={() => answer("accept-invitation")}
-            >
-              {t("Accept invitation")}
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              disabled={busy}
-              onClick={() => answer("reject-invitation")}
-            >
-              {t("Decline")}
-            </Button>
-          </div>
-        </>
-      )}
-      {!details && !message && <InvitationSkeleton />}
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">
-        {t(message)}
+      <p className="text-sm wrap-anywhere">
+        {t("{{inviter}} invited {{email}} to", {
+          inviter: details.inviterEmail,
+          email: details.email,
+        })}{" "}
+        <strong>{details.organizationName}</strong>.
       </p>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {t(error)}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="lg"
+          disabled={busy}
+          onClick={() => answer(details, "accept-invitation")}
+        >
+          {t("Accept invitation")}
+        </Button>
+        <Button
+          size="lg"
+          variant="outline"
+          disabled={busy}
+          onClick={() => answer(details, "reject-invitation")}
+        >
+          {t("Decline")}
+        </Button>
+      </div>
     </div>
   )
 }

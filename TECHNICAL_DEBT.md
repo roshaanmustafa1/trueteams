@@ -1,5 +1,7 @@
 # Technical Debt and Open Risks
 
+**Membership uniqueness** — `members` has no unique (organization_id, user_id) constraint; only the application prevents a duplicate. Check production for duplicates, then add it by migration.
+
 **NPROC (P0)** — Confirm the account limit, process visibility, Passenger instance limits and peak thread counts on the host. The 30-task deploy reserve and four-connection API pool are provisional. Check latency, mail backlog and rollback overlap. See [runbook](docs/devops/nproc.md).
 
 | ID    | Issue                                                                        | Impact                                                      | Follow-up                                                                                    |

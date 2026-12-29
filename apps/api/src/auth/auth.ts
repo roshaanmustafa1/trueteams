@@ -16,6 +16,7 @@ import { CLIENT_IP_HEADER } from "../common/http.js"
 import type { Config } from "../config.js"
 import type { Database } from "../database/client.js"
 import type { Mailer } from "../mail/mailer.js"
+import { invitationStatus } from "./invitation-status.js"
 
 const access = createAccessControl(defaultStatements)
 const roles = {
@@ -74,7 +75,7 @@ export function createAuth(
     member: [],
     invitation: [],
   }
-  return betterAuth({
+  const auth = betterAuth({
     appName: "TrueTeams",
     baseURL: config.apiUrl,
     basePath: "/api/auth",
@@ -157,12 +158,37 @@ export function createAuth(
           })
         },
         organizationHooks: {
+          // Memberships have no unique constraint, and a half-failed accept
+          // leaves the invitation pending, so a retry must not add a second.
+          beforeAcceptInvitation: async ({ organization, user }) => {
+            if (await isMember(organization.id, user.id))
+              throw new APIError("BAD_REQUEST", {
+                message: "You are already a member of this workspace.",
+              })
+          },
           afterDeleteOrganization: async (data) => {
             await onWorkspaceDeleted(data.organization.id)
           },
         },
       }),
+      invitationStatus(Boolean(config.smtp)),
     ],
   })
+  // Declared after its use above: hooks only run once the instance exists.
+  async function isMember(
+    organizationId: string,
+    userId: string
+  ): Promise<boolean> {
+    const { adapter } = await auth.$context
+    const found = await adapter.findOne({
+      model: "member",
+      where: [
+        { field: "organizationId", value: organizationId },
+        { field: "userId", value: userId },
+      ],
+    })
+    return Boolean(found)
+  }
+  return auth
 }
 export type Auth = ReturnType<typeof createAuth>

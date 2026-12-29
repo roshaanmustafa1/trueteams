@@ -3083,4 +3083,76 @@ export const messages: Record<string, [string, string, string, string]> = {
     "Cambiar entre claro y oscuro",
     "Basculer entre clair et sombre",
   ],
+  "The server took too long to respond. Check your connection and try again.": [
+    "استغرق الخادم وقتًا طويلًا للرد. تحقق من اتصالك وحاول مرة أخرى.",
+    "Der Server hat zu lange nicht geantwortet. Prüfe deine Verbindung und versuche es erneut.",
+    "El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.",
+    "Le serveur a mis trop de temps à répondre. Vérifiez votre connexion et réessayez.",
+  ],
+  "This invitation link is not valid. Check the link or ask for a new invitation.":
+    [
+      "رابط الدعوة غير صالح. تحقق من الرابط أو اطلب دعوة جديدة.",
+      "Dieser Einladungslink ist ungültig. Prüfe den Link oder bitte um eine neue Einladung.",
+      "Este enlace de invitación no es válido. Revísalo o pide una invitación nueva.",
+      "Ce lien d’invitation n’est pas valide. Vérifiez-le ou demandez une nouvelle invitation.",
+    ],
+  "This invitation was sent to a different email address. Sign in with the invited email to accept it.":
+    [
+      "أُرسلت هذه الدعوة إلى بريد إلكتروني آخر. سجّل الدخول بالبريد المدعو لقبولها.",
+      "Diese Einladung ging an eine andere E-Mail-Adresse. Melde dich mit der eingeladenen Adresse an, um sie anzunehmen.",
+      "Esta invitación se envió a otro correo. Inicia sesión con el correo invitado para aceptarla.",
+      "Cette invitation a été envoyée à une autre adresse. Connectez-vous avec l’adresse invitée pour l’accepter.",
+    ],
+  "Confirm your email address first. Sign in again to get a new confirmation link.":
+    [
+      "أكّد بريدك الإلكتروني أولًا. سجّل الدخول مرة أخرى للحصول على رابط تأكيد جديد.",
+      "Bestätige zuerst deine E-Mail-Adresse. Melde dich erneut an, um einen neuen Bestätigungslink zu erhalten.",
+      "Confirma primero tu correo. Inicia sesión de nuevo para recibir un enlace de confirmación.",
+      "Confirmez d’abord votre adresse e-mail. Reconnectez-vous pour recevoir un nouveau lien de confirmation.",
+    ],
+  "This invitation has expired. Ask the person who invited you to send a new one.":
+    [
+      "انتهت صلاحية هذه الدعوة. اطلب ممن دعاك إرسال دعوة جديدة.",
+      "Diese Einladung ist abgelaufen. Bitte die einladende Person um eine neue.",
+      "Esta invitación ha caducado. Pide a quien te invitó que envíe otra.",
+      "Cette invitation a expiré. Demandez à la personne qui vous a invité d’en envoyer une nouvelle.",
+    ],
+  "This invitation was withdrawn. Ask a workspace admin for a new one.": [
+    "سُحبت هذه الدعوة. اطلب دعوة جديدة من مسؤول مساحة العمل.",
+    "Diese Einladung wurde zurückgezogen. Bitte einen Admin des Arbeitsbereichs um eine neue.",
+    "Esta invitación se retiró. Pide una nueva a un administrador del espacio de trabajo.",
+    "Cette invitation a été retirée. Demandez-en une nouvelle à un administrateur de l’espace de travail.",
+  ],
+  "This invitation has already been used. Ask a workspace admin for a new one.":
+    [
+      "استُخدمت هذه الدعوة من قبل. اطلب دعوة جديدة من مسؤول مساحة العمل.",
+      "Diese Einladung wurde bereits verwendet. Bitte einen Admin des Arbeitsbereichs um eine neue.",
+      "Esta invitación ya se usó. Pide una nueva a un administrador del espacio de trabajo.",
+      "Cette invitation a déjà été utilisée. Demandez-en une nouvelle à un administrateur de l’espace de travail.",
+    ],
+  "This invitation can no longer be used. Ask a workspace admin for a new one.":
+    [
+      "لم يعد بالإمكان استخدام هذه الدعوة. اطلب دعوة جديدة من مسؤول مساحة العمل.",
+      "Diese Einladung kann nicht mehr verwendet werden. Bitte einen Admin des Arbeitsbereichs um eine neue.",
+      "Esta invitación ya no se puede usar. Pide una nueva a un administrador del espacio de trabajo.",
+      "Cette invitation n’est plus utilisable. Demandez-en une nouvelle à un administrateur de l’espace de travail.",
+    ],
+  "You are already a member. Opening the workspace…": [
+    "أنت عضو بالفعل. جارٍ فتح مساحة العمل…",
+    "Du bist bereits Mitglied. Arbeitsbereich wird geöffnet…",
+    "Ya eres miembro. Abriendo el espacio de trabajo…",
+    "Vous êtes déjà membre. Ouverture de l’espace de travail…",
+  ],
+  "Invitation accepted. Opening the workspace…": [
+    "تم قبول الدعوة. جارٍ فتح مساحة العمل…",
+    "Einladung angenommen. Arbeitsbereich wird geöffnet…",
+    "Invitación aceptada. Abriendo el espacio de trabajo…",
+    "Invitation acceptée. Ouverture de l’espace de travail…",
+  ],
+  "You are already a member of this workspace.": [
+    "أنت عضو في مساحة العمل هذه بالفعل.",
+    "Du bist bereits Mitglied dieses Arbeitsbereichs.",
+    "Ya eres miembro de este espacio de trabajo.",
+    "Vous êtes déjà membre de cet espace de travail.",
+  ],
 }

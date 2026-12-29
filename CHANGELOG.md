@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Invitations: requests now time out, the invitation page explains expired, withdrawn, used or wrong-account links with a retry or a way back, members who reopen a link go to the workspace, and the link survives switching between sign-in and sign-up.
+
 - Reduced shared-host deployment work and staggered Passenger restart requests. Added a thread headroom check and release-specific rollback guard.
 - Limited production database and mail concurrency, bounded snapshot activity reads and paused hidden-tab chat polling. Collapsed chat refreshes every 15 seconds and presence expires when the tab remains hidden.
 

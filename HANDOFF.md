@@ -1,5 +1,12 @@
 # Worklane Handoff
 
+## AUTH-INV-001: invitation acceptance (29 December 2026)
+
+- Branch main, uncommitted, not deployed. A push to main deploys to production.
+- Added GET /api/auth/invitation-status, a guard against a second membership, 20 s read / 60 s write request timeouts, explicit invitation page states, and the invitation destination on the sign-in/sign-up footer links. No migration, dependency or env change.
+- Passed: typecheck, lint, web build, API tests 15/15 on PostgreSQL (trueteams_test), 14 + 1 skipped in memory; throwaway Node check of the timeout and invitation load states. Not run: browser checks, anything against production, the accept/decline click handlers.
+- Root cause of the production skeleton is NOT confirmed. Next: capture the browser Network and Console on trueteams.net, then ChatGPT and Muse verify after an authorized deploy. Do not mark resolved before that.
+
 ## Shared hosting NPROC tuning (28 December 2026)
 
 - Actual CloudLinux NPROC limit verified in cPanel 28 December 2026: 150 (raised from 100 that evening, 152 faults that day). Deploy guard budget updated 100 to 150, reserve stays 30.
