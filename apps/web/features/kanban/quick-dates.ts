@@ -1,4 +1,4 @@
-import { addDays, formatDay } from "../dashboard/dates"
+import { addDays, formatDay, toDate } from "../dashboard/dates"
 
 // Dates typed into the new card editor. Days are "YYYY-MM-DD" strings, worked
 // out in UTC so that a time zone can never move them.
@@ -8,7 +8,6 @@ const weekdays =
   "sunday monday tuesday wednesday thursday friday saturday".split(" ")
 
 const iso = (date: Date) => date.toISOString().slice(0, 10)
-const read = (day: string) => new Date(day + "T00:00:00Z")
 
 /** "Fri, Jan 1", with the year when it is not this one. */
 export function dayLabel(day: string) {
@@ -16,7 +15,7 @@ export function dayLabel(day: string) {
     weekday: "short",
     month: "short",
     day: "numeric",
-    ...(read(day).getUTCFullYear() !== new Date().getFullYear() && {
+    ...(toDate(day).getUTCFullYear() !== new Date().getFullYear() && {
       year: "numeric",
     }),
   })
@@ -24,7 +23,7 @@ export function dayLabel(day: string) {
 
 /** The next such weekday after today. */
 function nextWeekday(today: string, weekday: number) {
-  return addDays(today, ((weekday - read(today).getUTCDay() + 6) % 7) + 1)
+  return addDays(today, ((weekday - toDate(today).getUTCDay() + 6) % 7) + 1)
 }
 
 /** Nothing for a date the calendar lacks, such as 31 April. */
@@ -41,7 +40,7 @@ function exact(year: number, month: number, day: number) {
  */
 function nearest(today: string, month: number, day: number, year?: number) {
   if (year) return exact(year, month, day)
-  const now = read(today).getUTCFullYear()
+  const now = toDate(today).getUTCFullYear()
   const earliest = addDays(today, -30)
   // Last year too: in early January, "28 dec" was last week.
   for (const candidate of [now - 1, now, now + 1]) {
@@ -95,7 +94,7 @@ export function parseDay(text: string, today: string): string | null {
 
   // A day of the month on its own: this month, or the next one.
   if (/^\d{1,2}$/.test(value)) {
-    const now = read(today)
+    const now = toDate(today)
     for (const ahead of [0, 1, 2]) {
       const date = exact(
         now.getUTCFullYear() + Math.floor((now.getUTCMonth() + ahead) / 12),

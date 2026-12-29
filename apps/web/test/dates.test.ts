@@ -1,39 +1,81 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { addDays, toDate, toDay } from "@/features/dashboard/dates"
+import {
+  addDays,
+  addMonths,
+  daysBetween,
+  formatDay,
+  localDayOf,
+  weekStart,
+} from "@/features/dashboard/dates"
 import { dueLabel, localDay } from "@/features/dashboard/model"
-import { dayLabel, parseDay } from "@/features/kanban/quick-dates"
+import { dayChoices, dayLabel, parseDay } from "@/features/kanban/quick-dates"
 
-const zones = ["UTC", "Asia/Karachi", "America/New_York", "Pacific/Auckland"]
-
-/** How the board editor counted days before it shared the calendar's helper. */
-function utcAddDays(day: string, count: number) {
-  const date = new Date(day + "T00:00:00Z")
-  date.setUTCDate(date.getUTCDate() + count)
-  return date.toISOString().slice(0, 10)
-}
-
-test("adding days is the same in every time zone, across clock changes", () => {
+/** Runs the same checks as if the user were in each of these places. */
+function inZones(zones: string[], check: (zone: string) => void) {
   const before = process.env.TZ
   try {
     for (const zone of zones) {
       process.env.TZ = zone
-      let day = "2026-01-01"
-      for (let i = 0; i < 800; i++) {
-        assert.equal(toDay(toDate(day)), day, zone)
-        for (const count of [-31, -1, 1, 7, 30])
-          assert.equal(addDays(day, count), utcAddDays(day, count), zone)
-        day = utcAddDays(day, 1)
-      }
+      check(zone)
     }
   } finally {
     if (before === undefined) delete process.env.TZ
     else process.env.TZ = before
   }
+}
+
+test("counting days is the same in every time zone, across clock changes", () => {
+  inZones(
+    ["UTC", "Asia/Karachi", "America/New_York", "Pacific/Auckland"],
+    (zone) => {
+      for (let i = 0; i < 800; i++) {
+        const day = new Date(Date.UTC(2026, 0, 1 + i)).toISOString()
+        for (const count of [-31, -1, 1, 7, 30]) {
+          const expected = new Date(Date.UTC(2026, 0, 1 + i + count))
+          const other = addDays(day.slice(0, 10), count)
+          assert.equal(other, expected.toISOString().slice(0, 10), zone)
+          assert.equal(daysBetween(day.slice(0, 10), other), count, zone)
+        }
+      }
+    }
+  )
+})
+
+// Samoa and Tokelau had no 30 December 2011 and Kwajalein no 21 August 1993:
+// each moved across the date line. A card's date is still a plain date there.
+test("a day the user's own calendar skipped still counts", () => {
+  inZones(["Pacific/Apia", "Pacific/Fakaofo", "UTC"], (zone) => {
+    assert.equal(addDays("2011-12-29", 1), "2011-12-30", zone)
+    assert.equal(addDays("2011-12-31", -1), "2011-12-30", zone)
+    assert.equal(addDays("2011-12-30", 0), "2011-12-30", zone)
+    assert.equal(daysBetween("2011-12-29", "2011-12-31"), 2, zone)
+    assert.equal(weekStart("2011-12-30"), "2011-12-26", zone)
+    assert.equal(addMonths("2011-12-30", 1), "2012-01-01", zone)
+    assert.equal(
+      formatDay("2011-12-30", { month: "short", day: "numeric" }),
+      "Dec 30",
+      zone
+    )
+    assert.equal(dayLabel("2011-12-30"), "Fri, Dec 30, 2011", zone)
+    assert.equal(dueLabel("2011-12-30"), "Dec 30, 2011", zone)
+    assert.equal(parseDay("tomorrow", "2011-12-29"), "2011-12-30", zone)
+    assert.equal(parseDay("fri", "2011-12-29"), "2011-12-30", zone)
+    assert.equal(parseDay("30", "2011-12-29"), "2011-12-30", zone)
+    assert.deepEqual(
+      dayChoices("", "2011-12-29").map(({ day }) => day),
+      ["2011-12-29", "2011-12-30", "2011-12-30", "2012-01-05"],
+      zone
+    )
+  })
+  inZones(["Pacific/Kwajalein", "UTC"], (zone) => {
+    assert.equal(addDays("1993-08-20", 1), "1993-08-21", zone)
+    assert.equal(dayLabel("1993-08-21"), "Sat, Aug 21, 1993", zone)
+  })
 })
 
 test("today and its neighbours are named, other days are dated", () => {
-  assert.equal(localDay(), toDay(new Date()))
+  assert.equal(localDay(), localDayOf(new Date()))
   assert.equal(localDay(3), addDays(localDay(), 3))
   assert.equal(dueLabel(localDay()), "Today")
   assert.equal(dueLabel(localDay(1)), "Tomorrow")

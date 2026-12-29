@@ -6,7 +6,7 @@ import {
   testResults,
   type ModuleChange,
 } from "../modules"
-import { toDay } from "../dates"
+import { localDayOf } from "../dates"
 import { ValidationError } from "./errors"
 
 const changeTypes: ModuleChange["type"][] = [
@@ -190,7 +190,7 @@ export function changeModule(data: Dashboard, change: ModuleChange): Dashboard {
       const entry = {
         id: newId(),
         task: timer.task,
-        day: toDay(new Date(timer.started)),
+        day: localDayOf(new Date(timer.started)),
         minutes: Math.min(1440, Math.max(1, minutes)),
         note: "",
       }

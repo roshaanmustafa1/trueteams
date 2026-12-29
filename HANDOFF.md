@@ -4,7 +4,9 @@
 
 - Local branch review/phase-01-02, not pushed, merged or deployed. A push to main deploys to production. Backup: ../trueteams-pre-phase01-20261229.tar.gz.
 - Split the task service, translations, chat window and API provider; moved shared UI into components/ui; centralised repeated colours. No dependency, database, API contract or deployment change.
-- Passed: lint, typecheck, build, format, tests (API 17/17 on PostgreSQL, web 8/8), local visual comparison and click-through. Not run: production, independent QA.
+- Passed: lint, typecheck, build, format, tests (API 17/17 on PostgreSQL, web 8/8 at that commit), local visual comparison and click-through. Not run: production, independent QA.
+- Review corrections (follow-up commit on the same branch): Node.js range now ^22.18.0 || >=24.0.0, which the web tests need; useObjectUrl no longer shows a previous request's file or error; calendar-day maths is back in UTC, for every caller; DESIGN_SYSTEM.md describes the blue design.
+- Passed after the corrections: lint, typecheck, build, format, tests (API 17/17 on PostgreSQL, web 13/13 on Node 26 and 24), and local browser checks of drag and drop, timer, chat files, card dates, members, wrong password, hover states and animations. Not run: Node 22 itself, production, independent QA.
 - Next: independent review, then the open owner decisions in the completion report, which is kept out of the repository.
 
 ## AUTH-INV-001: cause confirmed (29 December 2026)

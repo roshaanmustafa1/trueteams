@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Internal: smaller modules, shared UI components and design tokens, and the first web tests. No change to how the app looks or behaves.
+- Fixed: a file preview could briefly show the previous file or its error when switching files. Dates no longer slip a day in time zones that once skipped one.
+- Development needs Node.js 22.18 or newer in the 22 line, or 24 or newer.
 
 - Loading screens end with a retry instead of waiting for ever. Pages are revalidated on each visit.
 
