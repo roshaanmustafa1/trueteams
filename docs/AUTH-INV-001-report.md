@@ -125,3 +125,52 @@ Added, not committed or deployed:
 Checks: typecheck, lint, web build pass; web tests 4/4; API 14 pass, 1 skipped (PostgreSQL not rerun). The inline script is tested against a stand-in browser, not a real one. The watchdogs, the abandoned-request log and the screens have no test.
 
 After deploy: confirm `curl -I https://trueteams.net/sign-in` shows `no-cache` (a proxy could override it), then on the affected profile do a hard refresh and record Console and Network.
+
+## Root cause confirmed (29 December 2026)
+
+This replaces the guesses above. A timeout, a stale HTML page or a tab left open were not the cause.
+
+**Cloudflare holds an empty copy of one shared script**, `/_next/static/chunks/0az93qf9gr6ze.js`.
+
+Evidence, `1e76b77` in production:
+
+- That URL: `200`, **0 bytes**, `cf-cache-status: HIT`, `Age` about 23.8 h, `immutable` for one year (PoP `MCT`).
+- Same URL with a query string: 5,364 bytes. Its cached `ETag` also says `0x14f4` = 5,364, so the origin answered with the full file's headers and no body.
+- Of 45 assets reachable from nine pages, it is the only one that differs from the origin. All nine pages load it.
+- In a browser on the live sign-in page: the password toggle does nothing and the recovery panel appears.
+- On a local production build: emptying that script gives the same two symptoms; restoring it brings the toggle back.
+
+A script that arrives empty with status 200 raises no error. The runtime waits for it, React never starts, and every page stays as the server drew it.
+
+Why earlier fixes missed it: they changed code that never ran. The file name is a hash of the content, so later deploys kept the same URL and the same bad copy. The `no-cache` header covers pages, not scripts.
+
+**Not established:** why the origin sent an empty body. It was cached about 28 December 11:04 UTC, minutes after a build, on the day the account had 152 NPROC faults. That is a lead only; check the server logs.
+
+### Fix
+
+- The deploy sets `NEXT_DEPLOYMENT_ID` for each run, so every asset URL is new (`?dpl=`). Earlier bad copies, at Cloudflare or in a browser, are never requested again. No server variable is needed.
+- The deploy's last step, `scripts/verify-assets.mjs`, compares every public asset byte for byte with the build and fails the run on a difference. It does not roll back. If Cloudflare challenges the GitHub runner, this step will fail for that reason.
+
+This stops a bad copy surviving a release. It does not stop the origin from sending one; the verify step is what would reveal it.
+
+Files: `.github/workflows/deploy-production.yml`, `turbo.json`, `scripts/verify-assets.mjs` (new).
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| Typecheck, lint, build | PASS |
+| Web tests 4/4; API 14, 1 skipped | PASS |
+| Deployment ID reaches the pages through `pnpm build` | PASS (local) |
+| Verify script: good build, then one empty chunk | PASS (local) |
+| Production sign-in interactivity | FAIL (not yet fixed live) |
+| Production invitation, accept, board redirect, account and permission cases | BLOCKED (page cannot start; signing in needs the owner) |
+
+### Now, and rollback
+
+- To restore the live site before any deploy: Cloudflare, Caching, Configuration, Custom Purge, that one URL. Then hard refresh (`Ctrl+Shift+R`) in affected browsers. Check that the URL returns 5,364 bytes.
+- Rollback of this change: revert the commit and push. No migration or server setting is involved.
+
+## Change: recovery script removed
+
+The inline plain-JavaScript recovery script, its ready signal and its test are removed; the web app is React only. The React 25 s watchdogs stay. If a script file fails to load, the page no longer reloads or says so.

@@ -1,5 +1,11 @@
 # Worklane Handoff
 
+## AUTH-INV-001: cause confirmed (29 December 2026)
+
+- Inline recovery script and web tests removed (owner: React only).
+- Cloudflare serves a 0-byte copy of static/chunks/0az93qf9gr6ze.js (cached HIT, immutable); the app never starts. Fix (pushed to main, live check pending): per-run NEXT_DEPLOYMENT_ID plus scripts/verify-assets.mjs as the last deploy step. Details and evidence in docs/AUTH-INV-001-report.md.
+- Still open: why the origin sent an empty body; production verification of the full invitation flow.
+
 ## AUTH-INV-001 follow-up: load recovery (29 December 2026)
 
 - 377f8c8 is in production; these changes are uncommitted. Page no-cache header, inline reload/recovery script, 25 s loading watchdogs, slow and aborted request logs, `pnpm --filter @trueteams/web test`.
