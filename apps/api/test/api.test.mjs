@@ -377,6 +377,7 @@ test("accounts, roles, tenancy, work and records", async () => {
     // A timer in another workspace is named, so the person can find it.
     assert.deepEqual((await call(null, "GET", "/api/v1/features")).data, {
       email: false,
+      social: { google: false, github: false },
     })
     const bad = await call(
       owner,

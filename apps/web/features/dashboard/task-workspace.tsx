@@ -12,9 +12,15 @@ import { useTranslation } from "react-i18next"
 /** Section tabs plus the board of its tasks. */
 export function TaskWorkspace() {
   const { t } = useTranslation()
-  const { data, view } = useWorkspace()
+  const { data, view, cards } = useWorkspace()
   const [filtering, setFiltering] = useState(false)
-  const [filters, setFilters] = useState(defaults)
+  const [filters, setFilters] = useState({ ...defaults, ...cards })
+  // Cards asked for while the board is already on screen.
+  const [applied, setApplied] = useState(cards)
+  if (cards !== applied) {
+    setApplied(cards)
+    if (cards) setFilters({ ...defaults, ...cards })
+  }
   const project =
     typeof view === "object"
       ? data.projects.find((p) => p.id === view.project)
@@ -30,7 +36,7 @@ export function TaskWorkspace() {
       {/* Not faded in, so the tabs do not blink when switching. */}
       <div className="flex animate-none! flex-wrap items-center justify-between gap-3">
         <TaskTabs />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <ProjectMembers
             selected={filters.owner}
             onSelect={(owner) => setFilters({ ...filters, owner })}
@@ -42,7 +48,7 @@ export function TaskWorkspace() {
             className="aria-pressed:bg-secondary"
             onClick={() => setFiltering(!filtering)}
           >
-            <ListFilter />
+            <ListFilter className="size-3.5" />
             {t("Filter")}
           </Button>
         </div>

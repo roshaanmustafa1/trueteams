@@ -25,6 +25,13 @@ export class FeaturesController {
   @Get()
   @SerializeOptions({ schema: featuresResponseSchema })
   getFeatures(): FeaturesResponse {
-    return { email: Boolean(this.config.smtp) }
+    const { smtp, social } = this.config
+    return {
+      email: Boolean(smtp),
+      social: {
+        google: Boolean(social?.google),
+        github: Boolean(social?.github),
+      },
+    }
   }
 }

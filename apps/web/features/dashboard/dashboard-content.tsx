@@ -3,6 +3,7 @@ import { assigneesOf } from "./model"
 import { Plus, SlidersHorizontal } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { useWorkspace } from "./context"
 import { Projects } from "./widgets/projects"
 import { TaskList } from "./widgets/task-list"
@@ -96,7 +97,8 @@ export function DashboardContent() {
     return (
       <div
         key={typeof view === "object" ? view.project : view}
-        className={enter}
+        // The same 10px as between the header and the tabs.
+        className={cn(enter, "space-y-2.5")}
       >
         <TaskWorkspace />
       </div>

@@ -41,7 +41,7 @@ export function OptionList({
           role="option"
           aria-selected={index === current}
           className={cn(
-            "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm",
+            "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-xs",
             index === current && "bg-accent text-accent-foreground"
           )}
           // Keeps the cursor in the title.

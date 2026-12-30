@@ -31,22 +31,22 @@ export function ProjectSummary() {
   const name = project?.name ?? data.workspace.name
   return (
     // Phones have no room beside the project picker, which names the project.
-    <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:sr-only">
-      <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground sm:grid">
-        <Building2 className="size-5" aria-hidden />
+    <div className="flex min-w-0 flex-1 items-center gap-2.5 max-sm:sr-only">
+      <span className="hidden size-9 shrink-0 place-items-center rounded-full border bg-card text-primary shadow-xs sm:grid">
+        <Building2 className="size-4.5" aria-hidden />
       </span>
-      <div className="min-w-0 space-y-1">
-        <h1 className="truncate text-base font-semibold tracking-tight">
+      <div className="min-w-0 space-y-0.5">
+        <h1 className="truncate text-sm leading-tight font-semibold tracking-tight">
           {name}
         </h1>
-        <div className="hidden items-center gap-2 text-xs whitespace-nowrap text-muted-foreground sm:flex">
+        <div className="hidden items-center gap-2 text-[0.6875rem] leading-4 whitespace-nowrap text-muted-foreground sm:flex">
           <div
             role="progressbar"
             aria-label={tr("{{name}} progress", { name })}
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="h-1 w-32 overflow-hidden rounded-full bg-border"
+            className="h-1 w-24 overflow-hidden rounded-full bg-border"
           >
             <div
               className="h-full bg-primary"
@@ -109,17 +109,17 @@ export function ProjectMembers({
                 index > 0 && (apart ? "ms-1.5" : "-ms-2")
               )}
             >
-              <Avatar member={member} />
+              <Avatar member={member} className="size-7 text-[0.625rem]" />
             </span>
           )
         })}
         {!members.length && (
-          <span className="grid size-8 place-items-center rounded-full border border-dashed border-input bg-card">
-            <UserPlus className="size-4" aria-hidden />
+          <span className="grid size-7 place-items-center rounded-full border border-dashed border-input bg-card">
+            <UserPlus className="size-3.5" aria-hidden />
           </span>
         )}
         {members.length > shown.length && (
-          <span className="-ms-2 grid size-8 place-items-center rounded-full border border-primary bg-card text-xs font-medium">
+          <span className="-ms-2 grid size-7 place-items-center rounded-full border border-primary bg-card text-[0.625rem] font-medium">
             +{members.length - shown.length}
           </span>
         )}

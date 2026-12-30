@@ -7,16 +7,18 @@ import { Tooltip } from "@base-ui/react/tooltip"
  */
 export function SideHint({
   label,
+  side = "right",
   children,
 }: {
   label: string
+  side?: "right" | "top"
   children: ReactElement<Record<string, unknown>>
 }) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger delay={0} render={children} />
       <Tooltip.Portal>
-        <Tooltip.Positioner side="right" sideOffset={8} className="z-50">
+        <Tooltip.Positioner side={side} sideOffset={8} className="z-50">
           <Tooltip.Popup className="rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-background shadow-raised">
             {label}
           </Tooltip.Popup>

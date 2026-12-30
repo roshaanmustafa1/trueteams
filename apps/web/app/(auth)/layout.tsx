@@ -20,9 +20,9 @@ export default function AuthLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className="grid min-h-svh bg-card lg:grid-cols-2 dark:bg-background">
+    <div className="grid min-h-svh bg-background lg:grid-cols-2">
       <aside className="sticky top-0 hidden h-svh p-3 lg:block">
-        <div className="relative flex size-full flex-col overflow-hidden rounded-3xl p-10 text-white">
+        <div className="relative flex size-full flex-col overflow-hidden rounded-3xl p-10 text-white short:p-7">
           <div className="relative z-10">
             <Link href="/home" className="focus-visible:outline-ring">
               <Brand onDark />
@@ -30,28 +30,32 @@ export default function AuthLayout({
           </div>
           {/* The website's navy and blue light (globals.css). */}
           <div aria-hidden className="auth-backdrop" />
-          {/* The artwork has 15% of empty space above it, so it is pulled up
-              by that much to leave its visible edge 100px from the top. */}
-          {/* contents: the wrapper must not take a slot between logo and text. */}
-          <picture className="contents">
-            <source
-              media="(prefers-reduced-motion: reduce)"
-              srcSet={art + ".avif"}
-            />
-            {/* next/image would drop the animation. */}
-            <img
-              src={art + ".webp"}
-              alt=""
-              width={800}
-              height={1000}
-              className="pointer-events-none absolute top-[100px] left-1/2 h-auto w-[min(94%,42rem,92svh)] max-w-none -translate-x-1/2 -translate-y-[15%]"
-            />
-          </picture>
-          <div className="relative mt-auto max-w-md space-y-4">
+          {/* The artwork takes the room left between logo and text, and goes
+              away when that is too little to read it. */}
+          <div className="[container-type:size] relative -mx-10 my-6 min-h-0 flex-1 short:-mx-7 short:my-4">
+            {/* The drawing covers 15% to 52% of the file's height, the rest is
+              empty: hence the pull upwards, and a width of 216cqh, at which
+              the drawing is exactly as tall as the room it has. */}
+            <picture>
+              <source
+                media="(prefers-reduced-motion: reduce)"
+                srcSet={art + ".avif"}
+              />
+              {/* next/image would drop the animation. */}
+              <img
+                src={art + ".webp"}
+                alt=""
+                width={800}
+                height={1000}
+                className="pointer-events-none absolute top-0 left-1/2 h-auto w-[min(94cqw,42rem,216cqh)] max-w-none -translate-x-1/2 -translate-y-[15%] [@container_(max-height:7rem)]:hidden"
+              />
+            </picture>
+          </div>
+          <div className="relative max-w-md shrink-0 space-y-4 short:space-y-3">
             <p className="text-sm font-medium text-blue-300">
               <T k="Project and team collaboration" />
             </p>
-            <p className="text-3xl leading-tight font-semibold tracking-tight xl:text-4xl">
+            <p className="text-3xl leading-tight font-semibold tracking-tight xl:text-4xl short:text-2xl">
               <T k="Plan the work together, and see where it stands." />
             </p>
             <p className="text-sm leading-6 text-white/70">

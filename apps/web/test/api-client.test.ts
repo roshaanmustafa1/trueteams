@@ -53,6 +53,7 @@ function answer(
   }
 }
 const features = () => api.requestJson("/f", featuresResponseSchema)
+const good = '{"email":true,"social":{"google":true,"github":true}}'
 const page = "<!doctype html><title>TrueTeams</title>"
 
 async function fails(
@@ -73,8 +74,15 @@ async function fails(
 }
 
 test("valid JSON is returned, without fields nobody declared", async () => {
-  answer(200, "application/json; charset=utf-8", '{"email":true,"extra":1}')
-  assert.deepEqual(await features(), { email: true })
+  answer(
+    200,
+    "application/json; charset=utf-8",
+    '{"email":true,"social":{"google":true,"github":false},"extra":1}'
+  )
+  assert.deepEqual(await features(), {
+    email: true,
+    social: { google: true, github: false },
+  })
   assert.deepEqual(received, [
     { method: "GET", accept: "application/json", body: "" },
   ])
@@ -104,8 +112,8 @@ test("JSON that is broken, mislabelled or incomplete is refused", async (t) => {
   for (const [type, body] of [
     ["application/json", '{"email":tr'],
     ["application/json", ""],
-    ["text/plain", '{"email":true}'],
-    [null, '{"email":true}'],
+    ["text/plain", good],
+    [null, good],
     ["application/json", "{}"],
     ["application/json", '{"email":"secret-value"}'],
     ["application/json", "null"],

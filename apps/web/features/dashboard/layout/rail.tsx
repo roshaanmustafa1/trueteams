@@ -36,10 +36,11 @@ const navigation = [
 ] as const
 // Opened from the tabs above the tasks, so the task icon stays lit for them.
 const taskTabs = ["Time", "Calendar", "Deadlines"]
+// Round buttons that float on the page: the rail has no background of its own.
 const item =
-  "relative grid h-10 w-full shrink-0 cursor-pointer place-items-center text-navigation-muted hover:text-navigation-foreground focus-visible:outline-ring"
+  "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border bg-card text-navigation-muted shadow-xs transition-colors hover:border-primary/40 hover:text-navigation-foreground focus-visible:outline-ring"
 const active =
-  "text-primary before:absolute before:inset-y-1 before:start-0 before:w-1 before:rounded-e-full before:bg-primary"
+  "border-primary bg-primary bg-(image:--primary-image) bg-origin-border text-primary-foreground hover:text-primary-foreground"
 
 export function Rail({ close }: { close: () => void }) {
   const { t } = useTranslation()
@@ -48,14 +49,14 @@ export function Rail({ close }: { close: () => void }) {
   const current =
     typeof view === "object" || taskTabs.includes(view) ? "Kanban board" : view
   return (
-    <div className="flex h-full w-16 shrink-0 flex-col items-center gap-4 overflow-y-auto border-e bg-navigation py-4 lg:rounded-xl lg:border lg:shadow-panel">
+    <div className="flex h-full w-16 shrink-0 [scrollbar-width:none] flex-col items-center gap-4 overflow-y-auto py-1.5 lg:w-11">
       <DropdownMenu>
         <SideHint label={data.workspace.name}>
           <DropdownMenuTrigger
             aria-label={t("Workspace: {{name}}", { name: data.workspace.name })}
-            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border bg-white focus-visible:outline-ring dark:bg-white/10"
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border bg-card shadow-xs focus-visible:outline-ring dark:bg-white/10"
           >
-            <Monogram className="size-7" />
+            <Monogram className="size-6" />
           </DropdownMenuTrigger>
         </SideHint>
         <DropdownMenuContent>
@@ -83,7 +84,10 @@ export function Rail({ close }: { close: () => void }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <nav aria-label={t("Workspace")} className="w-full space-y-1">
+      <nav
+        aria-label={t("Workspace")}
+        className="grid justify-items-center gap-2"
+      >
         {navigation.map(([label, Icon]) => (
           <SideHint key={label} label={t(label)}>
             <button
@@ -101,7 +105,7 @@ export function Rail({ close }: { close: () => void }) {
           </SideHint>
         ))}
       </nav>
-      <div className="mt-auto w-full space-y-1">
+      <div className="mt-auto grid justify-items-center gap-2">
         <SideHint label={t("Switch between light and dark")}>
           <button
             type="button"

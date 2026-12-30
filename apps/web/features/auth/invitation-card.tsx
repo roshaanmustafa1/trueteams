@@ -1,6 +1,6 @@
 "use client"
 
-import { FormError } from "@/components/ui/form-error"
+import { Notice } from "@/components/ui/notice"
 import { InvitationSkeleton } from "../dashboard/skeletons"
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -54,12 +54,14 @@ function Preview() {
   )
 }
 
+type Action = "accept-invitation" | "reject-invitation"
+
 type State =
   | { kind: "loading" }
   | { kind: "signed-out" }
   | { kind: "ready"; details: InvitationDetails; error?: string }
   | { kind: "joining"; message: string }
-  | { kind: "closed"; message: string }
+  | { kind: "closed"; message: string; declined?: boolean }
   | { kind: "failed"; message: string }
 
 const closed: Record<InvitationStatus["status"], string> = {
@@ -139,7 +141,7 @@ function Invitation() {
   const { t } = useTranslation()
   const [id, setId] = useState("")
   const [state, setState] = useState<State>({ kind: "loading" })
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<Action | null>(null)
   // Two clicks can land before the disabled button is drawn.
   const sending = useRef(false)
   const refresh = useCallback(async () => {
@@ -163,13 +165,10 @@ function Invitation() {
     // State is only set after the requests answer.
     void Promise.resolve().then(refresh)
   }, [refresh])
-  async function answer(
-    details: InvitationDetails,
-    action: "accept-invitation" | "reject-invitation"
-  ) {
+  async function answer(details: InvitationDetails, action: Action) {
     if (sending.current) return
     sending.current = true
-    setBusy(true)
+    setPending(action)
     setState({ kind: "ready", details })
     try {
       await requestJson(
@@ -187,7 +186,11 @@ function Invitation() {
         // Stays locked: the page is being replaced.
         return open(details.organizationId)
       }
-      setState({ kind: "closed", message: "Invitation declined." })
+      setState({
+        kind: "closed",
+        message: "Invitation declined.",
+        declined: true,
+      })
     } catch (error) {
       // The answer may have been saved even though the reply was lost, so
       // look before offering to send it again.
@@ -203,11 +206,11 @@ function Invitation() {
       }
     }
     sending.current = false
-    setBusy(false)
+    setPending(null)
   }
   function retry() {
     sending.current = false
-    setBusy(false)
+    setPending(null)
     setState({ kind: "loading" })
     void refresh()
   }
@@ -229,17 +232,21 @@ function Invitation() {
   }
   if (state.kind === "loading") return <InvitationSkeleton />
   if (state.kind === "joining")
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        {t(state.message)}
-      </p>
-    )
+    return <Notice tone="loading">{t(state.message)}</Notice>
   if (state.kind === "closed" || state.kind === "failed")
     return (
       <div className="space-y-4">
-        <p role="alert" className="text-sm text-muted-foreground">
+        <Notice
+          tone={
+            state.kind === "failed"
+              ? "error"
+              : state.declined
+                ? "info"
+                : "warning"
+          }
+        >
           {t(state.message)}
-        </p>
+        </Notice>
         <div className="flex flex-wrap items-center gap-4">
           {state.kind === "failed" && (
             <Button size="lg" onClick={retry}>
@@ -265,22 +272,30 @@ function Invitation() {
         })}{" "}
         <strong>{details.organizationName}</strong>.
       </p>
-      {error && <FormError>{t(error)}</FormError>}
+      {error && (
+        <Notice tone="error" title={t("Could not send your answer")}>
+          {t(error)}
+        </Notice>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"
-          disabled={busy}
+          loading={pending === "accept-invitation"}
+          disabled={pending !== null}
           onClick={() => answer(details, "accept-invitation")}
         >
-          {t("Accept invitation")}
+          {t(
+            pending === "accept-invitation" ? "Joining…" : "Accept invitation"
+          )}
         </Button>
         <Button
           size="lg"
           variant="outline"
-          disabled={busy}
+          loading={pending === "reject-invitation"}
+          disabled={pending !== null}
           onClick={() => answer(details, "reject-invitation")}
         >
-          {t("Decline")}
+          {t(pending === "reject-invitation" ? "Declining…" : "Decline")}
         </Button>
       </div>
     </div>

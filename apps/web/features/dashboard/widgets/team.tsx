@@ -1,7 +1,7 @@
 import { assigneesOf } from "../model"
 import { useWorkspace } from "../context"
 import { roleName } from "../modules"
-import { Avatar } from "@/components/ui/avatar"
+import { MemberButton } from "../member-button"
 import { Card } from "@/components/ui/card"
 import { useTranslation } from "react-i18next"
 export function Team() {
@@ -25,7 +25,7 @@ export function Team() {
             key={member.id}
             className="flex items-center gap-3 border-t py-3 text-sm"
           >
-            <Avatar member={member} />
+            <MemberButton member={member} />
             <div>
               <p className="font-medium">{member.name}</p>
               <p className="text-xs text-muted-foreground">

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Sign in or sign up with Google or GitHub, once the server has their settings. An existing account with the same email is joined only when the email is confirmed on both sides.
+- Pressing a person's picture on a card, a comment, a notification or the team list shows their role and task counts, with a button that opens a direct chat. Pressing a count shows just those cards on the board, which has a new status filter.
+- Board cards show the start and due dates in a shorter form.
+- Fixed: the board no longer touches the filter bar, and a name shown over a card is not cut off at the edge of its list.
+- The board reaches the bottom of the screen, and gets shorter only when its lists need the sideways scrollbar.
+- Fixed: an error on the sign-in page when the browser filled in the email and password.
+- The loading screen shows the logo filling and emptying like a bottle, without the spinning circle.
+- The sidebar and header have no background; their controls are round buttons floating on the page.
+- Light mode of the dashboard and the sign-in pages: a near-white page, cool grey lists, white cards and buttons, and one blue. The navy column of the sign-in pages is unchanged. The website and dark mode are unchanged.
+- The header and board are sleeker: smaller, lighter controls, tabs, team pictures, filter bar, lists, cards and forms, with less space between them.
+- Board list names are coloured badges.
+- Finished board cards have a green Done badge and border, and their title is struck through.
+- Unfinished board cards have a light red border that pulses when due today or tomorrow, and a steady red one when late.
+- Board cards: the description, checklist, file and comment icons open the task at that part, which blinks twice.
+- Account pages: buttons show progress until the next page opens, messages are clearer and sit at the field they concern, and each password box has its own show button. The artwork fits short screens.
+- Development: the build cache no longer stores development output and has a size and age limit. `pnpm storage:report`, `pnpm clean:preview` and `pnpm clean` show and remove generated files. Documented in docs/devops/storage.md.
 - Fixed: a change that was saved is no longer shown as failed when only the refresh after it fails, and a lost answer is no longer an invitation to send it twice.
 - Fixed: saving a task, document or issue that someone else changed after you opened it is refused, instead of replacing their work.
 - Fixed: the app refuses a web page or broken answer in place of data and offers a retry; a failed background refresh keeps the screen as it is.

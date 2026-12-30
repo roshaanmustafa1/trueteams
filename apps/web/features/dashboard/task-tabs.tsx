@@ -22,14 +22,14 @@ export function TaskTabs({ onTasks }: { onTasks?: () => void }) {
     <nav
       aria-label={t("Project sections")}
       // The same pill switch as the messaging panel's tabs.
-      className="flex w-fit max-w-full overflow-x-auto rounded-3xl border bg-card p-1 shadow-panel dark:border-transparent dark:bg-muted dark:shadow-none"
+      className="flex w-fit max-w-full overflow-x-auto rounded-3xl border bg-card p-[3px] shadow-xs dark:border-transparent dark:bg-muted dark:shadow-none"
     >
       {tabs.map(([label, target]) => (
         <button
           key={target}
           type="button"
           aria-current={current === target ? "page" : undefined}
-          className="shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-sm sm:px-5 dark:aria-[current=page]:bg-card dark:aria-[current=page]:text-foreground"
+          className="shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:bg-(image:--primary-image) aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-sm sm:px-4 dark:aria-[current=page]:bg-card dark:aria-[current=page]:text-foreground"
           onClick={() => {
             if (current === target) return
             if (label === "Tasks") onTasks?.()

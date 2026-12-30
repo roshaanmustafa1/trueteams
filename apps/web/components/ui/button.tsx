@@ -1,5 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
+import { LoaderCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export const buttonVariants = cva(
@@ -8,7 +9,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary bg-(image:--primary-image) text-primary-foreground shadow-sm hover:bg-primary/90 hover:[filter:var(--primary-hover)] active:shadow-none",
+          "bg-primary bg-(image:--primary-image) bg-origin-border text-primary-foreground shadow-sm hover:bg-primary/90 hover:[filter:var(--primary-hover)] active:shadow-none",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/75",
         outline: "border-input bg-card text-card-foreground hover:bg-muted",
@@ -32,14 +33,38 @@ export const buttonVariants = cva(
 )
 
 type ButtonProps = Omit<ButtonPrimitive.Props, "className"> &
-  VariantProps<typeof buttonVariants> & { className?: string }
+  VariantProps<typeof buttonVariants> & {
+    className?: string
+    /** Shows a spinner and blocks further clicks while the action runs. */
+    loading?: boolean
+  }
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
+export function Button({
+  className,
+  variant,
+  size,
+  loading = false,
+  ...props
+}: ButtonProps) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(
+        buttonVariants({ variant, size }),
+        loading && "disabled:opacity-80",
+        className
+      )}
       {...props}
+      {...(loading && {
+        disabled: true,
+        "aria-busy": true,
+        children: (
+          <>
+            <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+            {props.children}
+          </>
+        ),
+      })}
     />
   )
 }

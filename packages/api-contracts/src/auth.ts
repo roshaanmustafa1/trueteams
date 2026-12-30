@@ -23,6 +23,12 @@ export const signUpSchema = z
   .object({ token: z.string().nullable() })
   .transform(({ token }) => ({ signedIn: Boolean(token) }))
 export const signInSchema = z.object({ user: z.object({ id: idSchema }) })
+/** Where the browser goes to sign in with another service. */
+export const socialSignInSchema = z.object({
+  // The browser opens this address, so no other scheme is accepted.
+  url: z.url({ protocol: /^https$/ }),
+  redirect: z.literal(true),
+})
 export const signOutSchema = z.object({ success: z.literal(true) })
 /** Password, profile and email requests that only confirm themselves. */
 export const authStatusSchema = z.object({ status: z.literal(true) })

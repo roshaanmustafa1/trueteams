@@ -229,7 +229,7 @@ export function CardMenu({
                   event.currentTarget.form?.requestSubmit()
                 }}
                 // Written like the title it replaces, so the card looks the same.
-                className="block field-sizing-content w-full resize-none bg-transparent pe-7 text-sm leading-snug font-medium wrap-anywhere outline-none select-text"
+                className="block field-sizing-content w-full resize-none bg-transparent pe-6 text-[0.8125rem] leading-snug font-medium wrap-anywhere outline-none select-text"
               />
             )}
             {writes && (

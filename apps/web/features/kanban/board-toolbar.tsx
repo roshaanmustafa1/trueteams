@@ -14,11 +14,12 @@ import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import { priorities, stagesOf } from "../dashboard/model"
 import { Avatar } from "@/components/ui/avatar"
-import { defaults, type Filters } from "./filters"
+import { defaults, statuses, type Filters } from "./filters"
 import { useTranslation } from "react-i18next"
 
 // Borderless inside the bar, so the bar itself is the only outline.
-const control = "h-9 rounded-full border-transparent font-medium hover:bg-muted"
+const control =
+  "h-8 rounded-full border-transparent font-medium hover:bg-muted sm:text-xs"
 const dots = {
   High: "bg-red-500",
   Medium: "bg-amber-500",
@@ -47,7 +48,7 @@ function FilterMenu({
       <DropdownMenuTrigger
         aria-label={label + ": " + (chosen?.label ?? t(all))}
         className={cn(
-          "flex h-9 max-w-56 cursor-pointer items-center gap-2 rounded-full border ps-3.5 pe-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted",
+          "flex h-8 max-w-56 cursor-pointer items-center gap-1.5 rounded-full border ps-3 pe-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted",
           chosen
             ? "border-primary/30 bg-primary/10 text-primary"
             : "border-border bg-card hover:bg-muted"
@@ -55,7 +56,7 @@ function FilterMenu({
       >
         {chosen?.icon}
         <span className="truncate">{chosen?.label ?? t(all)}</span>
-        <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
+        <ChevronDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
@@ -96,24 +97,28 @@ export function BoardToolbar({
   ].filter(Boolean).length
   const set = (name: keyof Filters) => (value: string) =>
     onChange({ ...filters, [name]: value })
-  const changed = count > 0 || filters.project || filters.query
+  const changed =
+    count > 0 || filters.status || filters.project || filters.query
   return (
-    <div className="rounded-2xl border bg-card p-1.5 shadow-panel">
+    <div className="rounded-2xl border bg-card p-1 shadow-xs">
       <div className="flex flex-wrap items-center gap-1.5">
-        <div className="relative min-w-44 flex-1 sm:max-w-72">
+        <div className="relative min-w-44 flex-1 sm:max-w-64">
           <Search
             aria-hidden
-            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             aria-label={t("Search cards")}
             placeholder={t("Search cards")}
-            className={cn(control, "bg-muted ps-9 font-normal")}
+            className={cn(control, "bg-muted ps-8 font-normal")}
             value={filters.query}
             onChange={(event) => set("query")(event.target.value)}
           />
         </div>
-        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
+        <span
+          aria-hidden
+          className="mx-0.5 hidden h-4 w-px bg-border sm:block"
+        />
         {!fixedProject && (
           <FilterMenu
             label={t("Project")}
@@ -123,16 +128,26 @@ export function BoardToolbar({
             onChange={set("project")}
           />
         )}
+        {!table && (
+          <FilterMenu
+            label={t("Status")}
+            all="All statuses"
+            value={filters.status}
+            options={statuses.map((x) => ({ value: x, label: t(x) }))}
+            onChange={set("status")}
+          />
+        )}
         <Button
           variant="ghost"
-          className={cn("h-9", (expanded || count > 0) && "bg-muted")}
+          size="sm"
+          className={expanded || count > 0 ? "bg-muted" : ""}
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          <Filter />
+          <Filter className="size-3.5" />
           {t("Filters")}
           {count > 0 && (
-            <span className="grid size-5 place-items-center rounded-full bg-primary text-xs text-primary-foreground">
+            <span className="grid size-4 place-items-center rounded-full bg-primary text-[0.625rem] leading-none text-primary-foreground">
               {count}
             </span>
           )}
@@ -144,13 +159,13 @@ export function BoardToolbar({
             className="ms-auto text-muted-foreground"
             onClick={() => onChange(defaults)}
           >
-            <X />
+            <X className="size-3.5" />
             {t("Reset")}
           </Button>
         )}
       </div>
       <Reveal open={expanded}>
-        <div className="mt-1.5 flex flex-wrap gap-1.5 border-t pt-1.5">
+        <div className="mt-1 flex flex-wrap gap-1.5 border-t pt-1">
           <FilterMenu
             label={t("Assignee")}
             all="All assignees"

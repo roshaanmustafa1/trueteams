@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 import { Monogram } from "@/components/logo"
-import { LoaderCircle } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useTranslation } from "react-i18next"
@@ -234,28 +233,28 @@ export function WorkspaceSkeleton() {
       <p role="status" className="sr-only">
         {t("Loading workspace…")}
       </p>
-      <div className="hidden w-16 shrink-0 flex-col items-center gap-4 rounded-xl border bg-navigation py-4 shadow-panel lg:flex">
+      <div className="hidden w-11 shrink-0 flex-col items-center gap-2 py-1.5 lg:flex">
         {count(8).map((item) => (
-          <Skeleton key={item} className="size-8 rounded-full opacity-50" />
+          <Skeleton key={item} className="size-9 rounded-full opacity-50" />
         ))}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex h-16 items-center gap-3 rounded-2xl border bg-card px-4 shadow-panel">
-          <Skeleton className="h-8 w-44 rounded-full" />
+        <div className="flex h-12 items-center gap-2 px-4 lg:px-2">
+          <Skeleton className="h-9 w-44 rounded-full" />
           <Skeleton className="ms-auto h-9 w-44 rounded-full 2xl:w-64" />
           <Skeleton className="size-9 rounded-full" />
           <Skeleton className="size-9 rounded-full" />
         </div>
-        <div className="space-y-5 px-4 pt-4">
+        <div className="space-y-2.5 px-4 pt-1 lg:px-2">
           <div className="flex items-center justify-between gap-3">
-            <Skeleton className="h-9 w-96 max-w-full rounded-full" />
-            <Skeleton className="h-8 w-28 rounded-full" />
+            <Skeleton className="h-8 w-96 max-w-full rounded-full" />
+            <Skeleton className="h-7 w-28 rounded-full" />
           </div>
-          <div className="stagger grid [grid-auto-columns:max(17rem,calc((100%-2.25rem)/4))] grid-flow-col gap-3 overflow-hidden">
+          <div className="stagger grid [grid-auto-columns:max(17rem,calc((100%-1.875rem)/4))] grid-flow-col gap-2.5 overflow-hidden">
             {[3, 2, 3, 4].map((cards, column) => (
               <div
                 key={column}
-                className="h-[calc(100svh-10rem)] space-y-1.5 rounded-2xl bg-column p-2"
+                className="h-[calc(100svh-6.5rem)] space-y-1.5 rounded-2xl bg-column p-1.5"
               >
                 <div className="flex items-center gap-2 px-1 pb-1">
                   <Skeleton className="h-4 w-20" />
@@ -265,7 +264,7 @@ export function WorkspaceSkeleton() {
                 {count(cards).map((card) => (
                   <div
                     key={card}
-                    className="space-y-2 rounded-2xl border bg-card p-3 shadow-panel"
+                    className="space-y-1.5 rounded-xl border bg-card p-2.5 shadow-xs"
                   >
                     <div className="flex gap-2">
                       <Skeleton className="h-4 w-14 rounded-full" />
@@ -292,12 +291,12 @@ export function SessionSplash() {
   const { t } = useTranslation()
   return (
     <main className="grid min-h-svh place-items-center">
-      <div role="status" className="flex flex-col items-center gap-4">
-        <Monogram className="size-12" />
-        <LoaderCircle
-          className="size-5 text-muted-foreground motion-safe:animate-spin"
-          aria-hidden
-        />
+      <div role="status" className="grid place-items-center *:[grid-area:1/1]">
+        {/* The empty bottle, and the same logo as the liquid in it. */}
+        <Monogram className="size-16 opacity-15 grayscale" />
+        <span className="logo-fill">
+          <Monogram className="size-16" />
+        </span>
         <span className="sr-only">{t("Loading")}…</span>
       </div>
     </main>

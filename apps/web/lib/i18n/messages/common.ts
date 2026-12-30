@@ -222,13 +222,6 @@ export const common: Messages = {
       "Ese enlace de confirmación ya no es válido. Escribe tu correo arriba y reenvía uno nuevo.",
       "Ce lien de confirmation n'est plus valide. Saisissez votre e-mail ci-dessus et renvoyez-en un nouveau.",
     ],
-  "Your email is not confirmed yet. A new confirmation link was just sent; check your inbox, then sign in again.":
-    [
-      "لم يتم تأكيد بريدك بعد. تم إرسال رابط تأكيد جديد للتو؛ تحقق من بريدك ثم سجل الدخول مرة أخرى.",
-      "Deine E-Mail ist noch nicht bestätigt. Ein neuer Bestätigungslink wurde gerade gesendet; prüfe dein Postfach und melde dich dann erneut an.",
-      "Tu correo aún no está confirmado. Acabamos de enviar un nuevo enlace de confirmación; revisa tu bandeja y vuelve a iniciar sesión.",
-      "Votre e-mail n'est pas encore confirmé. Un nouveau lien de confirmation vient d'être envoyé ; vérifiez votre boîte de réception, puis reconnectez-vous.",
-    ],
   "This invitation is not available. It may have expired, or it was sent to a different email.":
     [
       "هذه الدعوة غير متاحة. ربما انتهت صلاحيتها أو أُرسلت إلى بريد آخر.",

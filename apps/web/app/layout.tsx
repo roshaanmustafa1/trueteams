@@ -29,7 +29,9 @@ export default function RootLayout({
         geist.variable
       )}
     >
-      <body>
+      {/* Browser extensions such as ColorZilla add attributes here before React
+          loads. This covers the body's own attributes only, not its content. */}
+      <body suppressHydrationWarning>
         <ThemeProvider>
           <I18nProvider>
             <ToastProvider>{children}</ToastProvider>

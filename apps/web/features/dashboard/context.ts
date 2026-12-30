@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react"
 import type { Chat } from "../messages/data"
 import type { Dashboard, Change, Workspace } from "./model"
+import type { Status } from "../kanban/filters"
 /** The task board and the pages on the tabs above it, which run edge to edge. */
 export function isWide(view: View) {
   return (
@@ -15,13 +16,26 @@ export function isWide(view: View) {
     ].includes(view)
   )
 }
+/** The parts of a task's details that can be opened directly. */
+export const taskSections = [
+  "description",
+  "checklist",
+  "files",
+  "comments",
+] as const
+export type TaskSection = (typeof taskSections)[number]
 export type Panel =
   | "search"
   | "notifications"
   | "add"
   | "customize"
-  | { id: string; edit?: boolean | undefined }
+  | {
+      id: string
+      edit?: boolean | undefined
+      section?: TaskSection | undefined
+    }
   | null
+export type CardsRequest = { owner: string; status: Status }
 export type View =
   | "Overview"
   | "Kanban board"
@@ -54,6 +68,10 @@ type WorkspaceState = {
   save: (change: Change, inline?: boolean) => Promise<string | null>
   view: View
   navigate: (view: View) => void
+  /** Cards asked for from elsewhere; the board starts with them. */
+  cards: CardsRequest | undefined
+  /** Opens the main board with one person's cards of one status. */
+  showCards: (request: CardsRequest) => void
   panel: Panel
   open: (panel: Panel) => void
   /** The chat window: a conversation, the recipient picker, or closed. */

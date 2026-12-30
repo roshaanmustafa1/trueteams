@@ -2,6 +2,10 @@
 
 Status values: NOT STARTED, IN PROGRESS, BLOCKED, READY FOR REVIEW, READY FOR QA, COMPLETED.
 
+**Account pages feedback · READY FOR REVIEW** — Uncommitted on review/phase-03. Browser check pending.
+
+**Storage management · READY FOR REVIEW** — Uncommitted on review/phase-03. See [storage](docs/devops/storage.md).
+
 **Phase 03 · API contracts and transport · READY FOR REVIEW** — On the local branch review/phase-03.
 
 **Phase 01 and 02 · Refactoring and shared UI · READY FOR REVIEW** — On the local branch review/phase-01-02.

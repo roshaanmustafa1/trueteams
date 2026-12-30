@@ -31,5 +31,6 @@ Commercial multi-tenant project and team collaboration SaaS. Deliver web fronten
 - Make a recoverable local backup before broad integration/restructuring.
 - Never use git clean, git reset --hard, git add -A, force push or destructive checkout. Branch changes, commits, merges and pushes require explicit authorization.
 - Update HANDOFF.md, TASK_TRACKER.md, CHANGELOG.md and TECHNICAL_DEBT.md at meaningful checkpoints as applicable. Handoff includes branch, status, files, commands/results, decisions and next task.
+- Follow docs/devops/storage.md for generated files, test artifacts and cleanup. Keep test output outside the repository and never leave a browser profile behind.
 - Honor user-level browser/testing restrictions. Run requested checks and accurately report passed, failed, blocked or unrun checks.
 - Search before reading, use bounded output, avoid redundant calls and retain the framework-managed instructions above.

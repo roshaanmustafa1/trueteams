@@ -26,19 +26,26 @@ import { tones } from "../tones"
 import { useTranslation } from "react-i18next"
 
 const trigger =
-  "flex h-10 min-w-0 max-w-64 cursor-pointer items-center gap-2 rounded-full border bg-card ps-1.5 pe-3 text-sm font-semibold transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted"
+  "flex h-9 min-w-0 max-w-56 cursor-pointer items-center gap-2 rounded-full border bg-card ps-1.5 pe-3 text-xs font-medium shadow-xs transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted"
 
 /** The square mark of one project, or of all of them together. */
-function Tile({ project }: { project?: Project | undefined }) {
+function Tile({
+  project,
+  small = false,
+}: {
+  project?: Project | undefined
+  small?: boolean
+}) {
   const Icon = project ? Folder : Layers
   return (
     <span
       className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-full",
+        "grid shrink-0 place-items-center rounded-full",
+        small ? "size-6" : "size-7",
         project ? tones[project.accent] : "bg-primary text-primary-foreground"
       )}
     >
-      <Icon className="size-3.5" aria-hidden />
+      <Icon className={small ? "size-3" : "size-3.5"} aria-hidden />
     </span>
   )
 }
@@ -93,7 +100,7 @@ export function ProjectPicker() {
         className={trigger}
         onClick={() => navigate({ project: only.id })}
       >
-        <Tile project={only} />
+        <Tile project={only} small />
         <span className="truncate">{only.name}</span>
       </button>
     )
@@ -110,9 +117,9 @@ export function ProjectPicker() {
           title={label}
           className={trigger}
         >
-          <Tile project={shown} />
+          <Tile project={shown} small />
           <span className="truncate">{label}</span>
-          <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
+          <ChevronDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <div className="w-64">

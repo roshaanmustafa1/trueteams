@@ -2,7 +2,7 @@ import { currentLocale } from "@/lib/i18n"
 import { MessageSquare } from "lucide-react"
 import { useWorkspace } from "../dashboard/context"
 import type { Task } from "../dashboard/model"
-import { Avatar } from "@/components/ui/avatar"
+import { MemberButton } from "../dashboard/member-button"
 import { useTranslation } from "react-i18next"
 import { CommentEditor, FILE_MARK } from "./comment-editor"
 import { CommentFile } from "./comment-file"
@@ -38,7 +38,7 @@ export function TaskDiscussion({ task }: { task: Task }) {
                 )
                 return (
                   <li key={comment.id} className="flex gap-3">
-                    {author && <Avatar member={author} />}
+                    {author && <MemberButton member={author} />}
                     <article className="min-w-0 flex-1 rounded-2xl border bg-card p-3 text-card-foreground">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="text-sm font-medium">

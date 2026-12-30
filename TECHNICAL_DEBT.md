@@ -53,3 +53,4 @@ Production backups (PITR, encryption, off-host copy, a dedicated BYPASSRLS backu
 
 - Still English: API error messages, some form limit errors built from parts, part of activity history ("moved to ..."), browser tab titles of server pages, the design-system page, typed date shortcuts, demo sample data.
 - The saved language applies after first paint, so a brief English flash is possible.
+- The Arabic sign-in page logs a React hydration error (#418), found on 30 December 2026. Probably the same late language switch; not investigated.

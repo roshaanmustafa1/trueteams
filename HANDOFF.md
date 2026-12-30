@@ -1,5 +1,46 @@
 # TrueTeams Handoff
 
+## Google and GitHub sign-in (30 December 2026, Claude Code)
+
+- On review/phase-03, uncommitted. No new dependency or migration. Four optional API variables: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET (apps/api/.env.example). A provider is on only when both of its values are set; GET /api/v1/features says which.
+- Same email as an existing account: Better Auth's default, joined only when both the provider and our account have confirmed the email; otherwise the person is sent back to /sign-in with an explanation. The provider's photo is not stored (remote address). With SMTP set, an email the provider has not confirmed gets a confirmation mail and no session, as with passwords.
+- Production needs API_URL=https://api.trueteams.net, because the redirect address is built from it. Deploy the API before or together with the web app: the new sign-in and forgot-password screens expect the new features answer.
+- Passed on the PC: typecheck, lint, format, API tests 36/38 (2 PostgreSQL ones skipped), web tests 44/44, web build. GitHub's answers are faked in test/social.test.mjs. NOT VERIFIED: real Google and GitHub credentials, browser, PostgreSQL, production, independent QA.
+
+## Sleeker board (30 December 2026, Claude Code)
+
+- On review/phase-03, uncommitted. Smaller sizes, spacing and shadows for the header, tabs, filter bar, lists, cards and new-card forms (features/dashboard/layout, features/dashboard/task-tabs.tsx, features/kanban); the loading skeleton matches. Reveal takes a className for the margin below it; the Projects, Documents, QA and task table sections that use it still lack that margin.
+- The sidebar and header have no panel behind them, as the owner asked from a reference picture. The header still paints the page's own background, to hide what scrolls under it.
+- Light colours of the dashboard follow the reference picture the owner liked best: near-white page, cool grey lists, white cards, one blue. The sidebar has no background; a black one was turned down. Set in app/globals.css for pages holding [data-dashboard] or .auth-backdrop; the navy column of the sign-in pages must stay as it is.
+- Passed on the PC: typecheck, lint, format, web tests, web build. Not run: browser check, independent QA.
+
+## Member details popup (30 December 2026, Claude Code)
+
+- On review/phase-03, uncommitted. features/dashboard/member-button.tsx: a person's picture opens a popup with role, task counts and a direct chat button. A count opens the main board filtered to that person and status (showCards in features/dashboard/context.ts, status in features/kanban/filters.ts). Used on cards, comments, notifications, the Team page and the Team widget. Pictures that already do something else (board filter, assignee pickers, activity rows, chat) are unchanged.
+- Passed on the PC: typecheck, lint, format, web tests. Web build passed too. Not run: browser check, independent QA.
+
+## Board card icons (30 December 2026, Claude Code)
+
+- On review/phase-03, uncommitted. The icons at a card's foot (features/kanban/task-card.tsx) open the task at that part, through a new `section` address parameter (features/dashboard/routing.ts), and that part blinks twice (features/tasks/task-detail.tsx). Unfinished cards due today or tomorrow have a pulsing light red border, late ones a steady red one; finished cards have a Done badge, a green border and a struck title (deadlineOf in features/dashboard/model.ts, .deadline-near and .deadline-late in globals.css).
+- Passed on the PC: typecheck, lint, format, web tests. Not run: browser check, build, independent QA.
+
+## Account pages feedback (30 December 2026, Claude Code)
+
+- On review/phase-03, uncommitted, beside the storage changes below. No API, dependency, migration or environment change.
+- features/auth: buttons show a spinner and what is happening until the next page opens; each field has its own message (auth-validation.ts) and each password box its own eye (auth-field.tsx). components/ui: new Notice, and `loading` on Button. An expired confirmation link no longer also says "Email confirmed".
+- app/(auth)/layout.tsx: the artwork is sized from the room between logo and text, and hidden when there is too little. New `short:` variant (height up to 40rem) in globals.css.
+- Passed on the PC: typecheck, lint, format, web tests 40/40, web build. Not run: browser or visual checks, API tests (API unchanged), production, independent QA.
+- Any email provider can sign up. The Google and GitHub buttons are connected in the section above.
+- Next: owner looks at the pages, on a short screen too.
+
+## Storage management (30 December 2026, Claude Code)
+
+- On review/phase-03, uncommitted. Not pushed, merged or deployed. No application code, dependency, migration or environment change.
+- The Turborepo cache held copies of the Next.js development output. turbo.json now leaves it out and limits the cache to 7 days and 2 GB; scripts/package-deploy.mjs leaves it out too. The old cache and deploy-output were deleted.
+- Added pnpm storage:report, clean:preview and clean, with tests in pnpm test. See docs/devops/storage.md.
+- Passed in clean copies on Node 26.13 and 22.18: frozen install, build, typecheck, lint, format, tests (API 29/29 on PostgreSQL, web 36/36, scripts 8/8), packaging, and a build after pnpm clean. On Node 26: 18 local browser flows and a 280-screen comparison; only the animated home page differs, also between two runs of one build. Not run: production, other browsers, independent QA.
+- Next: owner review.
+
 ## Phase 03: API contracts and transport (29 December 2026, Claude Code)
 
 - Local branch review/phase-03 on top of review/phase-01-02 (465c2a2). Not pushed, merged or deployed. No new dependency, migration, environment variable or design change.

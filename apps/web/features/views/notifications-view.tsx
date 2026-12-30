@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../dashboard/context"
 import { notificationsFor } from "../dashboard/notifications"
-import { Avatar } from "@/components/ui/avatar"
+import { MemberButton } from "../dashboard/member-button"
 import { Card } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
 import { TaskTime } from "../tasks/task-discussion"
@@ -47,7 +47,7 @@ export function NotificationsView() {
           if (!member || !task) return null
           return (
             <li key={entry.id} className="flex gap-3 border-t py-3 text-sm">
-              <Avatar member={member} />
+              <MemberButton member={member} />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="wrap-anywhere">
                   {!entry.read && (

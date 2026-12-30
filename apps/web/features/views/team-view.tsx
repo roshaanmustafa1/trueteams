@@ -5,7 +5,7 @@ import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { localDay } from "../dashboard/model"
 import { canManage, inviteRoles, roleName } from "../dashboard/modules"
-import { Avatar } from "@/components/ui/avatar"
+import { MemberButton } from "../dashboard/member-button"
 import { Card } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
 import { MemberPerformance } from "./member-performance"
@@ -34,7 +34,7 @@ export function TeamView() {
             return (
               <li key={member.id} className="border-t py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-3">
-                  <Avatar member={member} />
+                  <MemberButton member={member} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium wrap-anywhere">{member.name}</p>
                     <p className="text-xs text-muted-foreground">

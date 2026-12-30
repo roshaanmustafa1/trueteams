@@ -362,10 +362,10 @@ export function QuickAdd({
     backToTitle()
   }
 
-  const field = "h-9 w-full font-normal"
+  const field = "h-8 w-full sm:text-xs font-normal"
   return (
     <form id="new-card" onSubmit={submit} className="space-y-2">
-      <div className="space-y-2 rounded-2xl border bg-card p-3 shadow-panel focus-within:border-primary">
+      <div className="space-y-1.5 rounded-xl border bg-card p-2.5 shadow-xs focus-within:border-primary">
         <textarea
           ref={input}
           autoFocus
@@ -379,7 +379,7 @@ export function QuickAdd({
             options.length ? "option-" + options[current]!.key : undefined
           }
           placeholder={t("Enter a title, @ to assign, / for more")}
-          className="block w-full resize-none bg-transparent text-sm outline-none"
+          className="block w-full resize-none bg-transparent text-base outline-none sm:text-[0.8125rem]"
           value={title}
           readOnly={pending}
           onChange={(event) => {
@@ -448,7 +448,7 @@ export function QuickAdd({
         onChange={(event) => void attach(event.currentTarget)}
       />
       {shown.length > 0 && (
-        <div className="grid gap-2 rounded-2xl border bg-card p-3 text-xs font-medium shadow-panel">
+        <div className="grid gap-2 rounded-xl border bg-card p-2.5 text-xs font-medium shadow-xs">
           {commands
             .filter(([key]) => shown.includes(key))
             .map(([key, label]) => (

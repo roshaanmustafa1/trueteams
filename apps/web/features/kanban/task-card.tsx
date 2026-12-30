@@ -11,17 +11,18 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react"
-import { Hint } from "@/components/ui/hint"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/components/ui/toast"
-import { useWorkspace } from "../dashboard/context"
+import { useWorkspace, type TaskSection } from "../dashboard/context"
 import {
   assigneesOf,
+  deadlineOf,
   dueLabel,
   localDay,
   stagesOf,
   type Task,
 } from "../dashboard/model"
+import { MemberButton } from "../dashboard/member-button"
 import { canManage } from "../dashboard/modules"
 import { Avatar } from "@/components/ui/avatar"
 import { confirmDeleteTask } from "../tasks/confirm-delete"
@@ -33,7 +34,7 @@ const priorityTone = {
   High: "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300",
   Medium:
     "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300",
-  Low: "bg-blue-100 text-blue-800 dark:bg-slate-500/20 dark:text-slate-300",
+  Low: "bg-zinc-200 text-zinc-700 dark:bg-slate-500/20 dark:text-slate-300",
 }
 type CardProps = {
   task: Task
@@ -44,6 +45,36 @@ type CardProps = {
   floating?: boolean
   /** Stands in for the title on the copy shown with the card's menu. */
   titleField?: ReactNode
+}
+
+/** An icon at the card's foot that opens the part of the task it stands for. */
+function CardFact({
+  title,
+  className,
+  onOpen,
+  children,
+}: {
+  title: string
+  className?: string | undefined
+  onOpen: (() => void) | undefined
+  children: ReactNode
+}) {
+  // The padding widens the target without moving the icon.
+  const style = cn("-mx-1 flex h-6 items-center gap-1 px-1", className)
+  if (!onOpen) return <span className={style}>{children}</span>
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={onOpen}
+      className={cn(
+        style,
+        "cursor-pointer rounded-md hover:bg-muted hover:text-primary focus-visible:outline-ring"
+      )}
+    >
+      {children}
+    </button>
+  )
 }
 
 export function TaskCard({
@@ -77,6 +108,10 @@ export function TaskCard({
   }
   const checked = task.subtasks.filter((s) => s.done).length
   const comments = t("commentCount", { count: task.comments.length })
+  // The copies shown while dragging or under the menu only look like the card.
+  const opens = (section: TaskSection) =>
+    floating ? undefined : () => open({ id: task.id, section })
+  const deadline = deadlineOf(task)
   const running = data.timer?.task === task.id
   const stages = stagesOf(data.projects.find((p) => p.id === task.project))
   async function moveWithKeyboard(
@@ -127,7 +162,9 @@ export function TaskCard({
           openMenu(event.currentTarget)
         }}
         className={cn(
-          "group relative cursor-grab rounded-2xl border bg-card text-card-foreground shadow-panel transition-[border-color,box-shadow] duration-200 select-none hover:border-primary/40 hover:shadow-raised",
+          "group relative cursor-grab rounded-xl border bg-card text-card-foreground shadow-xs transition-[border-color,box-shadow] duration-200 select-none hover:border-primary/40 hover:shadow-raised",
+          task.done && "border-success/50",
+          deadline && "deadline-" + deadline,
           isDragging && "opacity-0",
           floating &&
             (titleField ? "shadow-raised" : "cursor-grabbing shadow-raised"),
@@ -136,8 +173,13 @@ export function TaskCard({
             : "hover:ring-1 hover:ring-primary/40"
         )}
       >
-        <div className="space-y-2 p-3">
-          <div className="flex flex-wrap items-center gap-2 pe-7 text-[10px]">
+        <div className="space-y-1.5 p-2.5">
+          <div className="flex flex-wrap items-center gap-1.5 pe-6 text-[10px]">
+            {task.done && (
+              <span className="rounded-full bg-success px-2 py-0.5 font-semibold text-card">
+                {t("Done")}
+              </span>
+            )}
             <span
               className={cn(
                 "flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold",
@@ -145,12 +187,29 @@ export function TaskCard({
               )}
             >
               <Flag className="size-3" aria-hidden />
-              {t(task.priority)}
-              <span className="sr-only"> {t("priority")}</span>
+              <span aria-hidden>
+                {t(task.priority === "Medium" ? "Med" : task.priority)}
+              </span>
+              <span className="sr-only">
+                {t(task.priority)} {t("priority")}
+              </span>
             </span>
-            <span className="flex items-center gap-1.5 rounded-full border px-2 py-0.5 whitespace-nowrap">
+            {/* The arrow says which is which; the words are in the tooltip and
+                for screen readers. */}
+            <span
+              className="flex items-center gap-1 rounded-full border px-2 py-0.5 whitespace-nowrap"
+              title={
+                t("Start") +
+                " " +
+                dueLabel(task.start) +
+                " · " +
+                t("Due") +
+                " " +
+                dueLabel(task.due)
+              }
+            >
               <span className="text-muted-foreground">
-                {t("Start")}{" "}
+                <span className="sr-only">{t("Start")} </span>
                 <time
                   dateTime={task.start}
                   className="font-medium text-foreground"
@@ -169,7 +228,7 @@ export function TaskCard({
                   !task.done && task.due === localDay() && "text-warning"
                 )}
               >
-                {t("Due")}{" "}
+                <span className="sr-only">{t("Due")} </span>
                 <time
                   dateTime={task.due}
                   className={cn(
@@ -185,49 +244,54 @@ export function TaskCard({
           {titleField ?? (
             <button
               type="button"
-              className="block w-full cursor-pointer pe-7 text-start text-sm leading-snug font-medium wrap-anywhere hover:text-primary"
+              className="block w-full cursor-pointer pe-6 text-start text-[0.8125rem] leading-snug font-medium wrap-anywhere hover:text-primary data-done:text-muted-foreground data-done:line-through"
+              data-done={task.done || undefined}
               onClick={() => open(task)}
             >
               {task.title}
             </button>
           )}
-          <div className="flex min-h-6 items-center gap-3 text-[10px] text-muted-foreground">
+          <div className="flex min-h-6 items-center gap-2.5 text-[10px] text-muted-foreground">
             {task.description && (
-              <span title={t("Has a description")}>
+              <CardFact
+                title={t("Has a description")}
+                onOpen={opens("description")}
+              >
                 <AlignLeft className="size-3.5" aria-hidden />
                 <span className="sr-only">{t("Has a description")}</span>
-              </span>
+              </CardFact>
             )}
             {task.subtasks.length > 0 && (
-              <span
-                className={cn(
-                  "flex items-center gap-1",
-                  checked === task.subtasks.length && "text-success"
-                )}
+              <CardFact
+                title={t("Checklist")}
+                onOpen={opens("checklist")}
+                className={
+                  checked === task.subtasks.length ? "text-success" : undefined
+                }
               >
                 <ListChecks className="size-3.5" aria-hidden />
                 <span className="sr-only">{t("Checklist")} </span>
                 {checked}/{task.subtasks.length}
-              </span>
+              </CardFact>
             )}
             {!!task.attachments?.length && (
-              <span
-                className="flex items-center gap-1"
+              <CardFact
                 title={t("fileCount", { count: task.attachments.length })}
+                onOpen={opens("files")}
               >
                 <Paperclip className="size-3.5" aria-hidden />
                 <span aria-hidden>{task.attachments.length}</span>
                 <span className="sr-only">
                   {task.attachments.length} {t("files")}
                 </span>
-              </span>
+              </CardFact>
             )}
             {task.comments.length > 0 && (
-              <span title={comments} className="flex items-center gap-1">
+              <CardFact title={comments} onOpen={opens("comments")}>
                 <MessageSquare className="size-3.5" aria-hidden />
                 <span aria-hidden>{task.comments.length}</span>
                 <span className="sr-only">{comments}</span>
-              </span>
+              </CardFact>
             )}
             <span className="ms-auto flex items-center gap-1">
               {(!task.done || running) && (
@@ -242,18 +306,22 @@ export function TaskCard({
               )}
               <span className="flex -space-x-1.5">
                 {people.map((person) => (
-                  <Hint key={person.id} label={person.name}>
-                    <span
-                      tabIndex={0}
-                      className="rounded-full ring-2 ring-card"
-                    >
-                      <span className="sr-only">{person.name}</span>
+                  <span
+                    key={person.id}
+                    className="flex rounded-full ring-2 ring-card"
+                  >
+                    {floating ? (
                       <Avatar
                         member={person}
-                        className="size-6 text-[0.625rem]"
+                        className="size-5.5 text-[0.5625rem]"
                       />
-                    </span>
-                  </Hint>
+                    ) : (
+                      <MemberButton
+                        member={person}
+                        className="size-5.5 text-[0.5625rem]"
+                      />
+                    )}
+                  </span>
                 ))}
               </span>
               {!titleField && !floating && canManage(data.viewer.role) && (
@@ -286,9 +354,9 @@ export function TaskCard({
           aria-label={t("Move {{name}}", { name: task.title })}
           // Hidden with a mouse, which drags the card itself. Keyboard and
           // touch users still need it to move a card.
-          className="pointer-events-none absolute end-9 top-1.5 grid size-7 cursor-grab touch-none place-items-center rounded-md bg-card text-muted-foreground opacity-0 focus-visible:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
+          className="pointer-events-none absolute end-8 top-1.5 grid size-6 cursor-grab touch-none place-items-center rounded-md bg-card text-muted-foreground opacity-0 focus-visible:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
         >
-          <GripVertical className="size-4" />
+          <GripVertical className="size-3.5" />
         </button>
         {!titleField && (
           <button
@@ -297,9 +365,9 @@ export function TaskCard({
             aria-label={t("Options for {{name}}", { name: task.title })}
             aria-haspopup="dialog"
             onClick={(event) => openMenu(event.currentTarget)}
-            className="absolute end-1.5 top-1.5 grid size-7 cursor-pointer place-items-center rounded-full border bg-card opacity-0 shadow-sm group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100 focus-visible:outline-ring [@media(hover:none)]:opacity-100"
+            className="absolute end-1.5 top-1.5 grid size-6 cursor-pointer place-items-center rounded-full border bg-card opacity-0 shadow-sm group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100 focus-visible:outline-ring [@media(hover:none)]:opacity-100"
           >
-            <Pencil className="size-3.5" />
+            <Pencil className="size-3" />
           </button>
         )}
       </article>

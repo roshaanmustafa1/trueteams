@@ -24,11 +24,18 @@ const panelKey = (panel: Panel) =>
     ? panel
     : panel && panel.id + (panel.edit ? ":edit" : "")
 
+const sectionOf = (panel: Panel) =>
+  typeof panel === "object" ? panel?.section : undefined
+
 export function Panels() {
   const { panel, open } = useWorkspace()
   // Kept after closing, so the dialog still has content while it fades out.
   const [last, setLast] = useState(panel)
-  if (panel && panelKey(panel) !== panelKey(last)) setLast(panel)
+  if (
+    panel &&
+    (panelKey(panel) !== panelKey(last) || sectionOf(panel) !== sectionOf(last))
+  )
+    setLast(panel)
   const shown = panel ?? last
   return (
     // Stays mounted while closed: a dialog that mounts open does not animate.
@@ -113,7 +120,13 @@ function PanelContent({ panel }: { panel: NonNullable<Panel> }) {
       )}
       {panel === "customize" && <Customize />}
       {panel === "add" && <AddTask />}
-      {task && <TaskDetail taskId={task.id} editing={editing} />}
+      {task && (
+        <TaskDetail
+          taskId={task.id}
+          editing={editing}
+          section={sectionOf(panel)}
+        />
+      )}
     </DialogContent>
   )
 }

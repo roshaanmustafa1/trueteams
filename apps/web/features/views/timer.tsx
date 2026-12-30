@@ -64,16 +64,16 @@ export function CardTimer({
             { name: title }
           )}
           className={cn(
-            "grid size-7 cursor-pointer place-items-center rounded-full border transition-colors focus-visible:outline-ring",
+            "grid size-6 cursor-pointer place-items-center rounded-full border transition-colors focus-visible:outline-ring",
             running
               ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
               : "text-foreground hover:border-primary/40 hover:bg-muted"
           )}
         >
           {running ? (
-            <Square className="size-3 fill-current" aria-hidden />
+            <Square className="size-2.5 fill-current" aria-hidden />
           ) : (
-            <Play className="size-3 fill-current" aria-hidden />
+            <Play className="size-2.5 fill-current" aria-hidden />
           )}
         </button>
       </Hint>

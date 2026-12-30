@@ -6,10 +6,10 @@ A test compares these tables with the running routes.
 
 ## Service
 
-| Method | Path               | Access | Input | Answer                       | Notes                                         |
-| ------ | ------------------ | ------ | ----- | ---------------------------- | --------------------------------------------- |
-| `GET`  | `/health`          | public |       | `200 healthResponseSchema`   | For monitoring                                |
-| `GET`  | `/api/v1/features` | public |       | `200 featuresResponseSchema` | What this server has turned on, such as email |
+| Method | Path               | Access | Input | Answer                       | Notes                                                              |
+| ------ | ------------------ | ------ | ----- | ---------------------------- | ------------------------------------------------------------------ |
+| `GET`  | `/health`          | public |       | `200 healthResponseSchema`   | For monitoring                                                     |
+| `GET`  | `/api/v1/features` | public |       | `200 featuresResponseSchema` | What this server has turned on, such as email and sign-in services |
 
 ## Workspace
 
@@ -94,30 +94,32 @@ A test compares these tables with the running routes.
 
 Better Auth serves these, and its [documentation](https://www.better-auth.com/docs) describes them in full. Listed here is what the web app uses, with the schema it checks each answer against. `invitation-status` is our own addition.
 
-| Method | Path                                       | Session  | Answer                                           |
-| ------ | ------------------------------------------ | -------- | ------------------------------------------------ |
-| `GET`  | `/api/auth/get-session`                    | optional | `200 sessionSchema`, `null` when signed out      |
-| `POST` | `/api/auth/sign-up/email`                  | no       | `200 signUpSchema`                               |
-| `POST` | `/api/auth/sign-in/email`                  | no       | `200 signInSchema`                               |
-| `POST` | `/api/auth/sign-out`                       | yes      | `200 signOutSchema`                              |
-| `POST` | `/api/auth/request-password-reset`         | no       | `200 authStatusSchema`                           |
-| `POST` | `/api/auth/reset-password`                 | no       | `200 authStatusSchema`                           |
-| `POST` | `/api/auth/change-password`                | yes      | `200 passwordChangedSchema`                      |
-| `POST` | `/api/auth/update-user`                    | yes      | `200 authStatusSchema`                           |
-| `POST` | `/api/auth/send-verification-email`        | no       | `200 authStatusSchema`                           |
-| `GET`  | `/api/auth/verify-email`                   | no       | A redirect to the web app; opened from the email |
-| `GET`  | `/api/auth/reset-password/:token`          | no       | A redirect to the web app; opened from the email |
-| `GET`  | `/api/auth/organization/list`              | yes      | `200 organizationListSchema`                     |
-| `POST` | `/api/auth/organization/create`            | yes      | `200 organizationSchema`                         |
-| `POST` | `/api/auth/organization/update`            | yes      | `200 organizationSchema`                         |
-| `POST` | `/api/auth/organization/delete`            | yes      | `200 organizationSchema`                         |
-| `POST` | `/api/auth/organization/set-active`        | yes      | `200 organizationSchema`                         |
-| `POST` | `/api/auth/organization/invite-member`     | yes      | `200 invitationSchema`                           |
-| `GET`  | `/api/auth/organization/list-invitations`  | yes      | `200 invitationListSchema`                       |
-| `GET`  | `/api/auth/organization/get-invitation`    | yes      | `200 invitationDetailsSchema`                    |
-| `POST` | `/api/auth/organization/accept-invitation` | yes      | `200 invitationAnswerSchema`                     |
-| `POST` | `/api/auth/organization/reject-invitation` | yes      | `200 invitationAnswerSchema`                     |
-| `POST` | `/api/auth/organization/cancel-invitation` | yes      | `200 invitationSchema`                           |
-| `GET`  | `/api/auth/invitation-status`              | yes      | `200 invitationStatusSchema`                     |
+| Method | Path                                       | Session  | Answer                                                |
+| ------ | ------------------------------------------ | -------- | ----------------------------------------------------- |
+| `GET`  | `/api/auth/get-session`                    | optional | `200 sessionSchema`, `null` when signed out           |
+| `POST` | `/api/auth/sign-up/email`                  | no       | `200 signUpSchema`                                    |
+| `POST` | `/api/auth/sign-in/email`                  | no       | `200 signInSchema`                                    |
+| `POST` | `/api/auth/sign-in/social`                 | no       | `200 socialSignInSchema`                              |
+| `GET`  | `/api/auth/callback/:provider`             | no       | A redirect to the web app; opened by Google or GitHub |
+| `POST` | `/api/auth/sign-out`                       | yes      | `200 signOutSchema`                                   |
+| `POST` | `/api/auth/request-password-reset`         | no       | `200 authStatusSchema`                                |
+| `POST` | `/api/auth/reset-password`                 | no       | `200 authStatusSchema`                                |
+| `POST` | `/api/auth/change-password`                | yes      | `200 passwordChangedSchema`                           |
+| `POST` | `/api/auth/update-user`                    | yes      | `200 authStatusSchema`                                |
+| `POST` | `/api/auth/send-verification-email`        | no       | `200 authStatusSchema`                                |
+| `GET`  | `/api/auth/verify-email`                   | no       | A redirect to the web app; opened from the email      |
+| `GET`  | `/api/auth/reset-password/:token`          | no       | A redirect to the web app; opened from the email      |
+| `GET`  | `/api/auth/organization/list`              | yes      | `200 organizationListSchema`                          |
+| `POST` | `/api/auth/organization/create`            | yes      | `200 organizationSchema`                              |
+| `POST` | `/api/auth/organization/update`            | yes      | `200 organizationSchema`                              |
+| `POST` | `/api/auth/organization/delete`            | yes      | `200 organizationSchema`                              |
+| `POST` | `/api/auth/organization/set-active`        | yes      | `200 organizationSchema`                              |
+| `POST` | `/api/auth/organization/invite-member`     | yes      | `200 invitationSchema`                                |
+| `GET`  | `/api/auth/organization/list-invitations`  | yes      | `200 invitationListSchema`                            |
+| `GET`  | `/api/auth/organization/get-invitation`    | yes      | `200 invitationDetailsSchema`                         |
+| `POST` | `/api/auth/organization/accept-invitation` | yes      | `200 invitationAnswerSchema`                          |
+| `POST` | `/api/auth/organization/reject-invitation` | yes      | `200 invitationAnswerSchema`                          |
+| `POST` | `/api/auth/organization/cancel-invitation` | yes      | `200 invitationSchema`                                |
+| `GET`  | `/api/auth/invitation-status`              | yes      | `200 invitationStatusSchema`                          |
 
 There is no route in use yet for changing a member's role or removing a member. Better Auth has both, but the web app does not call them.

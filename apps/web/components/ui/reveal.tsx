@@ -7,9 +7,15 @@ import { cn } from "@/lib/utils"
 /** A section that slides and fades open, and closed again, instead of popping. */
 export function Reveal({
   open,
+  className,
   children,
 }: {
   open: boolean
+  /**
+   * For a margin below: the wrapper has no box, so a parent's spacing does
+   * not reach this. The margin closes together with the section.
+   */
+  className?: string
   children: ReactNode
 }) {
   // Clipped only while it moves, so menus inside can reach past its edges.
@@ -23,7 +29,8 @@ export function Reveal({
         }}
         className={cn(
           "h-(--collapsible-panel-height) data-ending-style:mb-0! data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:mb-0! data-starting-style:h-0 data-starting-style:opacity-0 motion-safe:transition-[height,margin,opacity] motion-safe:duration-400 motion-safe:ease-out",
-          !settled && "motion-safe:overflow-clip"
+          !settled && "motion-safe:overflow-clip",
+          className
         )}
       >
         {children}

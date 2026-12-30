@@ -14,7 +14,11 @@
     "typecheck": "turbo typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "turbo test"
+    "test": "turbo test test:scripts",
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "storage:report": "node scripts/storage.mjs report",
+    "clean": "node scripts/storage.mjs clean",
+    "clean:preview": "node scripts/storage.mjs clean --dry-run"
   },
   "devDependencies": {
     "eslint": "^9.39.5",

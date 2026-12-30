@@ -82,6 +82,13 @@ export function createAuth(
     member: [],
     invitation: [],
   }
+  const socialPolicy = {
+    // The rule for passwords below: no session for an unconfirmed address.
+    requireEmailVerification: Boolean(config.smtp),
+    // A provider's photo is a remote address, see inlineImage.
+    mapProfileToUser: () => ({ image: undefined }),
+  }
+  const { google, github } = config.social ?? {}
   const auth = betterAuth({
     appName: "TrueTeams",
     baseURL: config.apiUrl,
@@ -121,6 +128,10 @@ export function createAuth(
             "\n\nIf you did not ask for this, ignore this email.",
         })
       },
+    },
+    socialProviders: {
+      ...(google ? { google: { ...google, ...socialPolicy } } : {}),
+      ...(github ? { github: { ...github, ...socialPolicy } } : {}),
     },
     emailVerification: {
       sendOnSignUp: Boolean(config.smtp),

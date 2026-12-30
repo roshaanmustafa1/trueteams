@@ -1,23 +1,22 @@
 "use client"
 
-import { FormError } from "@/components/ui/form-error"
-import { Eye, EyeOff } from "lucide-react"
 import Link from "next/link"
 import {
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
 } from "react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
+import { Notice, type NoticeTone } from "@/components/ui/notice"
 import {
   authStatusSchema,
   featuresResponseSchema,
   sessionSchema,
   signInSchema,
   signUpSchema,
+  socialSignInSchema,
 } from "@trueteams/api-contracts"
 import {
   ApiRequestError,
@@ -25,10 +24,18 @@ import {
   nextPath,
   requestJson,
 } from "../api/client"
-import { SocialButtons } from "./social-buttons"
+import { AuthField } from "./auth-field"
+import {
+  emailError,
+  failureText,
+  socialFailure,
+  validate,
+  type FieldErrors,
+  type FieldName,
+} from "./auth-validation"
+import { SocialButtons, type SocialProvider } from "./social-buttons"
 import { useTranslation } from "react-i18next"
 
-type FieldName = "name" | "email" | "password" | "confirm"
 export type AuthMode = "sign-in" | "sign-up" | "forgot" | "reset"
 
 const fields: Record<
@@ -70,26 +77,42 @@ const fields: Record<
 
 const modes: Record<
   AuthMode,
-  { fields: FieldName[]; submit: string; result: string }
+  {
+    fields: FieldName[]
+    submit: string
+    /** The button while the request runs. */
+    pending: string
+    /** Heads the message when the request fails. */
+    failed: string
+    result: string
+  }
 > = {
   "sign-in": {
     fields: ["email", "password"],
     submit: "Sign in",
+    pending: "Signing in…",
+    failed: "Could not sign you in",
     result: "Sign-in is not connected yet, so you were not signed in.",
   },
   "sign-up": {
     fields: ["name", "email", "password", "confirm"],
     submit: "Create account",
+    pending: "Creating your account…",
+    failed: "Could not create your account",
     result: "Sign-up is not connected yet, so no account was created.",
   },
   forgot: {
     fields: ["email"],
     submit: "Send reset link",
+    pending: "Sending the link…",
+    failed: "Could not send the link",
     result: "Email is not connected yet, so no link was sent.",
   },
   reset: {
     fields: ["password", "confirm"],
     submit: "Save new password",
+    pending: "Saving your password…",
+    failed: "Could not save your password",
     result: "Password reset is not connected yet, so nothing changed.",
   },
 }
@@ -107,8 +130,48 @@ function verificationCallback() {
   )
 }
 
-/** Sends one account form and returns what to tell the person. */
-async function submitAccount(mode: AuthMode, form: FormData) {
+/**
+ * Asks for the service's sign-in page and opens it. False when this server
+ * has not been set up for that service.
+ */
+async function openProvider(provider: SocialProvider): Promise<boolean> {
+  const server = await requestJson("/api/v1/features", featuresResponseSchema)
+  if (!server.social[provider]) return false
+  const next = nextPath()
+  const { url } = await requestJson(
+    "/api/auth/sign-in/social",
+    socialSignInSchema,
+    {
+      body: {
+        provider,
+        callbackURL: location.origin + next,
+        // Keeps an invitation's destination for the next attempt.
+        errorCallbackURL:
+          location.origin +
+          "/sign-in?error=social" +
+          (next === "/" ? "" : "&next=" + encodeURIComponent(next)),
+      },
+    }
+  )
+  location.assign(url)
+  return true
+}
+
+type Message = {
+  tone: NoticeTone
+  title?: string
+  text: string
+  values?: Record<string, string>
+}
+
+/**
+ * Sends one account form and returns what to tell the person, or nothing when
+ * the browser is already on its way to the next page.
+ */
+async function submitAccount(
+  mode: AuthMode,
+  form: FormData
+): Promise<Message | undefined> {
   const value = (name: string) => String(form.get(name) ?? "")
   const email = value("email")
   const password = value("password")
@@ -122,7 +185,9 @@ async function submitAccount(mode: AuthMode, form: FormData) {
       body: { email, redirectTo: location.origin + "/reset-password" },
     })
     return {
-      message: "If an account uses that email, a reset link is on its way.",
+      tone: "success",
+      title: "Check your email",
+      text: "If an account uses that email, a reset link is on its way.",
     }
   }
   if (mode === "reset") {
@@ -132,7 +197,10 @@ async function submitAccount(mode: AuthMode, form: FormData) {
     await requestJson("/api/auth/reset-password", authStatusSchema, {
       body: { token, newPassword: password },
     })
-    return { message: "Password saved. You can sign in with it now." }
+    return {
+      tone: "success",
+      text: "Password saved. You can sign in with it now.",
+    }
   }
   if (mode === "sign-in") {
     // The callback is where a fresh verification link lands the person;
@@ -142,7 +210,7 @@ async function submitAccount(mode: AuthMode, form: FormData) {
       body: { email, password, callbackURL: verificationCallback() },
     })
     location.replace(nextPath())
-    return { message: "Signed in." }
+    return
   }
   const created = await requestJson("/api/auth/sign-up/email", signUpSchema, {
     body: {
@@ -154,12 +222,15 @@ async function submitAccount(mode: AuthMode, form: FormData) {
   })
   // No session means the address has to be confirmed first.
   if (!created.signedIn)
+    // The server answers the same for a known address, so this must not
+    // promise that a mail was sent.
     return {
-      message: "Check your email and follow the link to confirm your address.",
-      unverifiedEmail: email,
+      tone: "success",
+      title: "Check your email",
+      text: "If {{email}} is new here, a confirmation link is on its way. It works for one hour. Already have an account? Sign in instead.",
+      values: { email },
     }
   location.replace(nextPath())
-  return { message: "Account created." }
 }
 
 const unchanging = () => () => {}
@@ -169,10 +240,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const { t } = useTranslation()
   const config = modes[mode]
   const signIn = mode === "sign-in"
-  const [visible, setVisible] = useState(false)
-  const [error, setError] = useState("")
-  const [result, setResult] = useState("")
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [notice, setNotice] = useState<Message | null>(null)
   const [busy, setBusy] = useState(false)
+  const [opening, setOpening] = useState<SocialProvider | null>(null)
+  // Two submits can land before the disabled button is drawn.
+  const sending = useRef(false)
   const [done, setDone] = useState(false)
   // Set when the account exists but its address is not confirmed yet, so
   // the resend button knows where the new link goes.
@@ -185,27 +258,53 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     () => new URLSearchParams(location.search).get("error") ?? "",
     () => ""
   )
+  const search = useSyncExternalStore(
+    unchanging,
+    () => location.search,
+    () => ""
+  )
+  const socialError = signIn ? socialFailure(search) : undefined
+  // Going back from the service's page can restore this one as it was left.
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      sending.current = false
+      setBusy(false)
+      setOpening(null)
+    }
+    addEventListener("pageshow", restore)
+    return () => removeEventListener("pageshow", restore)
+  }, [])
   const confirmed = useSyncExternalStore(
     unchanging,
     () => new URLSearchParams(location.search).get("confirmed") === "1",
     () => false
   )
+  const linkExpired = signIn && Boolean(linkError) && !socialError
+  // An expired link comes back with both parameters; it confirmed nothing.
+  const returning = connected && signIn && confirmed && !linkError
+  const [checked, setChecked] = useState(false)
   useEffect(() => {
-    if (!connected || mode !== "sign-in" || !confirmed) return
+    if (!returning) return
     let live = true
+    const ask = () => {
+      if (!live) return
+      setChecked(true)
+      setNotice({
+        tone: "success",
+        text: "Email confirmed. Sign in to continue.",
+      })
+    }
     requestJson("/api/auth/get-session", sessionSchema)
       .then((session) => {
-        if (!live) return
-        if (session) location.replace(nextPath())
-        else setResult("Email confirmed. Sign in to continue.")
+        if (live && session) location.replace(nextPath())
+        else ask()
       })
-      .catch(() => {
-        if (live) setResult("Email confirmed. Sign in to continue.")
-      })
+      .catch(ask)
     return () => {
       live = false
     }
-  }, [confirmed, mode])
+  }, [returning])
   useEffect(() => {
     if (cooldown <= 0) return
     const timer = setTimeout(() => setCooldown(cooldown - 1), 1000)
@@ -216,36 +315,44 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     () => !new URLSearchParams(location.search).get("token"),
     () => false
   )
-  const mismatchText = "The passwords do not match."
-  const mismatched = error === mismatchText
+  function fail(title: string, reason: unknown) {
+    setNotice({ tone: "error", title, text: failureText(reason) })
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (sending.current) return
     const element = event.currentTarget
     const form = new FormData(element)
-    const mismatch =
-      config.fields.includes("confirm") &&
-      form.get("password") !== form.get("confirm")
-    setError(mismatch ? mismatchText : "")
-    setResult("")
-    if (mismatch) {
-      element.querySelector<HTMLInputElement>('[name="confirm"]')?.focus()
+    const found = validate(
+      config.fields,
+      (name) => String(form.get(name) ?? ""),
+      !signIn
+    )
+    setErrors(found)
+    setNotice(null)
+    const first = config.fields.find((name) => found[name])
+    if (first) {
+      element.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus()
       return
     }
     if (!connected) {
-      setResult(config.result)
+      setNotice({ tone: "info", text: config.result })
       element.reset()
       return
     }
+    sending.current = true
     setBusy(true)
     try {
       const outcome = await submitAccount(mode, form)
-      setResult(outcome.message)
-      if (outcome.unverifiedEmail) {
-        setUnverifiedEmail(outcome.unverifiedEmail)
+      // Stays busy: the page is being replaced.
+      if (!outcome) return
+      setNotice(outcome)
+      if (mode === "sign-up") {
+        setUnverifiedEmail(String(form.get("email") ?? ""))
         // The sign-up mail just went out; do not offer an instant resend.
         setCooldown(60)
       }
-      if (mode === "forgot" || mode === "reset") element.reset()
+      if (mode === "forgot") element.reset()
       if (mode === "reset") setDone(true)
     } catch (reason) {
       const notVerified =
@@ -257,54 +364,103 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         // if that mail does not arrive.
         setUnverifiedEmail(String(form.get("email") ?? ""))
         setCooldown(60)
-        setError(
-          "Your email is not confirmed yet. A new confirmation link was " +
-            "just sent; check your inbox, then sign in again."
-        )
+        setNotice({
+          tone: "warning",
+          title: "Confirm your email first",
+          text: "We just sent you a new confirmation link. Open it, then sign in again.",
+        })
       } else {
-        setError(reason instanceof Error ? reason.message : "Try again.")
+        fail(config.failed, reason)
       }
     }
+    sending.current = false
     setBusy(false)
   }
+  async function chooseProvider(provider: SocialProvider, name: string) {
+    if (sending.current) return
+    sending.current = true
+    setErrors({})
+    setNotice(null)
+    setOpening(provider)
+    try {
+      // Stays busy: the page is being replaced.
+      if (connected && (await openProvider(provider))) return
+      setNotice({
+        tone: "info",
+        text: "{{provider}} sign-in is not set up yet. Use your email instead.",
+        values: { provider: name },
+      })
+    } catch (reason) {
+      fail("Could not sign you in", reason)
+    }
+    sending.current = false
+    setOpening(null)
+  }
   async function resendVerification() {
-    const email =
-      unverifiedEmail ||
-      document.querySelector<HTMLInputElement>('[name="email"]')?.value ||
-      ""
-    if (!email) {
-      setError("Enter your email above, then resend the confirmation link.")
-      document.querySelector<HTMLInputElement>('[name="email"]')?.focus()
+    const field = document.querySelector<HTMLInputElement>('[name="email"]')
+    const email = unverifiedEmail || field?.value || ""
+    const problem = emailError(email)
+    if (problem) {
+      setErrors({ email: problem })
+      field?.focus()
       return
     }
     setResending(true)
-    setError("")
+    setNotice(null)
     try {
       await requestJson("/api/auth/send-verification-email", authStatusSchema, {
         body: { email, callbackURL: verificationCallback() },
       })
       setUnverifiedEmail(email)
-      setResult(
-        "If that address still needs confirming, a new link is on its way."
-      )
+      setNotice({
+        tone: "success",
+        title: "Check your email",
+        text: "If that address still needs confirming, a new link is on its way.",
+      })
       setCooldown(60)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Try again.")
+      fail("Could not send the link", reason)
       if (reason instanceof ApiRequestError && reason.status === 429)
         setCooldown(60)
     }
     setResending(false)
   }
+  const message = notice && (
+    <Notice
+      tone={notice.tone}
+      title={notice.title && t(notice.title)}
+      className="sm:col-span-2"
+    >
+      {t(notice.text, { ...notice.values })}
+    </Notice>
+  )
+  const resend = (
+    <Button
+      type="button"
+      variant="outline"
+      size="lg"
+      className="h-[3.25rem] w-full rounded-full text-base font-semibold sm:col-span-2"
+      loading={resending}
+      disabled={cooldown > 0}
+      onClick={resendVerification}
+    >
+      {resending
+        ? t("Sending...")
+        : cooldown > 0
+          ? t("Resend in {{seconds}}s", { seconds: cooldown })
+          : t("Resend verification email")}
+    </Button>
+  )
   if (connected && mode === "reset" && missingToken)
     return (
-      <FormError>
+      <Notice tone="error">
         {t("This reset link is not valid. Request a new one.")}
-      </FormError>
+      </Notice>
     )
   if (done)
     return (
-      <div className="space-y-3 text-sm">
-        <p role="status">{t(result)}</p>
+      <div className="space-y-4 text-sm">
+        {message}
         <Link
           href="/sign-in"
           className="font-medium text-primary underline-offset-4 hover:underline"
@@ -313,158 +469,124 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         </Link>
       </div>
     )
+  if (mode === "sign-up" && unverifiedEmail)
+    return (
+      <div className="space-y-4">
+        {message}
+        {resend}
+        <Button
+          type="button"
+          variant="ghost"
+          size="lg"
+          className="w-full"
+          onClick={() => {
+            setUnverifiedEmail("")
+            setNotice(null)
+          }}
+        >
+          {t("Use a different email")}
+        </Button>
+      </div>
+    )
   return (
+    // noValidate: the messages below replace the browser's own bubbles.
     // post keeps passwords out of the address bar if scripts have not loaded.
     <form
       method="post"
+      noValidate
+      aria-busy={busy}
       onSubmit={submit}
       className="grid gap-x-3 gap-y-5 sm:grid-cols-2"
     >
       {!connected && (
-        <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground sm:col-span-2">
+        <Notice tone="info" className="sm:col-span-2">
           {t("Preview only: nothing you type here is sent or saved yet.")}
-        </p>
+        </Notice>
       )}
       {config.fields.map((name) => {
         const field = fields[name]
         const password = field.type === "password"
-        const hint = signIn ? undefined : field.hint
         return (
-          <div
+          <AuthField
             key={name}
+            name={name}
+            label={field.label}
+            type={field.type}
+            placeholder={field.placeholder}
+            autoComplete={
+              signIn && password ? "current-password" : field.autoComplete
+            }
+            hint={signIn ? undefined : field.hint}
+            error={errors[name]}
+            maxLength={password && !signIn ? 128 : undefined}
+            readOnly={busy}
             // The two new-password boxes share a row to keep the form short.
-            className={cn(
-              "min-w-0 space-y-2",
-              !(mode === "sign-up" && password) && "sm:col-span-2"
-            )}
-          >
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <label htmlFor={name} className="font-medium">
-                {t(field.label)}
-              </label>
-              {signIn && name === "password" && (
+            className={
+              mode === "sign-up" && password ? undefined : "sm:col-span-2"
+            }
+            onEdit={() => {
+              // Editing either password can settle a mismatch.
+              setErrors({
+                ...errors,
+                [name]: undefined,
+                ...(password && { confirm: undefined }),
+              })
+            }}
+            aside={
+              signIn &&
+              password && (
                 <Link
                   href="/forgot-password"
                   className="text-primary underline-offset-4 hover:underline"
                 >
                   {t("Forgot password?")}
                 </Link>
-              )}
-            </div>
-            <div className="relative">
-              <Input
-                id={name}
-                name={name}
-                required
-                placeholder={field.placeholder && t(field.placeholder)}
-                className={cn(
-                  "h-[3.25rem] rounded-full border-border bg-card px-4 shadow-xs transition-[border-color,box-shadow] placeholder:text-muted-foreground/50 focus-visible:border-foreground/40 focus-visible:ring-4 focus-visible:ring-foreground/10 focus-visible:ring-offset-0",
-                  password && "pe-12"
-                )}
-                type={password && visible ? "text" : field.type}
-                autoComplete={
-                  signIn && password ? "current-password" : field.autoComplete
-                }
-                aria-describedby={
-                  name === "confirm" && mismatched
-                    ? "form-error"
-                    : hint
-                      ? name + "-hint"
-                      : undefined
-                }
-                aria-invalid={
-                  name === "confirm" && mismatched ? true : undefined
-                }
-                {...(password && !signIn
-                  ? { minLength: 10, maxLength: 128 }
-                  : {})}
-              />
-              {password && (
-                <button
-                  type="button"
-                  aria-label={t("Show password")}
-                  aria-pressed={visible}
-                  onClick={() => setVisible(!visible)}
-                  className="absolute inset-y-0 end-0 grid w-12 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-ring"
-                >
-                  {visible ? (
-                    <EyeOff className="size-4" aria-hidden />
-                  ) : (
-                    <Eye className="size-4" aria-hidden />
-                  )}
-                </button>
-              )}
-            </div>
-            {hint && (
-              <p id={name + "-hint"} className="text-xs text-muted-foreground">
-                {t(hint)}
-              </p>
-            )}
-          </div>
+              )
+            }
+          />
         )
       })}
-      {error && (
-        <FormError id="form-error" className="sm:col-span-2">
-          {t(error)}
-        </FormError>
+      {returning && !checked && (
+        <Notice tone="loading" className="sm:col-span-2">
+          {t("Confirming your email…")}
+        </Notice>
+      )}
+      {message}
+      {connected && socialError && !busy && !opening && !notice && (
+        <Notice
+          tone="warning"
+          title={t(socialError.title)}
+          className="sm:col-span-2"
+        >
+          {t(socialError.text)}
+        </Notice>
+      )}
+      {connected && linkExpired && !unverifiedEmail && !notice && (
+        <Notice tone="warning" className="sm:col-span-2">
+          {t(
+            "That confirmation link is no longer valid. Enter your email above and resend a new one."
+          )}
+        </Notice>
       )}
       <Button
         type="submit"
         size="lg"
-        className="h-[3.25rem] w-full rounded-full bg-foreground text-base font-semibold text-background shadow-[0_16px_28px_-10px_rgb(0_0_0/0.45)] hover:bg-foreground/90 sm:col-span-2"
-        disabled={busy}
+        className="h-[3.25rem] w-full rounded-full text-base font-semibold shadow-[0_16px_28px_-10px_rgb(0_0_0/0.45)] sm:col-span-2 dark:bg-foreground dark:text-background dark:hover:bg-foreground/90"
+        loading={busy}
+        disabled={Boolean(opening)}
       >
-        {t(config.submit)}
+        {t(busy ? config.pending : config.submit)}
       </Button>
+      {connected && signIn && (unverifiedEmail || linkExpired) && resend}
       {(mode === "sign-in" || mode === "sign-up") && (
         <div className="pt-3 sm:col-span-2">
           <SocialButtons
-            onChoose={(provider) => {
-              setError("")
-              setResult(
-                t(
-                  "{{provider}} sign-in is not set up yet. Use your email instead.",
-                  { provider }
-                )
-              )
-            }}
+            onChoose={chooseProvider}
+            opening={opening}
+            disabled={busy || Boolean(opening)}
           />
         </div>
       )}
-      <p
-        role="status"
-        className="text-sm text-muted-foreground empty:hidden sm:col-span-2"
-      >
-        {t(result)}
-      </p>
-      {connected &&
-        (mode === "sign-in" || mode === "sign-up") &&
-        (unverifiedEmail || linkError) && (
-          <div className="space-y-3 sm:col-span-2">
-            {linkError && !unverifiedEmail && (
-              <FormError>
-                {t(
-                  "That confirmation link is no longer valid. Enter your " +
-                    "email above and resend a new one."
-                )}
-              </FormError>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="h-[3.25rem] w-full rounded-full text-base font-semibold"
-              disabled={resending || cooldown > 0}
-              onClick={resendVerification}
-            >
-              {resending
-                ? t("Sending...")
-                : cooldown > 0
-                  ? t("Resend in {{seconds}}s", { seconds: cooldown })
-                  : t("Resend verification email")}
-            </Button>
-          </div>
-        )}
     </form>
   )
 }

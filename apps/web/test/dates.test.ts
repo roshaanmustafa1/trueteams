@@ -8,7 +8,7 @@ import {
   localDayOf,
   weekStart,
 } from "@/features/dashboard/dates"
-import { dueLabel, localDay } from "@/features/dashboard/model"
+import { deadlineOf, dueLabel, localDay } from "@/features/dashboard/model"
 import { dayChoices, dayLabel, parseDay } from "@/features/kanban/quick-dates"
 
 /** Runs the same checks as if the user were in each of these places. */
@@ -97,4 +97,17 @@ test("typed dates are understood", () => {
     ["soon", null],
   ]
   for (const [text, day] of cases) assert.equal(parseDay(text, today), day)
+})
+
+test("a deadline is near from the day before, then late, until the work is done", () => {
+  for (const [offset, near] of [
+    [-1, "late"],
+    [0, "near"],
+    [1, "near"],
+    [2, undefined],
+  ] as const) {
+    const due = localDay(offset)
+    assert.equal(deadlineOf({ done: false, due }), near, due)
+    assert.equal(deadlineOf({ done: true, due }), undefined, due)
+  }
 })

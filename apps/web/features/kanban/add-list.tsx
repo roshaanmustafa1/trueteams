@@ -40,9 +40,9 @@ export function AddList({ project }: { project: string }) {
   if (!adding)
     return (
       <Button
-        size="sm"
+        size="xs"
         variant="outline"
-        className="self-start justify-self-start"
+        className="self-start justify-self-start px-3"
         disabled={!projects.length}
         onClick={() => setAdding(true)}
       >
@@ -57,10 +57,11 @@ export function AddList({ project }: { project: string }) {
       onKeyDown={(event) => {
         if (event.key === "Escape" && !pending) close()
       }}
-      className="grid w-64 gap-2 self-start rounded-2xl border bg-card p-3 shadow-panel motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
+      className="grid w-64 gap-2 self-start rounded-2xl border bg-card p-2.5 shadow-xs motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
     >
       <Input
         name="name"
+        className="h-8 sm:text-xs"
         aria-label={t("List name")}
         placeholder={t("List name")}
         required
@@ -78,11 +79,11 @@ export function AddList({ project }: { project: string }) {
       )}
       {error && <FormError>{error}</FormError>}
       <div className="flex gap-2">
-        <Button size="sm" type="submit" disabled={pending}>
+        <Button size="xs" type="submit" disabled={pending}>
           {pending ? t("Adding…") : t("Add list")}
         </Button>
         <Button
-          size="sm"
+          size="xs"
           type="button"
           variant="ghost"
           disabled={pending}

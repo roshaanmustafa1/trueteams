@@ -48,7 +48,8 @@ function ThemeHotkey() {
         return
       }
 
-      if (event.key.toLowerCase() !== "d") {
+      // Autofill sends key events that have no key.
+      if (event.key?.toLowerCase() !== "d") {
         return
       }
 

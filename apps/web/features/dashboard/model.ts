@@ -191,6 +191,13 @@ export interface DashboardProvider {
   /** Reports changes made elsewhere, such as another tab. */
   subscribe(workspace: string, onChange: () => void): () => void
 }
+/** Unfinished work whose day has passed, or is today or tomorrow. */
+export function deadlineOf(
+  task: Pick<Task, "done" | "due">
+): "late" | "near" | undefined {
+  if (task.done || task.due > localDay(1)) return undefined
+  return task.due < localDay() ? "late" : "near"
+}
 export function localDay(offset = 0) {
   const d = new Date()
   d.setDate(d.getDate() + offset)

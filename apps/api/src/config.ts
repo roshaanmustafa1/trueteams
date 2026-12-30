@@ -18,7 +18,13 @@ const schema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GITHUB_CLIENT_ID: z.string().optional(),
+  GITHUB_CLIENT_SECRET: z.string().optional(),
 })
+
+type OAuthClient = { clientId: string; clientSecret: string }
 
 export type Config = {
   production: boolean
@@ -37,7 +43,12 @@ export type Config = {
     password: string
     from: string
   }
+  /** Sign-in services with both of their values set. */
+  social?: { google?: OAuthClient; github?: OAuthClient }
 }
+
+const oauthClient = (clientId?: string, clientSecret?: string) =>
+  clientId && clientSecret ? { clientId, clientSecret } : undefined
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // Blank entries in .env mean "not set".
@@ -56,6 +67,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
           from: values.MAIL_FROM ?? SMTP_USER,
         }
       : undefined
+  const google = oauthClient(
+    values.GOOGLE_CLIENT_ID,
+    values.GOOGLE_CLIENT_SECRET
+  )
+  const github = oauthClient(
+    values.GITHUB_CLIENT_ID,
+    values.GITHUB_CLIENT_SECRET
+  )
   if (production && (!values.AUTH_SECRET || !smtp || !values.DATABASE_URL))
     throw new Error(
       "AUTH_SECRET, DATABASE_URL and SMTP settings are required in production"
@@ -71,6 +90,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // Development only: sessions end when the server restarts.
     secret: values.AUTH_SECRET ?? randomBytes(32).toString("hex"),
     ...(smtp ? { smtp } : {}),
+    ...(google || github
+      ? {
+          social: {
+            ...(google ? { google } : {}),
+            ...(github ? { github } : {}),
+          },
+        }
+      : {}),
     ...(values.DATABASE_URL ? { databaseUrl: values.DATABASE_URL } : {}),
   }
 }

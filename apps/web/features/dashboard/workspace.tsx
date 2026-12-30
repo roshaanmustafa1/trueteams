@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/toast"
 import { SessionSplash, WorkspaceSkeleton } from "./skeletons"
 import { Button } from "@/components/ui/button"
 import type { Chat } from "../messages/data"
-import { WorkspaceContext, type View } from "./context"
+import { WorkspaceContext, type CardsRequest, type View } from "./context"
 import { changeTask } from "./data/task-fields"
 import type {
   Dashboard,
@@ -132,6 +132,7 @@ function Workspace({
   const [error, setError] = useState(false)
   const [chat, setChat] = useState<Chat | "new">()
   const [dock, setDock] = useState(false)
+  const [cards, setCards] = useState<CardsRequest>()
   const params = useSearchParams()
   const panel = panelFromParams(params)
   const project = data?.projects.find((p) => p.id === params.get("project"))
@@ -295,6 +296,8 @@ function Workspace({
       refresh()
     })
   function navigate(next: View) {
+    // Coming back later shows the whole board again.
+    setCards(undefined)
     showView(id, next)
   }
   if (error && !data)
@@ -342,6 +345,12 @@ function Workspace({
         save,
         view,
         navigate,
+        cards,
+        showCards: (request) => {
+          showView(id, "Kanban board")
+          // A new object each time, so asking twice applies it twice.
+          setCards({ ...request })
+        },
         panel,
         open: showPanel,
         chat,

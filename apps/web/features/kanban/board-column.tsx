@@ -12,8 +12,9 @@ import { QuickAdd } from "./quick-add"
 import { TaskCard } from "./task-card"
 import { useTranslation } from "react-i18next"
 
-const dots: Record<string, string> = {
-  "To do": "bg-input",
+/** The list name's badge; a project's own lists use the primary colour. */
+const badges: Record<string, string> = {
+  "To do": "bg-muted-foreground",
   "In progress": "bg-info",
   "In review": "bg-warning",
   Done: "bg-success",
@@ -66,7 +67,7 @@ export function BoardColumn({
       data-stage={stage}
       aria-label={t(stage)}
       // Fills the board's height; a longer list scrolls inside.
-      className="flex min-h-0 min-w-0 flex-col gap-2.5 rounded-2xl border border-border bg-column p-2 shadow-panel dark:border-transparent"
+      className="flex min-h-0 min-w-0 flex-col gap-2 rounded-2xl border border-border bg-column p-1.5 shadow-xs dark:border-transparent"
     >
       {renaming && listProject ? (
         <RenameList
@@ -75,22 +76,25 @@ export function BoardColumn({
           close={() => setRenaming(false)}
         />
       ) : (
-        <div className="flex min-h-7 items-center gap-2 px-1">
-          <span
-            className={cn("size-2 rounded-full", dots[stage] ?? "bg-primary")}
-          />
-          <h2 className="truncate text-sm font-semibold" title={t(stage)}>
+        <div className="flex min-h-6 items-center gap-1.5 px-1 pt-0.5">
+          <h2
+            className={cn(
+              "truncate rounded-full px-2.5 py-0.5 text-[0.6875rem] leading-4 font-medium text-card",
+              badges[stage] ?? "bg-primary"
+            )}
+            title={t(stage)}
+          >
             {t(stage)}
           </h2>
           {/* A circle for one or two digits; it stretches for longer counts. */}
-          <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-0.5 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums">
+          <span className="grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full bg-primary px-0.5 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums">
             {tasks.length}
           </span>
           {writes && !creating && (
             <Button
               id={"add-" + stage}
               size="xs"
-              className="ms-auto"
+              className="ms-auto h-6 text-[0.6875rem] [&_svg]:size-3"
               aria-label={t("Add new task in {{stage}}", { stage: t(stage) })}
               disabled={!canAdd}
               onClick={add}
@@ -134,7 +138,7 @@ export function BoardColumn({
           />
         ))}
         {!tasks.length && !creating && (
-          <p className="rounded-lg border border-dashed border-input/60 py-7 text-center text-xs text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-input/60 py-5 text-center text-xs text-muted-foreground">
             {t("No cards")}
           </p>
         )}

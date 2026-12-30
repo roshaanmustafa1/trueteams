@@ -279,6 +279,7 @@ export const tasks: Messages = {
     "Escribe un elemento e Intro. Intro otra vez para terminar",
     "Saisissez un élément, Entrée. Entrée à nouveau pour finir",
   ],
+  Med: ["متوسطة", "Mittel", "Media", "Moy."],
   "Has a description": [
     "يحتوي على وصف",
     "Hat eine Beschreibung",

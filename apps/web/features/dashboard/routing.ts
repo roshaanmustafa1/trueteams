@@ -1,4 +1,4 @@
-import type { Panel, View } from "./context"
+import { taskSections, type Panel, type View } from "./context"
 
 const panels = ["search", "notifications", "add", "customize"] as const
 let closing = false
@@ -12,10 +12,12 @@ function setPanel(params: URLSearchParams, panel: Panel) {
   params.delete("task")
   params.delete("panel")
   params.delete("edit")
+  params.delete("section")
   if (typeof panel === "string") params.set("panel", panel)
   else if (panel) {
     params.set("task", panel.id)
     if (panel.edit) params.set("edit", "1")
+    if (panel.section) params.set("section", panel.section)
   }
 }
 function viewUrl(workspace: string, view: View, panel: Panel) {
@@ -48,7 +50,12 @@ export function panelFromParams(params: {
   get: (name: string) => string | null
 }): Panel {
   const task = params.get("task")
-  if (task) return { id: task, edit: params.get("edit") === "1" }
+  if (task)
+    return {
+      id: task,
+      edit: params.get("edit") === "1",
+      section: taskSections.find((name) => name === params.get("section")),
+    }
   return panels.find((name) => name === params.get("panel")) ?? null
 }
 

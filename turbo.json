@@ -1,9 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "2GB",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"],
       "env": ["NEXT_PUBLIC_API_BASE_URL", "API_PROXY_URL", "NEXT_DEPLOYMENT_ID"]
     },
     "dev": {
@@ -22,6 +24,9 @@
       "dependsOn": ["^build"],
       "cache": false,
       "passThroughEnv": ["TEST_DATABASE_URL"]
+    },
+    "//#test:scripts": {
+      "cache": false
     }
   }
 }

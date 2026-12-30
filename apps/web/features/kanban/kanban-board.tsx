@@ -68,7 +68,8 @@ export function KanbanBoard({
       ? only.id
       : undefined
   }
-  // The board reaches the bottom of the screen, 20px short of its edge. What
+  // The board reaches the bottom of the screen, 5px short of its edge. Its
+  // lists fill it, and give way to the sideways bar only when there is one. What
   // is above it changes with the filters and the window, so it is measured.
   useEffect(() => {
     const element = board.current
@@ -84,7 +85,7 @@ export function KanbanBoard({
         node = node.offsetParent as HTMLElement | null
       )
         top += node.offsetTop
-      element.style.height = "calc(100svh - " + (top + 20) + "px)"
+      element.style.height = "calc(100svh - " + (top + 5) + "px)"
     }
     const watcher = new ResizeObserver(fit)
     watcher.observe(page)
@@ -110,7 +111,7 @@ export function KanbanBoard({
       <p role="status" className="sr-only">
         {tasks.length} {tasks.length === 1 ? "card" : "cards"} {tr("shown")}
       </p>
-      <Reveal open={filtering || filtered}>
+      <Reveal open={filtering || filtered} className="mb-2.5">
         <BoardToolbar
           filters={filters}
           onChange={onFilters}
@@ -132,7 +133,7 @@ export function KanbanBoard({
             // relative keeps absolutely positioned labels inside the scroller.
             // No margin below: the parent spaces its children, and the drag
             // library renders hidden ones after the board.
-            className="board-scroll stagger relative !mb-0 grid min-h-80 grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto pb-2.5"
+            className="board-scroll stagger relative !mb-0 grid min-h-80 grid-flow-col grid-rows-[minmax(0,1fr)] gap-2.5 overflow-x-auto"
             // Each list is a quarter of the board, so the four default ones
             // fill it. Further lists keep that width and scroll sideways.
             style={{
@@ -141,7 +142,7 @@ export function KanbanBoard({
                 stages.length +
                 // Less the gaps between four lists, and the add button.
                 ", max(17rem, calc((100% - " +
-                (adds ? "12rem" : "2.25rem") +
+                (adds ? "11.5rem" : "1.875rem") +
                 ") / 4)))" +
                 (adds ? " auto" : ""),
             }}
