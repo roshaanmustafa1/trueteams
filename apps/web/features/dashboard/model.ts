@@ -1,5 +1,5 @@
 import { translate } from "@/lib/i18n"
-import { formatDay, toDate, localDayOf } from "./dates"
+import { daysBetween, formatDay, toDate, localDayOf } from "./dates"
 import type { ModuleChange, ModuleData } from "./modules"
 
 export type Member = {
@@ -93,6 +93,8 @@ export type Task = Omit<
   /** First planned day, never after due. */
   start: string
   done: boolean
+  /** When it was last finished, if that is known and a due date was chosen. */
+  doneAt?: number | undefined
   description: string
   /** Which edit of the task this is; the demo keeps none. */
   version?: number
@@ -190,6 +192,8 @@ export interface DashboardProvider {
   load(id: string): Promise<Dashboard>
   /** Rejects only if the change was not saved, or may not have been. */
   update(workspace: string, change: Change): Promise<SavedChange>
+  /** The id of the newest thing a teammate did, to see cheaply if it is new. */
+  newest?(workspace: string): Promise<string | undefined>
   /** Discards saved data so the next load starts from the demo seed. */
   reset(workspace: string): Promise<void>
   /** Reports changes made elsewhere, such as another tab. */
@@ -206,6 +210,30 @@ export function localDay(offset = 0) {
   const d = new Date()
   d.setDate(d.getDate() + offset)
   return localDayOf(d)
+}
+/**
+ * How long ago a due day ended here, in the largest whole unit: "5m", "3h",
+ * "2d" or "1mo". Empty while the day lasts; the first minute counts as one.
+ */
+export function overdueFor(due: string, now = Date.now()) {
+  const [year = 0, month = 1, day = 1] = due.split("-").map(Number)
+  const late = now - new Date(year, month - 1, day + 1).getTime()
+  if (!(late >= 0)) return ""
+  const minutes = Math.floor(late / 60_000)
+  if (minutes < 60) return Math.max(1, minutes) + "m"
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return hours + "h"
+  const days = Math.floor(hours / 24)
+  return days < 30 ? days + "d" : Math.floor(days / 30) + "mo"
+}
+/** How many days after its due day a task was finished; 0 when in time. */
+export function daysLate({
+  done,
+  doneAt,
+  due,
+}: Pick<Task, "done" | "doneAt" | "due">) {
+  if (!done || doneAt === undefined) return 0
+  return Math.max(0, daysBetween(due, localDayOf(new Date(doneAt))))
 }
 export function dueLabel(day: string) {
   if (day === localDay()) return translate("Today")

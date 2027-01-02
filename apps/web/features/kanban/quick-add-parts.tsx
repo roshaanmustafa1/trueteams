@@ -108,6 +108,7 @@ export function FileList({
       {files.map((file, index) => (
         <li key={index}>
           <FileRow
+            nested
             file={file}
             onRemove={() => onChange(files.filter((_, i) => i !== index))}
           />

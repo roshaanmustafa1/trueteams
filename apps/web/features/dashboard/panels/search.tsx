@@ -14,8 +14,8 @@ import { ProjectMark } from "../../projects/project-mark"
 import { useTranslation } from "react-i18next"
 
 const item =
-  "group/item flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent"
-const tile = "grid size-8 shrink-0 place-items-center rounded-xl"
+  "group/item flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+const tile = "grid size-8 shrink-0 place-items-center rounded-full"
 
 function Group({ title, children }: { title: string; children: ReactNode[] }) {
   const { t: tr } = useTranslation()
@@ -52,7 +52,7 @@ function Result({
       </span>
       <kbd
         aria-hidden
-        className="rounded bg-card px-1.5 text-xs text-muted-foreground opacity-0 shadow-soft group-focus-visible/item:opacity-100"
+        className="rounded-xs bg-card px-1.5 text-xs text-muted-foreground opacity-0 shadow-soft group-focus-visible/item:opacity-100"
       >
         ↵
       </kbd>
@@ -123,7 +123,7 @@ export function Search() {
             <Result
               key={p.id}
               icon={
-                <ProjectMark project={p} className="size-8 rounded-xl">
+                <ProjectMark project={p} className="size-8 rounded-full">
                   <FolderIcon className="size-4" />
                 </ProjectMark>
               }

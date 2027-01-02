@@ -575,6 +575,12 @@ test("accounts, roles, tenancy, work and records", async () => {
     const again = await call(owner, "GET", url + query)
     assert.ok(again.data.undated.includes(auto.data.id))
     assert.ok(!again.data.late.includes(auto.data.id))
+
+    // The board is told when a card was finished, but not for such a date.
+    const { finished } = (await call(owner, "GET", ws + "/snapshot")).data
+    const entry = finished.find((f) => f.taskId === placed.data.id)
+    assert.ok(Date.now() - Date.parse(entry.at) < 60_000, entry.at)
+    assert.ok(!finished.some((f) => f.taskId === auto.data.id))
   }
 })
 

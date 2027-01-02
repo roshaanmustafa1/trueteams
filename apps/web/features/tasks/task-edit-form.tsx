@@ -1,5 +1,5 @@
 import { FormError } from "@/components/ui/form-error"
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
@@ -44,6 +44,18 @@ export function TaskEditForm({
   const [projectId, setProjectId] = useState(task.project)
   const stages = stagesOf(data.projects.find((p) => p.id === projectId))
   const close = () => open({ id: task.id })
+  const title = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    // Runs after the opening dialog has placed its own focus, and after the
+    // card's menu, if this was opened from there, has given it back.
+    const timer = setTimeout(() => {
+      const field = title.current
+      if (!field || document.activeElement === field) return
+      field.focus()
+      field.setSelectionRange(field.value.length, field.value.length)
+    }, 100)
+    return () => clearTimeout(timer)
+  }, [])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
@@ -95,6 +107,7 @@ export function TaskEditForm({
             <label className={label}>
               {t("Task name")}
               <Input
+                ref={title}
                 name="title"
                 form={formId}
                 required

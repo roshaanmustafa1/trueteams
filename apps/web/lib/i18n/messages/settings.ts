@@ -32,6 +32,7 @@ export const settings: Messages = {
     "Aspecto de la imagen",
     "Aspect de l’image",
   ],
+  Auto: ["تلقائي", "Automatisch", "Automático", "Auto"],
   Black: ["أسود", "Schwarz", "Negro", "Noir"],
   White: ["أبيض", "Weiß", "Blanco", "Blanc"],
   Navy: ["كحلي", "Marineblau", "Azul marino", "Bleu marine"],

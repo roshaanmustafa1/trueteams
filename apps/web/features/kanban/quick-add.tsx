@@ -59,6 +59,24 @@ function triggerAt(text: string, cursor: number) {
   return { sign: match[2]!, query, from: cursor - query.length - 1, to: cursor }
 }
 
+/** Glows twice around the form that just opened, so the eye finds it. */
+function glow(box: Element) {
+  const color = "color-mix(in srgb, var(--primary) 55%, transparent)"
+  const off = { outline: "0 solid transparent" }
+  // The list clips what is further than its 6px of padding.
+  const on = { outline: "5px solid " + color }
+  // One steady glow for people who asked for less motion.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return box.animate([on, on], { duration: 1500 })
+  return box.animate([off, on, off], {
+    // The form is clipped while it slides open.
+    delay: 400,
+    duration: 700,
+    iterations: 2,
+    easing: "ease-in-out",
+  })
+}
+
 /**
  * A title is all a new card needs. Typing "@" assigns people and "/" adds
  * details, all from the keyboard: the cursor stays in the title. It stays
@@ -104,6 +122,11 @@ export function QuickAdd({
   const picker = useRef<HTMLInputElement>(null)
   const [error, setError] = useState("")
   const input = useRef<HTMLTextAreaElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const mark = box.current && glow(box.current)
+    return () => mark?.cancel()
+  }, [])
 
   const target = data.projects.find((p) => p.id === project && !p.archived)
   const people = projectMembers(data, project)
@@ -342,7 +365,10 @@ export function QuickAdd({
     "-mx-1 flex h-6 cursor-pointer items-center gap-1 rounded-md px-1 hover:bg-muted hover:text-primary focus-visible:outline-ring touch:h-8"
   return (
     <form id="new-card" onSubmit={submit} className="space-y-2">
-      <div className="space-y-1.5 rounded-xl border border-transparent bg-task p-2.5 shadow-even focus-within:border-primary">
+      <div
+        ref={box}
+        className="space-y-1.5 rounded-card border border-transparent bg-task p-2.5 shadow-even focus-within:border-primary focus-within:ring-3 focus-within:ring-ring/35"
+      >
         {heads && (
           <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
             {priority && (
@@ -525,7 +551,7 @@ export function QuickAdd({
       {section && (
         <div
           id="new-card-section"
-          className="space-y-1 rounded-xl border border-transparent bg-task p-2.5 text-xs shadow-even"
+          className="space-y-1 rounded-card border border-transparent bg-task p-2.5 text-xs shadow-even"
         >
           {section === "description" && (
             <>
@@ -538,7 +564,7 @@ export function QuickAdd({
               <Textarea
                 id="new-card-description"
                 maxLength={10000}
-                className="font-normal"
+                className="rounded-sm font-normal"
                 value={description}
                 onChange={(e) => {
                   setDescription(e.target.value)

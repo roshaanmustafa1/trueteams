@@ -24,6 +24,15 @@ function actorOf(data: Dashboard, id: string): Member & { left?: boolean } {
     }
   )
 }
+/** The time of the newest entry, whoever made it. */
+export const newestActivity = (data: Dashboard) =>
+  data.activity.reduce((time, entry) => Math.max(time, entry.time), 0)
+/** Unread notifications that came after a time, newest first. */
+export function notificationsSince(data: Dashboard, time: number) {
+  return notificationsFor(data)
+    .filter((a) => !a.read && a.time > time)
+    .sort((a, b) => b.time - a.time)
+}
 /** Teammates' activity, without the kinds the viewer has muted. */
 export function notificationsFor(data: Dashboard) {
   return activityOf(data).filter(

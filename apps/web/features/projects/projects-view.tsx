@@ -9,9 +9,9 @@ import {
   PlusIcon,
   Trash2Icon,
 } from "@/components/icons/hover-icons"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useConfirm } from "@/components/ui/confirm"
-import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Project } from "../dashboard/model"
 import { canManage } from "../dashboard/modules"
@@ -55,7 +55,7 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
   }
   return (
     <li className="flex flex-wrap items-center gap-3 border-t py-3 text-sm">
-      <ProjectMark project={project} className="size-10 rounded-xl">
+      <ProjectMark project={project} className="size-10 rounded-full">
         <FolderIcon className="size-5" />
       </ProjectMark>
       <div className="min-w-0 flex-1 basis-60 space-y-1">
@@ -71,9 +71,9 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
           </p>
         )}
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className={cn("rounded-md px-1.5", tones[project.accent])}>
+          <Badge className={tones[project.accent]}>
             {tr(accentNames[project.accent])}
-          </span>
+          </Badge>
           {done} {tr("of")} {tasks.length} {tr("tasks done")}
           {canManage(data.viewer.role) &&
             tasks.length > 0 &&

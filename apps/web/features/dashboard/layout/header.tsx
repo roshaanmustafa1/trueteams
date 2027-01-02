@@ -63,7 +63,7 @@ export const Header = memo(function Header({
       >
         <SearchIcon className="size-3.5" />
         <span className="hidden sm:inline">{t("Search")}</span>
-        <kbd className="ms-auto hidden rounded bg-muted px-1.5 text-[0.625rem] sm:inline">
+        <kbd className="ms-auto hidden rounded-xs bg-muted px-1.5 text-[0.625rem] sm:inline">
           {shortcut}
         </kbd>
       </button>

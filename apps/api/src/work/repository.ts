@@ -48,6 +48,8 @@ export interface WorkRepository {
   deleteAttachment(workspaceId: string, id: string): Promise<void>
   /** Newest first. */
   listActivity(workspaceId: string, limit?: number): Promise<ActivityRecord[]>
+  /** When each task in Done with a chosen due date was last finished. */
+  listFinished(workspaceId: string): Promise<{ taskId: string; at: string }[]>
   addActivity(entries: ActivityRecord[]): Promise<void>
   /** Read state belongs to one user. */
   readActivityIds(
@@ -77,6 +79,19 @@ export interface WorkRepository {
     userId: string
   ): Promise<MessageRecord[]>
   addMessage(message: MessageRecord, data?: Buffer): Promise<void>
+  /** Only the sender's own; undefined when there is no such message. */
+  editMessage(
+    workspaceId: string,
+    senderId: string,
+    messageId: string,
+    change: { text: string; editedAt: string }
+  ): Promise<MessageRecord | undefined>
+  /** For everyone, with its file. Only the sender's own; false if not found. */
+  deleteMessage(
+    workspaceId: string,
+    senderId: string,
+    messageId: string
+  ): Promise<boolean>
   /** Fields left out keep their value. */
   saveChatState(
     workspaceId: string,

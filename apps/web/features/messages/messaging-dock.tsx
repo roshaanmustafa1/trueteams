@@ -1,16 +1,17 @@
-import { CountBadge } from "@/components/ui/badge"
+import { AlertCount } from "@/components/ui/badge"
 import { SearchInput } from "@/components/ui/search-input"
 import { RubberSegment } from "@/components/react-bits/rubber-segment"
 import { Star, BellOff } from "lucide-react"
 import { EllipsisIcon, SquarePenIcon } from "@/components/icons/hover-icons"
 import { StateIcon } from "@/components/icons/state-icon"
-import { memo, useEffect, useState } from "react"
+import { memo, useEffect, useRef, useState } from "react"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useStable } from "@/hooks/use-stable"
 import { keepSame } from "@/lib/keep-same"
 import { cn } from "@/lib/utils"
 import { useActions, useBasics, useChat } from "../dashboard/context"
@@ -21,8 +22,11 @@ import { iconButton, windowClass } from "./styles"
 import { useChatPrefs } from "./prefs"
 import { pollVisible } from "./poll-visible"
 import { messagesProvider, type Chat, type Recent } from "./data"
-import { chatKey, ContactAvatar, contacts, listTime } from "./parts"
+import { chatKey } from "./chat-key"
+import { ContactAvatar, contacts, listTime } from "./parts"
 import { PresenceDot, type Presence } from "./status"
+import { isNew, newsIn, unreadCount, type Known } from "./unread"
+import { useUnreadMessages } from "./use-unread-messages"
 import { useTranslation } from "react-i18next"
 
 const REFRESH_MS = 4000
@@ -33,7 +37,7 @@ const tabs = ["Direct", "Teams", "Archived"] as const
 /** The messaging bar in the corner of every page, with its chat window. */
 export const MessagingDock = memo(function MessagingDock() {
   const { t } = useTranslation()
-  const { navigate, openChat, setDock } = useActions()
+  const { navigate, notify, openChat, setDock } = useActions()
   const { chat, dock } = useChat()
   const data = useBasics()
   const workspace = data.workspace.id
@@ -55,13 +59,37 @@ export const MessagingDock = memo(function MessagingDock() {
     )
   }, [workspace])
 
+  const { people, teams } = contacts(data)
+  const all = [...people, ...teams]
+  const known = useRef<Known>(undefined)
+  /** Shows the newest messages, and announces those of chats not open. */
+  const receive = useStable((next: Recent[]) => {
+    setRecent((now) => keepSame(now, next))
+    const { known: later, news } = newsIn(known.current, next, viewer)
+    known.current = later
+    for (const { chat: from, last } of news) {
+      const key = chatKey(from)
+      const contact = all.find((c) => chatKey(c.chat) === key)
+      const open = chat !== undefined && chat !== "new" && chatKey(chat) === key
+      if (!contact || open || prefs.flags(from).muted) continue
+      notify(
+        contact.name,
+        contact.member ? last.body : authorOf(last.from) + ": " + last.body,
+        {
+          id: "message:" + key,
+          mark: <ContactAvatar contact={contact} className="size-9" />,
+          action: { label: t("Reply"), run: () => openChat(from) },
+        }
+      )
+    }
+  })
   useEffect(() => {
     return pollVisible(
       dock ? REFRESH_MS : COLLAPSED_MS,
       () => messagesProvider.recent(workspace, viewer),
-      (next) => setRecent((now) => keepSame(now, next))
+      receive
     )
-  }, [workspace, viewer, sent, dock])
+  }, [workspace, viewer, sent, dock, receive])
 
   const newestOf = (target: Chat) =>
     recent.find((r) => chatKey(r.chat) === chatKey(target))?.last
@@ -72,29 +100,36 @@ export const MessagingDock = memo(function MessagingDock() {
       ? last
       : undefined
   }
-  const isUnread = (target: Chat) => {
-    const flags = prefs.flags(target)
-    if (flags.unread) return true
-    const last = lastOf(target)
-    return Boolean(
-      !flags.muted &&
-      last &&
-      last.from !== viewer &&
-      last.time > (flags.read ?? prefs.since)
+  const authorOf = (id: string) =>
+    data.members.find((m) => m.id === id)?.name.split(" ")[0] ??
+    t("Former member")
+  const arrived = useUnreadMessages(
+    workspace,
+    recent.filter((r) =>
+      isNew(r.last, prefs.flags(r.chat), prefs.since, viewer)
     )
-  }
-  const { people, teams } = contacts(data)
-  const unread = [...people, ...teams].filter((c) => isUnread(c.chat)).length
+  )
+  const unreadIn = (target: Chat) =>
+    unreadCount(
+      newestOf(target),
+      arrived[chatKey(target)]?.messages ?? [],
+      prefs.flags(target),
+      prefs.since,
+      viewer
+    )
+  const contactsOf = (name: (typeof tabs)[number]) =>
+    name === "Archived"
+      ? all.filter((c) => prefs.flags(c.chat).archived)
+      : (name === "Direct" ? people : teams).filter(
+          (c) => !prefs.flags(c.chat).archived
+        )
+  const unreadOn = (list: { chat: Chat }[]) =>
+    list.reduce((sum, c) => sum + unreadIn(c.chat), 0)
+  const unread = unreadOn(all)
   const needle = query.trim().toLowerCase()
   // Newest conversations first; the rest keep their order below them.
   const starred = (c: { chat: Chat }) => Number(!!prefs.flags(c.chat).starred)
-  const inTab =
-    tab === "Archived"
-      ? [...people, ...teams].filter((c) => prefs.flags(c.chat).archived)
-      : (tab === "Direct" ? people : teams).filter(
-          (c) => !prefs.flags(c.chat).archived
-        )
-  const rows = inTab
+  const rows = contactsOf(tab)
     .filter((c) => c.name.toLowerCase().includes(needle))
     .sort(
       (a, b) =>
@@ -110,24 +145,27 @@ export const MessagingDock = memo(function MessagingDock() {
           prefs={prefs}
           presence={presence}
           lastTime={chat === "new" ? undefined : newestOf(chat)?.time}
-          onSent={() => setSent((n) => n + 1)}
+          onChanged={() => setSent((n) => n + 1)}
         />
       )}
       <section
         aria-label={t("Messaging")}
         className={cn(
           windowClass,
-          "w-72 motion-safe:transition-[height] motion-safe:duration-400 motion-safe:ease-out",
+          "w-72 motion-safe:transition-[height,border-radius] motion-safe:duration-400 motion-safe:ease-out",
           // Both heights are fixed, so that opening and closing can animate.
-          // Closed on a phone, it stays narrow so it covers less of the board.
-          dock ? "h-[36rem] max-h-[calc(100svh-5rem)]" : "h-[58px] max-sm:w-52",
+          // Closed it is a pill: half its height, as rounded-full cannot animate.
+          // On a phone it then stays narrow, so it covers less of the board.
+          dock
+            ? "h-[36rem] max-h-[calc(100svh-5rem)]"
+            : "h-14 rounded-[1.75rem] max-sm:w-52",
           // A chat takes the whole width of a phone.
           chat !== undefined && "max-sm:hidden"
         )}
       >
         <header
           className={cn(
-            "flex h-14 shrink-0 items-center gap-0.5 ps-3 pe-2",
+            "flex h-14 shrink-0 items-center gap-0.5 px-3",
             dock && "border-b"
           )}
         >
@@ -145,10 +183,12 @@ export const MessagingDock = memo(function MessagingDock() {
               {t("Messaging")}
             </span>
             {unread > 0 && (
-              <CountBadge>
-                {unread}
-                <span className="sr-only"> {t("unread conversations")}</span>
-              </CountBadge>
+              <>
+                <AlertCount count={unread} />
+                <span className="sr-only">
+                  {t("{{count}} unread", { count: unread })}
+                </span>
+              </>
             )}
           </button>
           <DropdownMenu>
@@ -202,7 +242,11 @@ export const MessagingDock = memo(function MessagingDock() {
               id="messages"
               fill
               label={t("Messaging")}
-              options={tabs.map((name) => ({ value: name, label: t(name) }))}
+              options={tabs.map((name) => ({
+                value: name,
+                label: t(name),
+                count: unreadOn(contactsOf(name)),
+              }))}
               value={tab}
               onChange={(name) => setTab(name)}
             />
@@ -210,13 +254,14 @@ export const MessagingDock = memo(function MessagingDock() {
           <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
             {rows.map((contact) => {
               const last = lastOf(contact.chat)
-              const fresh = isUnread(contact.chat)
+              const count = unreadIn(contact.chat)
+              const fresh = count > 0
               return (
                 <li key={chatKey(contact.chat)} className="group relative">
                   <button
                     type="button"
                     className={cn(
-                      "flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 text-start transition-colors hover:bg-muted focus-visible:outline-ring",
+                      "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-start transition-colors hover:bg-muted focus-visible:outline-ring",
                       chat !== undefined &&
                         chat !== "new" &&
                         chatKey(chat) === chatKey(contact.chat) &&
@@ -264,21 +309,25 @@ export const MessagingDock = memo(function MessagingDock() {
                             fresh && "font-semibold text-foreground"
                           )}
                         >
-                          {last
-                            ? (last.from === viewer
-                                ? t("You")
-                                : (data.members
-                                    .find((m) => m.id === last.from)
-                                    ?.name.split(" ")[0] ??
-                                  t("Former member"))) +
-                              ": " +
-                              last.body
-                            : contact.detail}
+                          {!last
+                            ? contact.detail
+                            : prefs
+                                  .flags(contact.chat)
+                                  .hidden?.includes(last.id)
+                              ? t("Message deleted")
+                              : (last.from === viewer
+                                  ? t("You")
+                                  : authorOf(last.from)) +
+                                ": " +
+                                last.body}
                         </span>
                         {fresh && (
-                          <span className="size-2.5 shrink-0 rounded-full bg-primary">
-                            <span className="sr-only">{t("Unread")}</span>
-                          </span>
+                          <>
+                            <AlertCount count={count} />
+                            <span className="sr-only">
+                              {t("{{count}} unread", { count })}
+                            </span>
+                          </>
                         )}
                       </span>
                     </span>

@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast"
 import { SessionSplash, WorkspaceSkeleton } from "./skeletons"
 import { Button } from "@/components/ui/button"
 import type { Chat } from "../messages/data"
+import { pollVisible } from "../messages/poll-visible"
 import { savedTitle } from "./saved-title"
 import { useStable } from "@/hooks/use-stable"
 import { keepSame } from "@/lib/keep-same"
@@ -25,6 +26,7 @@ import {
   tabViews,
   WorkspaceContext,
   type CardsRequest,
+  type NoticeOptions,
   type View,
 } from "./context"
 import {
@@ -68,6 +70,10 @@ export function WorkspaceApp() {
 }
 
 const lastKey = (workspace: string) => "trueteams:project:" + workspace
+/** How often to ask whether teammates did something. */
+const NEWS_MS = 30_000
+/** Long enough to read who wrote what and to press the button. */
+const NEWS_SHOWN_MS = 8000
 
 const switchTo = (id: string) => showView(id, "Kanban board")
 
@@ -204,6 +210,7 @@ function Workspace({
   const [chat, setChat] = useState<Chat | "new">()
   const [dock, setDock] = useState(false)
   const [cards, setCards] = useState<CardsRequest>()
+  const [starting, setStarting] = useState(false)
   const params = useSearchParams()
   const panel = useMemo(() => panelFromParams(params), [params])
   const project = data?.projects.find((p) => p.id === params.get("project"))
@@ -260,9 +267,23 @@ function Workspace({
     }
     load()
     const unsubscribe = provider.subscribe(id, load)
+    // Everything is loaded again only if the newest is not known here yet.
+    let asked: string | undefined
+    const stopNews =
+      provider.newest &&
+      pollVisible(
+        NEWS_MS,
+        async () => provider.newest?.(id),
+        (newest) => {
+          if (!newest || !known.current || newest === asked) return
+          asked = newest
+          if (!known.current.activity.some((a) => a.id === newest)) load()
+        }
+      )
     return () => {
       active = false
       unsubscribe()
+      stopNews?.()
     }
     // The toast manager and tr change identity without a reason to reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -287,11 +308,12 @@ function Workspace({
     lastView = next
     if (!changed) return
     // Runs after a closing dialog or drawer has restored its own focus.
-    const timer = setTimeout(
-      () =>
-        document.getElementById("main-content")?.focus({ preventScroll: true }),
-      100
-    )
+    const timer = setTimeout(() => {
+      const main = document.getElementById("main-content")
+      // A page that opened with the cursor in a field keeps it there.
+      if (main?.querySelector("input:focus, textarea:focus")) return
+      main?.focus({ preventScroll: true })
+    }, 100)
     return () => clearTimeout(timer)
   }, [id, viewName, workspaceName, tr])
   useEffect(() => {
@@ -304,18 +326,41 @@ function Workspace({
     window.addEventListener("keydown", shortcut)
     return () => window.removeEventListener("keydown", shortcut)
   }, [panel])
-  const notify = useStable((title: string, description?: string) => {
-    toast.add({ title, ...(description && { description }) })
-  })
+  const notify = useStable(
+    (title: string, description?: string, more?: NoticeOptions) => {
+      toast.add({
+        title,
+        ...(description && { description }),
+        ...(more && {
+          id: more.id,
+          timeout: NEWS_SHOWN_MS,
+          data: { mark: more.mark },
+          actionProps: {
+            children: more.action.label,
+            onClick: () => {
+              toast.close(more.id)
+              more.action.run()
+            },
+          },
+        }),
+      })
+    }
+  )
   const navigate = useStable((next: View) => {
     // Coming back later shows the whole board again.
     setCards(undefined)
+    setStarting(false)
     showView(id, inProject(next, home))
+  })
+  const startCard = useStable(() => {
+    navigate("Kanban board")
+    setStarting(true)
   })
   const showCards = useStable((request: CardsRequest) => {
     showView(id, inProject("Kanban board", home))
     // A new object each time, so asking twice applies it twice.
     setCards({ ...request })
+    setStarting(false)
   })
   const save = useStable(async (change: Change, inline = false) => {
     // Moves show at once; waiting for the server makes a dropped card jump back.
@@ -483,6 +528,7 @@ function Workspace({
       notify,
       navigate,
       showCards,
+      startCard,
       open: showPanel,
       openChat: setChat,
       setDock,
@@ -498,6 +544,7 @@ function Workspace({
       notify,
       navigate,
       showCards,
+      startCard,
     ]
   )
   const state = useMemo(
@@ -509,10 +556,11 @@ function Workspace({
         workspaces,
         view,
         cards,
+        starting,
         board: home,
         day,
       },
-    [actions, data, newCards, workspaces, view, cards, home, day]
+    [actions, data, newCards, workspaces, view, cards, starting, home, day]
   )
   const { workspace, members, viewer, projects } = data ?? {}
   const basics = useMemo(

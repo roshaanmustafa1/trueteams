@@ -2,8 +2,26 @@
 
 ## Unreleased
 
+- Words straight on the page turn white over a dark background picture and black over a bright one, overlay included. Settings, Appearance has Auto, Black and White for it; Auto is the default.
+- After "Add task" on the Overview you can type at once: the page no longer takes the cursor out of the new card's form.
+- The form for a new card glows twice when it opens and keeps a focus ring while you write.
+- Editing a card puts the cursor in its name, and the chat's message box shows the same focus ring as other fields.
+- "Add task" on the Overview opens the board of the project used last, with the form for a new card open in To do.
+- The Customize button is gone from the Overview; everyone sees all of its parts, also those hidden before.
+- The cards of the Overview are frosted glass, and three graphs show the workspace's completed tasks of the last 14 days, work due in the next 14 and tasks by status.
+- New Overview: four tiles count your overdue, due today, next 7 days and completed tasks and filter "My tasks"; projects show a progress ring, late tasks and their people; the team card shows workload as bars.
+- A single chat message can be edited by its sender in the message box, deleted for everyone by its sender, or deleted from your own view by anyone. Edited messages say so. Needs migration 20270102000100_message_edits.
+- New messages and teammates' work on tasks are announced at the top right, under the header, with a button to open them. All short messages of the app now appear there.
+- Direct, Teams and Archived show how many unread messages wait there, and so does each conversation. "Mark all as read" clears every conversation.
+- Project icons are round everywhere, project colours match the app's own, and team members in the project form are round pills.
+- An "Invite People" button above the board leads owners and admins to the invitation form.
+- An "Add Team Member" button beside the team above the board adds people to the open project.
 - Projects can have a picture: chosen in the new and edit project forms, cropped to a 128px square in the browser and shown wherever the project's mark is. Save buttons show a spinner while they work, and saves that leave no trace on the page (profile, preferences, workspace, projects, layout, dates, deletions) are confirmed with a short message. Needs migration 20270102000000_project_images.
-- Corners follow one rule: what lies inside a surface is 10% less round than the surface, as cards in a list of the board (18px and 16.2px).
+- A finished card shows a green tick instead of the word Done, and "Late 2d" in turn with the date if it was finished after its due date.
+- A card that is past its due date shows the date and an "Overdue" badge in turn, two seconds each. The badge says for how long: 5m, 3h, 2d or 1mo.
+- The lists of the board have an even shadow on all four sides, no longer cut off at the edges of the board.
+- The space below the cards of a board list is as wide as beside them (7px instead of 13px), so their corners run parallel to the list's.
+- Corners follow one rule: what lies inside a surface is as round as the surface less the distance between them, so both curves run parallel, as cards in a list of the board (18px and 11px).
 - The logo mark keeps its own colours in dark mode too: on white in the sidebar, straight on the page while loading.
 - The name of a page stands in a pill of its own with the page's icon, readable on any background.
 - The date is no longer at the top of each page; it is a badge beside the project's name in the header, on wide windows.

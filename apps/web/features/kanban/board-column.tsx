@@ -77,7 +77,7 @@ export const BoardColumn = memo(function BoardColumn(props: ColumnProps) {
       <div
         data-list
         // As tall as its cards, up to the board's height; then it scrolls.
-        className="flex max-h-full flex-col gap-2 rounded-2xl border border-transparent bg-column p-1.5 shadow-soft *:first:shrink-0"
+        className="flex max-h-full flex-col gap-2 rounded-2xl border border-transparent bg-column p-1.5 shadow-around *:first:shrink-0"
       >
         <ColumnContent {...props} />
       </div>
@@ -169,12 +169,13 @@ const ColumnContent = memo(function ColumnContent({
           )}
         </div>
       )}
-      {/* The padding keeps card rings and shadows from being clipped. A list
+      {/* It reaches the list's edges and brings the padding itself, so card rings
+          and shadows are not clipped and the space is 6px on every side. A list
           down to the bottom of the screen ends above the messaging buttons. */}
       <div
         ref={list}
         className={cn(
-          "column-scroll -mx-1.5 -mt-1.5 min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto p-1.5 pb-[calc(0.375rem+var(--gap,0px))] data-full:pb-[calc(3.5rem+var(--gap,0px))]",
+          "column-scroll -m-1.5 min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto rounded-b-[inherit] p-1.5 pb-[calc(0.375rem+var(--gap,0px))] data-full:pb-[calc(3.5rem+var(--gap,0px))] [&::-webkit-scrollbar-track]:mb-1.5",
           barless && "[scrollbar-width:none]"
         )}
       >
@@ -206,7 +207,7 @@ const ColumnContent = memo(function ColumnContent({
         ))}
         {!tasks.length && (
           <Reveal open={!creating}>
-            <p className="rounded-xl border border-dashed border-input/60 py-5 text-center text-xs text-muted-foreground in-data-gap:hidden">
+            <p className="rounded-card border border-dashed border-input/60 py-5 text-center text-xs text-muted-foreground in-data-gap:hidden">
               {t("No cards")}
             </p>
           </Reveal>

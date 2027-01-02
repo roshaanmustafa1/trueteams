@@ -12,12 +12,15 @@ export function FileRow({
   onRemove,
   disabled = false,
   className,
+  nested,
   children,
 }: {
   file: { name: string; type: string; size: number; url?: string | undefined }
   onRemove?: () => void
   disabled?: boolean
   className?: string
+  /** Inside a field or card, which is less round than the row on its own. */
+  nested?: boolean
   /** Other controls, before the remove button. */
   children?: ReactNode
 }) {
@@ -28,6 +31,7 @@ export function FileRow({
     <div
       className={cn(
         "flex min-w-0 items-center gap-2 rounded-xl border border-transparent bg-card py-1 ps-2.5 pe-1 text-xs shadow-soft",
+        nested && "rounded-sm",
         className
       )}
     >
@@ -37,7 +41,10 @@ export function FileRow({
         <img
           src={file.url}
           alt=""
-          className="-ms-1.5 size-7 shrink-0 rounded-lg object-cover"
+          className={cn(
+            "-ms-1.5 size-7 shrink-0 rounded-lg object-cover",
+            nested && "rounded-xs"
+          )}
         />
       ) : (
         <Icon className="size-3.5 shrink-0" aria-hidden />

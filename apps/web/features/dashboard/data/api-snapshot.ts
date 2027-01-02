@@ -23,6 +23,9 @@ export function toDashboard(
   const viewer = members.find((m) => m.id === snapshot.viewerId)
   if (!viewer) throw new Error("Not a member of this workspace")
   const local = readLocal(workspace.id, viewer.id)
+  const finished = new Map(
+    snapshot.finished.map((f) => [f.taskId, Date.parse(f.at)])
+  )
   return {
     workspace,
     members,
@@ -54,6 +57,7 @@ export function toDashboard(
       labels: t.labels,
       version: t.version,
       done: t.stage === "Done",
+      doneAt: finished.get(t.id),
       subtasks: snapshot.subtasks
         .filter((s) => s.taskId === t.id)
         .map((s) => ({ id: s.id, title: s.title, done: s.done })),

@@ -257,6 +257,11 @@ export const messageInputSchema = z
   })
   .refine((m) => !(m.to && m.projectId), "Choose a person or a project.")
   .refine((m) => m.text || m.attachment, "Write a message or attach a file.")
+/** Only its sender may change a message, and only its words. */
+export const messagePatchSchema = z.strictObject({
+  text: nonEmptyStringSchema.max(4000),
+})
+export type MessagePatch = z.infer<typeof messagePatchSchema>
 export const messageQuerySchema = z
   .strictObject({ with: id.optional(), project: id.optional() })
   .refine((q) => !(q.with && q.project), "Choose a person or a project.")
@@ -322,6 +327,8 @@ export const messageSchema = z.object({
   projectId: id.nullable(),
   text: z.string(),
   createdAt: timestampSchema,
+  /** When its sender last changed it. */
+  editedAt: timestampSchema.nullable(),
   /** Its bytes are fetched separately. */
   attachment: z.object(fileInfo).nullable(),
 })

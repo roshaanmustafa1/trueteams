@@ -27,9 +27,6 @@ export const clock = (time: number) =>
 export const listTime = (time: number) =>
   dayLabel(time) === translate("Today") ? clock(time) : dayLabel(time)
 
-export const chatKey = (chat: Chat) =>
-  !chat ? "team" : "member" in chat ? chat.member : chat.project
-
 /** Who a conversation is with, ready to show. */
 export type Contact = {
   chat: Chat

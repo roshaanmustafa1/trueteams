@@ -35,6 +35,31 @@ function toAttachment(row: AttachmentColumns) {
     : null
 }
 
+function toMessage(
+  row: AttachmentColumns & {
+    id: string
+    tenantId: string
+    senderId: string
+    recipientId: string | null
+    projectId: string | null
+    body: string
+    createdAt: Date
+    editedAt: Date | null
+  }
+): MessageRecord {
+  return {
+    id: row.id,
+    workspaceId: row.tenantId,
+    senderId: row.senderId,
+    recipientId: row.recipientId,
+    projectId: row.projectId,
+    text: row.body,
+    createdAt: row.createdAt.toISOString(),
+    editedAt: row.editedAt?.toISOString() ?? null,
+    attachment: toAttachment(row),
+  }
+}
+
 function toTask(row: TaskRow): TaskRecord {
   return {
     id: row.id,
@@ -322,6 +347,31 @@ export class PrismaWorkRepository implements WorkRepository {
       ...(row.toDue && { toDue: row.toDue.toISOString().slice(0, 10) }),
     }))
   }
+  async listFinished(workspaceId: string) {
+    const rows = await this.in(
+      workspaceId,
+      (tx) => tx.$queryRaw<{ taskId: string; at: Date }[]>`
+        SELECT a.task_id AS "taskId",
+          max(a.created_at) FILTER (
+            WHERE a.action = 'completed'
+              OR (a.action = 'created' AND a.to_stage = 'Done')
+          ) AS at
+        FROM activities a
+        JOIN tasks t ON t.tenant_id = a.tenant_id AND t.id = a.task_id
+        WHERE a.tenant_id = ${workspaceId}::uuid AND t.stage = 'Done'
+        GROUP BY a.task_id
+        -- A new task that recorded its list but no date was dated by the app.
+        HAVING (
+            bool_or(a.to_due IS NOT NULL)
+            OR NOT bool_or(a.action = 'created' AND a.to_stage IS NOT NULL)
+          )
+          AND bool_or(
+            a.action = 'completed'
+            OR (a.action = 'created' AND a.to_stage = 'Done')
+          )`
+    )
+    return rows.map((row) => ({ taskId: row.taskId, at: row.at.toISOString() }))
+  }
   async addActivity(entries: ActivityRecord[]) {
     const workspaceId = entries[0]?.workspaceId
     if (!workspaceId) return
@@ -399,16 +449,7 @@ export class PrismaWorkRepository implements WorkRepository {
         omit: { attachmentData: true },
       })
     )
-    return rows.reverse().map((row) => ({
-      id: row.id,
-      workspaceId: row.tenantId,
-      senderId: row.senderId,
-      recipientId: row.recipientId,
-      projectId: row.projectId,
-      text: row.body,
-      createdAt: row.createdAt.toISOString(),
-      attachment: toAttachment(row),
-    }))
+    return rows.reverse().map(toMessage)
   }
   async listRecentMessages(
     workspaceId: string,
@@ -423,6 +464,7 @@ export class PrismaWorkRepository implements WorkRepository {
         SELECT DISTINCT ON (project_id, partner)
           id, sender_id AS "senderId", recipient_id AS "recipientId",
           project_id AS "projectId", body AS text, created_at AS "createdAt",
+          edited_at AS "editedAt",
           attachment_name AS "attachmentName",
           attachment_type AS "attachmentType",
           attachment_size AS "attachmentSize"
@@ -446,6 +488,7 @@ export class PrismaWorkRepository implements WorkRepository {
         ...row,
         workspaceId,
         createdAt: new Date(row.createdAt).toISOString(),
+        editedAt: row.editedAt && new Date(row.editedAt).toISOString(),
         attachment: toAttachment({
           attachmentName,
           attachmentType,
@@ -475,6 +518,33 @@ export class PrismaWorkRepository implements WorkRepository {
         },
       })
     )
+  }
+  async editMessage(
+    workspaceId: string,
+    senderId: string,
+    messageId: string,
+    { text, editedAt }: { text: string; editedAt: string }
+  ) {
+    const [row] = await this.in(workspaceId, (tx) =>
+      tx.message.updateManyAndReturn({
+        where: { id: messageId, tenantId: workspaceId, senderId },
+        data: { body: text, editedAt },
+        omit: { attachmentData: true },
+      })
+    )
+    return row && toMessage(row)
+  }
+  async deleteMessage(
+    workspaceId: string,
+    senderId: string,
+    messageId: string
+  ) {
+    const { count } = await this.in(workspaceId, (tx) =>
+      tx.message.deleteMany({
+        where: { id: messageId, tenantId: workspaceId, senderId },
+      })
+    )
+    return count > 0
   }
   async getAttachment(workspaceId: string, userId: string, messageId: string) {
     // The id comes from the URL; a malformed one is simply not found.

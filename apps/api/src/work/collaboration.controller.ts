@@ -20,6 +20,7 @@ import {
   commentInputSchema,
   commentSchema,
   messageInputSchema,
+  messagePatchSchema,
   messageQuerySchema,
   messageSchema,
   notificationPageSchema,
@@ -34,6 +35,7 @@ import {
   type ChatStatusInput,
   type CommentInput,
   type MessageInput,
+  type MessagePatch,
   type MessageQuery,
   type SubtaskInput,
   type SubtaskPatch,
@@ -79,6 +81,25 @@ export class CollaborationController {
     @Body(new ZodPipe(messageInputSchema)) input: MessageInput
   ) {
     return this.chat.sendMessage(scope, input)
+  }
+  @Patch("messages/:id")
+  @Allow("write")
+  @SerializeOptions({ schema: messageSchema })
+  editMessage(
+    @WorkspaceScope() scope: Scope,
+    @Param("id", validId) id: string,
+    @Body(new ZodPipe(messagePatchSchema)) patch: MessagePatch
+  ) {
+    return this.chat.editMessage(scope, id, patch)
+  }
+  @Delete("messages/:id")
+  @Allow("write")
+  @HttpCode(204)
+  deleteMessage(
+    @WorkspaceScope() scope: Scope,
+    @Param("id", validId) id: string
+  ) {
+    return this.chat.deleteMessage(scope, id)
   }
   @Post("messages/status")
   @Allow("read")

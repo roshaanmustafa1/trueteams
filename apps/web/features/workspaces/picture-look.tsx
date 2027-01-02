@@ -159,6 +159,7 @@ export function PictureLook() {
           value={look.text}
           onChange={(text) => change({ text })}
           options={[
+            { value: "auto", label: t("Auto") },
             { value: "black", label: t("Black") },
             { value: "white", label: t("White") },
           ]}

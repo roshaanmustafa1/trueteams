@@ -165,6 +165,8 @@ export function CommentEditor({ task }: { task: Task }) {
               <li key={index} className="max-w-full min-w-0">
                 <FileRow
                   file={file}
+                  nested
+                  className="rounded-lg"
                   disabled={busy}
                   onRemove={() => setFiles(files.filter((_, i) => i !== index))}
                 />

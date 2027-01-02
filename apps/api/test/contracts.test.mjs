@@ -315,6 +315,8 @@ test("every route gives its documented success", async () => {
   await ok(member, "GET", "messages")
   await ok(member, "GET", "messages/recent")
   await ok(member, "GET", "messages/:id/attachment", [message.id])
+  await ok(member, "PATCH", "messages/:id", [message.id], { text: "New logo" })
+  await ok(member, "DELETE", "messages/:id", [message.id])
   const status = await ok(member, "POST", "messages/status", [], { chat: {} })
   assert.equal(status.presence[member.id].online, true)
 
@@ -458,6 +460,7 @@ const bodies = {
   "PATCH documents": { version: 1 },
   "PATCH issues": { version: 1 },
   "PATCH notifications": { read: true },
+  "PATCH messages": { text: "A" },
   "POST move": { stage: "Done" },
   "POST lists": { name: "A" },
   "PATCH lists": { name: "A", newName: "B" },

@@ -157,6 +157,35 @@ test("team messages are shared, direct messages are private", async () => {
   assert.equal((await call(ana, "GET", file)).status, 200)
   assert.equal((await call(ben, "GET", file)).status, 404)
   assert.equal((await call(null, "GET", file)).status, 401)
+  // Only whoever sent a message can change or delete it, for everyone.
+  const one = (who, method, id, body) =>
+    call(who, method, messages + "/" + id, body)
+  const own = (await send(lead, { to: ana.id, text: "Helo" })).data
+  assert.equal(own.editedAt, null)
+  for (const who of [ana, ben]) {
+    assert.equal((await one(who, "PATCH", own.id, { text: "x" })).status, 404)
+    assert.equal((await one(who, "DELETE", own.id)).status, 404)
+  }
+  assert.equal((await one(null, "DELETE", own.id)).status, 401)
+  assert.equal((await one(lead, "PATCH", own.id, { text: " " })).status, 400)
+  const edited = await one(lead, "PATCH", own.id, { text: "Hello" })
+  assert.equal(edited.status, 200, JSON.stringify(edited.data))
+  assert.equal(edited.data.text, "Hello")
+  assert.equal(edited.data.createdAt, own.createdAt)
+  assert.ok(edited.data.editedAt)
+  assert.equal((await read(ana, lead)).at(-1), "Hello")
+  assert.ok((await recent(ana)).includes("Hello"))
+  assert.equal((await one(lead, "DELETE", own.id)).status, 204)
+  assert.equal((await one(lead, "DELETE", own.id)).status, 404)
+  assert.ok(!(await read(ana, lead)).includes("Hello"))
+  // Its file goes with it.
+  const extra = await send(lead, {
+    to: ana.id,
+    attachment: { name: "b.png", data: png },
+  })
+  const gone = messages + "/" + extra.data.id
+  assert.equal((await call(lead, "DELETE", gone)).status, 204)
+  assert.equal((await call(ana, "GET", gone + "/attachment")).status, 404)
   // Presence, typing and how far a private chat has been read.
   const status = (who, body) => call(who, "POST", messages + "/status", body)
   const readAt = sent.data.createdAt

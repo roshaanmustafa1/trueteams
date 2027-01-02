@@ -99,7 +99,8 @@ export function LivePreview() {
           <div className="p-1.5 sm:p-2">
             <div
               ref={box}
-              className="relative overflow-hidden rounded-2xl"
+              // The frame is 24px round; less its border and the padding above.
+              className="relative overflow-hidden rounded-[calc(1.5rem-0.375rem-1px)] sm:rounded-[calc(1.5rem-0.5rem-1px)]"
               style={{ height: height * scale }}
             >
               {width > 0 && (

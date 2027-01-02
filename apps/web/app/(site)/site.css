@@ -229,7 +229,8 @@
   height: 2.75rem;
   flex: none;
   place-items: center;
-  border-radius: 0.85rem;
+  /* The row's radius, less its padding and border. */
+  border-radius: calc(1.1rem - 0.6rem - 1px);
   background: var(--soft);
   color: var(--accent);
 }

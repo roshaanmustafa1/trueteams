@@ -6,7 +6,11 @@ import { useWorkspace } from "./context"
 import { activeFilters, defaults } from "../kanban/filters"
 // The landing view, so it is not split off: that flashed a loading line.
 import { KanbanBoard } from "../kanban/kanban-board"
-import { ProjectMembers } from "./layout/project-summary"
+import {
+  AddProjectMember,
+  InvitePeople,
+  ProjectMembers,
+} from "./layout/project-summary"
 import { TaskTabs } from "./task-tabs"
 import { useTranslation } from "react-i18next"
 import { pageMutedText } from "./layout/background"
@@ -40,6 +44,8 @@ export function TaskWorkspace() {
       <div className="flex animate-none! flex-wrap items-center justify-between gap-3">
         <TaskTabs />
         <div className="flex flex-wrap items-center gap-2">
+          <InvitePeople />
+          <AddProjectMember />
           <ProjectMembers
             selected={filters.owner}
             onSelect={(owner) => setFilters({ ...filters, owner })}

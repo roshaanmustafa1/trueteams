@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { idSchema } from "@trueteams/validation"
+import { idSchema, timestampSchema } from "@trueteams/validation"
 import {
   documentSchema,
   issueSchema,
@@ -30,6 +30,11 @@ export const snapshotSchema = z.object({
   ),
   projects: z.array(projectSchema),
   tasks: z.array(taskSchema),
+  /**
+   * When each task in Done was last finished. Left out for one that nobody gave
+   * a due date, as it is neither on time nor late.
+   */
+  finished: z.array(z.object({ taskId: idSchema, at: timestampSchema })),
   subtasks: z.array(subtaskSchema),
   comments: z.array(commentSchema),
   attachments: z.array(taskAttachmentSchema),

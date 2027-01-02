@@ -112,6 +112,8 @@ function normalizeTask(
       ),
     }),
     due,
+    ...(done &&
+      Number.isFinite(saved.doneAt) && { doneAt: Number(saved.doneAt) }),
     start: isDay(start) && start <= due ? start : due,
     stage: stage ?? defaults.stage,
     done,

@@ -4,6 +4,7 @@ import { draggable } from "@atlaskit/pragmatic-drag-and-drop/element/adapter"
 import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview"
 import {
   AlignLeft,
+  Check,
   GripVertical,
   ListChecks,
   MessageSquare,
@@ -14,7 +15,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useStable } from "@/hooks/use-stable"
 import { useActions, useBasics, type TaskSection } from "../dashboard/context"
-import { assigneesOf, stagesOf, type Task } from "../dashboard/model"
+import { assigneesOf, daysLate, stagesOf, type Task } from "../dashboard/model"
 import { MemberButton } from "../dashboard/member-button"
 import { canManage } from "../dashboard/modules"
 import { Avatar } from "@/components/ui/avatar"
@@ -113,12 +114,22 @@ const CardBody = memo(function CardBody({
     <div className="space-y-1.5 p-2.5">
       <div className="flex flex-wrap items-center gap-1.5 pe-6 text-[10px] touch:pe-16">
         {task.done && (
-          <Badge tone="success" className="px-2 text-[10px] leading-normal">
-            {t("Done")}
+          <Badge
+            tone="success"
+            className="grid size-4.5 place-items-center p-0"
+            title={t("Done")}
+          >
+            <Check className="size-3" strokeWidth={3} aria-hidden />
+            <span className="sr-only">{t("Done")}</span>
           </Badge>
         )}
         <PriorityPill priority={task.priority} />
-        <DatePill start={task.start} due={task.due} done={task.done} />
+        <DatePill
+          start={task.start}
+          due={task.due}
+          done={task.done}
+          lateBy={daysLate(task)}
+        />
       </div>
       {titleField ?? (
         <button
@@ -307,7 +318,7 @@ export const TaskCard = memo(function TaskCard({
       data-unsaved={unsaved ? "" : undefined}
       // Off the list while it is dragged, but still on the page: the browser
       // ends a drag when the element it started from is gone.
-      className="rounded-xl data-lifted:pointer-events-none data-lifted:absolute data-lifted:start-0 data-lifted:top-0 data-lifted:opacity-0"
+      className="rounded-card data-lifted:pointer-events-none data-lifted:absolute data-lifted:start-0 data-lifted:top-0 data-lifted:opacity-0"
     >
       <article
         ref={article}
@@ -321,7 +332,7 @@ export const TaskCard = memo(function TaskCard({
           openMenu(event.currentTarget)
         }}
         className={cn(
-          "group relative cursor-grab rounded-xl border border-transparent bg-task text-card-foreground shadow-even transition-[border-color,box-shadow] duration-200 select-none hover:shadow-even-raised",
+          "group relative cursor-grab rounded-card border border-transparent bg-task text-card-foreground shadow-even transition-[border-color,box-shadow] duration-200 select-none hover:shadow-even-raised",
           unsaved && "opacity-70",
           floating &&
             (titleField ? "shadow-raised" : "cursor-grabbing shadow-raised"),

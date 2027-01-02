@@ -44,7 +44,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           {languages.map((language) => (
             <DropdownMenuRadioItem key={language.code} value={language.code}>
               <span className="flex flex-1 items-center gap-3">
-                <span className="grid h-6 w-8 place-items-center rounded-md bg-muted text-[0.6875rem] font-semibold text-muted-foreground uppercase">
+                <span className="grid h-6 w-8 place-items-center rounded-xs bg-muted text-[0.6875rem] font-semibold text-muted-foreground uppercase">
                   {language.code}
                 </span>
                 <span lang={language.code}>{language.label}</span>

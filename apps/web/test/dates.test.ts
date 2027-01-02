@@ -8,7 +8,13 @@ import {
   localDayOf,
   weekStart,
 } from "@/features/dashboard/dates"
-import { deadlineOf, dueLabel, localDay } from "@/features/dashboard/model"
+import {
+  daysLate,
+  deadlineOf,
+  dueLabel,
+  localDay,
+  overdueFor,
+} from "@/features/dashboard/model"
 import { dayChoices, dayLabel, parseDay } from "@/features/kanban/quick-dates"
 
 /** Runs the same checks as if the user were in each of these places. */
@@ -110,4 +116,34 @@ test("a deadline is near from the day before, then late, until the work is done"
     assert.equal(deadlineOf({ done: false, due }), near, due)
     assert.equal(deadlineOf({ done: true, due }), undefined, due)
   }
+})
+
+test("how long a card is overdue counts from the end of its day here", () => {
+  inZones(["UTC", "Asia/Karachi", "America/New_York"], (zone) => {
+    const ended = new Date(2026, 11, 11).getTime()
+    const after = (minutes: number) =>
+      overdueFor("2026-12-10", ended + minutes * 60_000)
+    assert.equal(after(-1), "", zone)
+    assert.equal(after(0), "1m", zone)
+    assert.equal(after(59), "59m", zone)
+    assert.equal(after(60), "1h", zone)
+    assert.equal(after(23 * 60 + 59), "23h", zone)
+    assert.equal(after(24 * 60), "1d", zone)
+    assert.equal(after(29 * 24 * 60), "29d", zone)
+    assert.equal(after(30 * 24 * 60), "1mo", zone)
+    assert.equal(after(400 * 24 * 60), "13mo", zone)
+  })
+})
+
+test("a finished card is late by the days after its due day here", () => {
+  inZones(["UTC", "Asia/Karachi", "America/New_York"], (zone) => {
+    const late = (done: boolean, doneAt?: Date) =>
+      daysLate({ due: "2026-12-10", done, doneAt: doneAt?.getTime() })
+    assert.equal(late(true, new Date(2026, 11, 8)), 0, zone)
+    assert.equal(late(true, new Date(2026, 11, 10, 23, 59)), 0, zone)
+    assert.equal(late(true, new Date(2026, 11, 11, 0, 1)), 1, zone)
+    assert.equal(late(true, new Date(2026, 11, 13, 12)), 3, zone)
+    assert.equal(late(false, new Date(2026, 11, 13)), 0, zone)
+    assert.equal(late(true), 0, zone)
+  })
 })

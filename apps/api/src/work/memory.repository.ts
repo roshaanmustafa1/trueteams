@@ -138,6 +138,19 @@ export class MemoryWorkRepository implements WorkRepository {
       this.activity.filter((a) => a.workspaceId === workspaceId).slice(0, limit)
     )
   }
+  async listFinished(workspaceId: string) {
+    return (await this.listTasks(workspaceId)).flatMap((task) => {
+      if (task.stage !== "Done") return []
+      const own = this.activity.filter((a) => a.taskId === task.id)
+      const made = own.find((a) => a.action === "created")
+      if (made?.toStage && !own.some((a) => a.toDue)) return []
+      // Newest first.
+      const last =
+        own.find((a) => a.action === "completed") ??
+        (made?.toStage === "Done" ? made : undefined)
+      return last ? [{ taskId: task.id, at: last.createdAt }] : []
+    })
+  }
   async addActivity(entries: ActivityRecord[]) {
     this.activity.unshift(...structuredClone(entries))
   }
@@ -215,6 +228,32 @@ export class MemoryWorkRepository implements WorkRepository {
   async addMessage(message: MessageRecord, data?: Buffer) {
     this.messages.push(structuredClone(message))
     if (data) this.files.set(message.id, data)
+  }
+  private ownMessage(workspaceId: string, senderId: string, id: string) {
+    return this.messages.find(
+      (m) =>
+        m.id === id && m.workspaceId === workspaceId && m.senderId === senderId
+    )
+  }
+  async editMessage(
+    workspaceId: string,
+    senderId: string,
+    messageId: string,
+    change: { text: string; editedAt: string }
+  ) {
+    const message = this.ownMessage(workspaceId, senderId, messageId)
+    return message && structuredClone(Object.assign(message, change))
+  }
+  async deleteMessage(
+    workspaceId: string,
+    senderId: string,
+    messageId: string
+  ) {
+    const message = this.ownMessage(workspaceId, senderId, messageId)
+    if (!message) return false
+    this.messages = this.messages.filter((m) => m !== message)
+    this.files.delete(messageId)
+    return true
   }
   async getAttachment(workspaceId: string, userId: string, messageId: string) {
     const m = this.messages.find(

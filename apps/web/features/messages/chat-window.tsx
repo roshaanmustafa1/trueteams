@@ -10,7 +10,8 @@ import { useActions, useBasics } from "../dashboard/context"
 import { ChatMenu } from "./chat-menu"
 import { Conversation } from "./conversation"
 import type { Chat } from "./data"
-import { chatKey, ContactAvatar, contacts } from "./parts"
+import { chatKey } from "./chat-key"
+import { ContactAvatar, contacts } from "./parts"
 import type { ChatPrefs } from "./prefs"
 import { RecipientPicker } from "./recipient-picker"
 import { statusText, type Presence } from "./status"
@@ -22,14 +23,14 @@ export function ChatWindow({
   prefs,
   presence,
   lastTime,
-  onSent,
+  onChanged,
 }: {
   target: Chat | "new"
   prefs: ChatPrefs
   presence: Record<string, Presence>
   /** The newest message of the open conversation, if any. */
   lastTime: number | undefined
-  onSent: () => void
+  onChanged: () => void
 }) {
   const { t } = useTranslation()
   const { openChat } = useActions()
@@ -119,7 +120,7 @@ export function ChatWindow({
           key={chatKey(contact.chat)}
           contact={contact}
           prefs={prefs}
-          onSent={onSent}
+          onChanged={onChanged}
         />
       ) : (
         <RecipientPicker all={[...people, ...teams]} presence={presence} />

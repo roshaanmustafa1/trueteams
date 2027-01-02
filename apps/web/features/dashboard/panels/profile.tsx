@@ -14,7 +14,7 @@ import { PersonHeader } from "../person-header"
 import { useTranslation } from "react-i18next"
 
 const row =
-  "flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-start text-sm font-medium hover:bg-muted focus-visible:outline-ring"
+  "flex w-full cursor-pointer items-center gap-3 rounded-option px-3 py-2.5 text-start text-sm font-medium hover:bg-muted focus-visible:outline-ring"
 
 export function Profile() {
   const { t } = useTranslation()

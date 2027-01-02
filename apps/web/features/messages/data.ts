@@ -10,6 +10,7 @@ import {
   connected,
   requestFile,
   requestJson,
+  requestVoid,
 } from "../api/client"
 
 export type Message = {
@@ -18,6 +19,7 @@ export type Message = {
   body: string
   time: number
   attachment: { name: string; type: string; size: number } | null
+  edited?: boolean
 }
 
 /** A member's private chat, a project's channel, or null for the whole team. */
@@ -32,6 +34,7 @@ const toMessage = (m: MessageRecord): Message => ({
   body: m.text,
   time: Date.parse(m.createdAt),
   attachment: m.attachment,
+  edited: m.editedAt !== null,
 })
 
 export interface MessagesProvider {
@@ -49,6 +52,15 @@ export interface MessagesProvider {
     body: string,
     file?: File
   ): Promise<Message>
+  /** Changes the words of a message the viewer sent. */
+  edit(
+    workspace: string,
+    chat: Chat,
+    messageId: string,
+    body: string
+  ): Promise<Message>
+  /** Deletes a message the viewer sent, for everyone. */
+  remove(workspace: string, chat: Chat, messageId: string): Promise<void>
   /** The bytes of a message's attachment. */
   file(workspace: string, messageId: string): Promise<Blob>
 }
@@ -104,6 +116,24 @@ const api: MessagesProvider = {
   async file(workspace, messageId) {
     return requestFile(
       base(workspace) + "/" + encodeURIComponent(messageId) + "/attachment"
+    )
+  },
+  async edit(workspace, _chat, messageId, body) {
+    return toMessage(
+      await confirmWrite(
+        requestJson(
+          base(workspace) + "/" + encodeURIComponent(messageId),
+          messageSchema,
+          { method: "PATCH", body: { text: body } }
+        )
+      )
+    )
+  },
+  async remove(workspace, _chat, messageId) {
+    await confirmWrite(
+      requestVoid(base(workspace) + "/" + encodeURIComponent(messageId), {
+        method: "DELETE",
+      })
     )
   },
   async send(workspace, _viewer, chat, body, file) {
@@ -175,6 +205,26 @@ const demo: MessagesProvider = {
     const saved = localStorage.getItem(demoFile(workspace, messageId))
     if (!saved) throw new Error("This file no longer exists.")
     return (await fetch(saved)).blob()
+  },
+  async edit(workspace, chat, messageId, body) {
+    const key = demoKey(workspace, chat)
+    const all = readDemo(key)
+    const old = all.find((m) => m.id === messageId)
+    if (!old) throw new Error("This message no longer exists.")
+    const next = { ...old, body, edited: true }
+    localStorage.setItem(
+      key,
+      JSON.stringify(all.map((m) => (m === old ? next : m)))
+    )
+    return next
+  },
+  async remove(workspace, chat, messageId) {
+    const key = demoKey(workspace, chat)
+    localStorage.setItem(
+      key,
+      JSON.stringify(readDemo(key).filter((m) => m.id !== messageId))
+    )
+    localStorage.removeItem(demoFile(workspace, messageId))
   },
   async send(workspace, viewer, chat, body, file) {
     const key = demoKey(workspace, chat)

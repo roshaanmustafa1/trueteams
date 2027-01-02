@@ -132,7 +132,7 @@ export function TimelineView() {
                       <span
                         aria-hidden
                         className={cn(
-                          "absolute inset-y-1 rounded",
+                          "absolute inset-y-1 rounded-xs",
                           bars[group.project.accent],
                           task.done && "opacity-50"
                         )}

@@ -1,4 +1,4 @@
-import { createContext, useContext, type Context } from "react"
+import { createContext, useContext, type Context, type ReactNode } from "react"
 import type { Chat } from "../messages/data"
 import type { Dashboard, Change, Task, TaskFields, Workspace } from "./model"
 import type { Status } from "../kanban/filters"
@@ -62,6 +62,14 @@ export type View =
   | "Settings"
   /** One project's board, or one of the tabs above it for that project. */
   | { project: string; tab?: TabView | undefined }
+/** What a message in the corner can have besides its words. */
+export type NoticeOptions = {
+  /** A later one with the same id takes its place. */
+  id: string
+  /** A picture before the words. */
+  mark: ReactNode
+  action: { label: string; run: () => void }
+}
 /** What can be done here. Never changes, so reading it renders nothing. */
 type Actions = {
   switchTo: (id: string) => void
@@ -83,10 +91,12 @@ type Actions = {
   retryCard: (id: string) => void
   removeUnsaved: (id: string) => void
   /** Shows a short message in the corner. */
-  notify: (title: string, description?: string) => void
+  notify: (title: string, description?: string, more?: NoticeOptions) => void
   navigate: (view: View) => void
   /** Opens that board with one person's cards of one status. */
   showCards: (request: CardsRequest) => void
+  /** Opens that board with the form for a new card in its first list. */
+  startCard: () => void
   open: (panel: Panel) => void
   openChat: (chat: Chat | "new" | undefined) => void
   setDock: (open: boolean) => void
@@ -102,6 +112,8 @@ type WorkspaceState = Actions & {
   view: View
   /** Cards asked for from elsewhere; the board starts with them. */
   cards: CardsRequest | undefined
+  /** The board was opened to add a card, so it starts with the form. */
+  starting: boolean
   /** The project whose board is open, or was last; what the board opens at. */
   board: string | undefined
 }

@@ -251,11 +251,11 @@ export function WorkspaceSkeleton() {
             <Skeleton className="h-8 w-96 max-w-full rounded-full" />
             <Skeleton className="h-7 w-28 rounded-full" />
           </div>
-          <div className="stagger grid [grid-auto-columns:min(320px,100%)] grid-flow-col gap-2.5 overflow-hidden">
+          <div className="stagger -mx-2.5 -mt-2 grid [grid-auto-columns:min(320px,100%)] grid-flow-col gap-2.5 overflow-hidden px-2.5 pt-2 pb-2.5">
             {[3, 2, 3, 4].map((cards, column) => (
               <div
                 key={column}
-                className="space-y-3 self-start rounded-2xl bg-column p-1.5 shadow-soft"
+                className="space-y-3 self-start rounded-2xl bg-column p-1.5 shadow-around"
               >
                 <div className="flex items-center gap-2 px-1 pb-1">
                   <Skeleton className="h-4 w-20" />
@@ -265,7 +265,7 @@ export function WorkspaceSkeleton() {
                 {count(cards).map((card) => (
                   <div
                     key={card}
-                    className="space-y-1.5 rounded-xl border border-transparent bg-task p-2.5 shadow-even"
+                    className="space-y-1.5 rounded-card border border-transparent bg-task p-2.5 shadow-even"
                   >
                     <div className="flex gap-2">
                       <Skeleton className="h-4 w-14 rounded-full" />

@@ -30,8 +30,10 @@ export function KanbanBoard({
   onFilters: (filters: Filters) => void
 }) {
   const { t: tr } = useTranslation()
-  const { data, newCards } = useWorkspace()
-  const [editor, setEditor] = useState<Editor>(null)
+  const { data, newCards, starting } = useWorkspace()
+  const [editor, setEditor] = useState<Editor>(
+    starting ? { stage: "To do" } : null
+  )
   const [dirty, setDirty] = useState(false)
   const [confirm, confirmDialog] = useConfirm()
   const board = useRef<HTMLDivElement>(null)
@@ -122,8 +124,9 @@ export function KanbanBoard({
           ref={board}
           // relative keeps absolutely positioned labels inside the scroller.
           // No margin below: the parent spaces its children, and there are
-          // hidden ones after the board.
-          className="board-scroll stagger relative !mb-0 grid min-h-80 grid-flow-col grid-rows-[minmax(0,1fr)] gap-2.5 overflow-x-auto"
+          // hidden ones after the board. The padding shows the lists' shadows,
+          // which the scroller would cut off; the margins keep them in place.
+          className="board-scroll stagger relative -mx-2.5 -mt-2 !mb-0 grid min-h-80 grid-flow-col grid-rows-[minmax(0,1fr)] gap-2.5 overflow-x-auto px-2.5 pt-2 pb-1.5 [&::-webkit-scrollbar-track]:mx-2.5"
           // Every list is 320px, or the whole board on a narrower phone.
           // Those that do not fit scroll sideways.
           style={{

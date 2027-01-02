@@ -1,6 +1,6 @@
 import type { View } from "../context"
 import { assigneesOf, type Dashboard } from "../model"
-import { activityOf } from "../notifications"
+import { activityOf, newestActivity } from "../notifications"
 
 /** What one person has already seen of the pages that gain new things. */
 export type Seen = {
@@ -12,8 +12,6 @@ export type Seen = {
 }
 
 const ids = (items: { id: string }[]) => items.map((item) => item.id)
-const newest = (data: Dashboard) =>
-  data.activity.reduce((time, entry) => Math.max(time, entry.time), 0)
 
 /** Where a person starts: only what arrives from now on is new. */
 export function allSeen(data: Dashboard): Seen {
@@ -21,7 +19,7 @@ export function allSeen(data: Dashboard): Seen {
     documents: ids(data.documents),
     projects: ids(data.projects),
     members: ids(data.members),
-    activity: newest(data),
+    activity: newestActivity(data),
   }
 }
 
@@ -45,8 +43,8 @@ export function withSeen(seen: Seen, data: Dashboard, view: View): Seen {
   if (view === "Documents") return add(seen, "documents", ids(data.documents))
   if (view === "Projects") return add(seen, "projects", ids(data.projects))
   if (view === "Team") return add(seen, "members", ids(data.members))
-  if (view === "Activity" && newest(data) > seen.activity)
-    return { ...seen, activity: newest(data) }
+  if (view === "Activity" && newestActivity(data) > seen.activity)
+    return { ...seen, activity: newestActivity(data) }
   return seen
 }
 

@@ -9,6 +9,7 @@ import type {
   ChatStatus,
   ChatStatusInput,
   MessageInput,
+  MessagePatch,
   MessageRecord,
 } from "@trueteams/api-contracts"
 import { fileType, readUpload } from "../common/uploads.js"
@@ -68,12 +69,28 @@ export class ChatService {
       // A file sent on its own is listed by its name.
       text: text || attachment!.name,
       createdAt: new Date().toISOString(),
+      editedAt: null,
       attachment: data
         ? { name: attachment.name, type: fileType(data), size: data.length }
         : null,
     }
     await this.repository.addMessage(message, data)
     return message
+  }
+  /** Someone else's message is answered like one that does not exist. */
+  async editMessage(scope: Scope, id: string, { text }: MessagePatch) {
+    const message = await this.repository.editMessage(
+      scope.workspaceId,
+      scope.userId,
+      id,
+      { text, editedAt: new Date().toISOString() }
+    )
+    if (!message) throw new NotFoundException("This message no longer exists.")
+    return message
+  }
+  async deleteMessage({ workspaceId, userId }: Scope, id: string) {
+    if (!(await this.repository.deleteMessage(workspaceId, userId, id)))
+      throw new NotFoundException("This message no longer exists.")
   }
   async chatStatus(
     scope: Scope,

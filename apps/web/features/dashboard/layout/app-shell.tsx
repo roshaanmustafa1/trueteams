@@ -8,6 +8,7 @@ import { Backdrop } from "./backdrop"
 import { Rail } from "./rail"
 import { Header } from "./header"
 import { ShellProvider } from "./shell"
+import { TaskNews } from "./task-news"
 import { useTranslation } from "react-i18next"
 
 /** The header and sidebar around every page. They stay as the page changes. */
@@ -70,6 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </main>
         </div>
         <MessagingDock />
+        <TaskNews />
       </div>
     </ShellProvider>
   )

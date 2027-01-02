@@ -1,7 +1,8 @@
 import { FormError } from "@/components/ui/form-error"
 import { panel } from "@/components/ui/panel"
 import { cn } from "@/lib/utils"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Avatar } from "@/components/ui/avatar"
+import { Check } from "lucide-react"
 import { useState, type ChangeEvent, type FormEvent } from "react"
 import {
   FolderIcon,
@@ -93,7 +94,10 @@ export function ProjectForm({
       )}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <ProjectMark project={{ accent, image }} className="size-16 rounded-xl">
+        <ProjectMark
+          project={{ accent, image }}
+          className="size-16 rounded-full"
+        >
           <FolderIcon className="size-7" />
         </ProjectMark>
         <div className="grid gap-1.5">
@@ -159,19 +163,27 @@ export function ProjectForm({
           ))}
         </Select>
       </label>
-      <fieldset className="grid gap-1.5">
+      <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-1.5">{t("Team members")}</legend>
         {data.members.map((member) => (
+          // A checkbox that looks like a pill, round like everything around it.
           <label
             key={member.id}
-            className="flex items-center gap-2 font-normal"
+            className="group/member relative inline-flex h-9 max-w-full cursor-pointer items-center gap-2 rounded-full bg-muted ps-1 pe-3 font-normal has-checked:bg-button has-checked:text-button-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-card motion-safe:transition-colors"
           >
-            <Checkbox
+            <input
+              type="checkbox"
               name="members"
               value={member.id}
               defaultChecked={project?.members?.includes(member.id)}
+              className="sr-only"
             />
-            {member.name}
+            <Avatar member={member} className="size-7 text-[0.6875rem]" />
+            <span className="truncate">{member.name}</span>
+            <Check
+              aria-hidden
+              className="hidden size-3.5 shrink-0 group-has-checked/member:block"
+            />
           </label>
         ))}
       </fieldset>

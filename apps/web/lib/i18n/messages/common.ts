@@ -609,6 +609,31 @@ export const common: Messages = {
     "Todos los miembros",
     "Tous les membres",
   ],
+  Show: ["عرض", "Anzeigen", "Mostrar", "Afficher"],
+  "{{count}} new notifications": [
+    "{{count}} إشعارات جديدة",
+    "{{count}} neue Benachrichtigungen",
+    "{{count}} notificaciones nuevas",
+    "{{count}} nouvelles notifications",
+  ],
+  "Everyone is already on this project.": [
+    "الجميع مشاركون في هذا المشروع بالفعل.",
+    "Alle sind bereits in diesem Projekt.",
+    "Todos ya están en este proyecto.",
+    "Tout le monde participe déjà à ce projet.",
+  ],
+  "Invite People": [
+    "دعوة أشخاص",
+    "Personen einladen",
+    "Invitar personas",
+    "Inviter des personnes",
+  ],
+  "Add Team Member": [
+    "إضافة عضو للفريق",
+    "Teammitglied hinzufügen",
+    "Añadir miembro",
+    "Ajouter un membre",
+  ],
   "Add to this project": [
     "إضافة إلى هذا المشروع",
     "Zu diesem Projekt hinzufügen",

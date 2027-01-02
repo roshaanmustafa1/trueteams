@@ -65,16 +65,18 @@ The caller's own pictures for the background of the app, the same in every works
 
 ## Messages and notifications
 
-| Method  | Path                        | Access | Input                | Answer                         | Notes                                                        |
-| ------- | --------------------------- | ------ | -------------------- | ------------------------------ | ------------------------------------------------------------ |
-| `GET`   | `…/messages`                | read   | _messageQuerySchema_ | `200 messageSchema[]`          | The latest of one chat: the workspace, a project or a person |
-| `GET`   | `…/messages/recent`         | read   |                      | `200 messageSchema[]`          | The latest of every chat you can see                         |
-| `POST`  | `…/messages`                | write  | messageInputSchema   | `201 messageSchema`            | May carry a file, up to 2 MB                                 |
-| `POST`  | `…/messages/status`         | read   | chatStatusSchema     | `200 chatStatusResponseSchema` | Reports typing and reading, answers with the others'         |
-| `GET`   | `…/messages/:id/attachment` | read   |                      | `200 file`                     |                                                              |
-| `GET`   | `…/notifications`           | read   | _pageQuerySchema_    | `200 notificationPageSchema`   |                                                              |
-| `PATCH` | `…/notifications/:id`       | read   | readSchema           | `200 notificationSchema`       |                                                              |
-| `POST`  | `…/notifications/read-all`  | read   |                      | `204`                          |                                                              |
+| Method   | Path                        | Access | Input                | Answer                         | Notes                                                        |
+| -------- | --------------------------- | ------ | -------------------- | ------------------------------ | ------------------------------------------------------------ |
+| `GET`    | `…/messages`                | read   | _messageQuerySchema_ | `200 messageSchema[]`          | The latest of one chat: the workspace, a project or a person |
+| `GET`    | `…/messages/recent`         | read   |                      | `200 messageSchema[]`          | The latest of every chat you can see                         |
+| `POST`   | `…/messages`                | write  | messageInputSchema   | `201 messageSchema`            | May carry a file, up to 2 MB                                 |
+| `PATCH`  | `…/messages/:id`            | write  | messagePatchSchema   | `200 messageSchema`            | The sender's own only; anyone else gets a 404                |
+| `DELETE` | `…/messages/:id`            | write  | –                    | `204`                          | The sender's own only, for everyone, with its file           |
+| `POST`   | `…/messages/status`         | read   | chatStatusSchema     | `200 chatStatusResponseSchema` | Reports typing and reading, answers with the others'         |
+| `GET`    | `…/messages/:id/attachment` | read   |                      | `200 file`                     |                                                              |
+| `GET`    | `…/notifications`           | read   | _pageQuerySchema_    | `200 notificationPageSchema`   |                                                              |
+| `PATCH`  | `…/notifications/:id`       | read   | readSchema           | `200 notificationSchema`       |                                                              |
+| `POST`   | `…/notifications/read-all`  | read   |                      | `204`                          |                                                              |
 
 ## Documents, time, issues and test cases
 

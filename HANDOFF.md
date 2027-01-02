@@ -1,5 +1,29 @@
 # TrueTeams Handoff
 
+## Finished cards (2 January 2027, Claude Code)
+
+- On main, uncommitted. The snapshot has a new required field `finished`: when each task in Done was last finished, read from the activity history, so there is no migration. A task whose due date the app filled in is left out, as in Reports. Deploy the API before the web app.
+- Cards show a green tick and "Late 2d" (`card-pills.tsx`). Not checked in a browser.
+
+## Border radius (2 January 2027, Claude Code)
+
+- On main, uncommitted. Nested corners follow inner = outer - inset; the rules, tokens and exceptions are in DESIGN_SYSTEM.md, Border radius. It replaces the earlier "10% less round" rule. New tokens in `app/globals.css`: `--radius-xs`, `--radius-card`, `--radius-option`. `FileRow` has a new `nested` prop.
+- Only radii changed. Position, size, spacing, colour, shadow and type of every visible element were compared before and after in the browser's sample workspace (/preview): 32 screens at 1440px light, 23 at 390px dark, and 6 public pages. The differences left were popups and the new card form still opening, measured while they moved.
+- A dragged card's copy and the gap it opens were seen working. /preview is read-only, so a drop that is saved was not checked.
+- Passed: web typecheck, lint, format, tests 82/82, production build. Not checked in a browser: screens of a signed-in account (the sample workspace uses the same components), a comment or message with a file, tablet beyond one screenshot, other browsers, independent QA.
+
+## Chat, notifications and project page (2 January 2027, Claude Code)
+
+- On main, uncommitted, not checked in a browser. No new dependency or environment variable.
+- **Migration 20270102000100_message_edits** (`messages.edited_at`, nullable) is applied to the local trueteams and trueteams_test only. Staging and production need it BEFORE the new API, as trueteams_owner, and the API before the web: without the column every chat request fails.
+- Single messages: `PATCH` and `DELETE …/messages/:id`, the sender's own only, otherwise 404. "Delete for me" is kept in this browser like the rest of `prefs.ts`, so it differs per device. The menu is `message-menu.tsx` (memoized), a message is edited in the message box (`message-composer.tsx`), where an unsent draft waits meanwhile.
+- Announcements use the toasts, now under the header on the bell's side, for all toasts of the app. `notify` takes a picture and a button. Messages are announced by `messaging-dock.tsx` (rules in `unread.ts`, tested), teammates' task activity by `layout/task-news.tsx`. Muted chats and kinds stay silent, as does the chat that is open.
+- New: the workspace asks for the newest notification every 30 seconds while the tab is visible (`newest` in the provider) and loads everything again only when it is unknown. Before, other people's work showed only on coming back to the tab. New messages are found every 15 seconds, or 4 with the message list open. Nothing is announced while the tab is hidden.
+- Unread counts are messages, not conversations. `use-unread-messages.ts` reads an unread chat once more when its newest message changes. "Mark all as read" now also covers chats that had been read before.
+- Project marks are round and project colours use the app's own fills (`tones.ts`); people in the project form are pills. "Add Team Member" beside the avatars above the board adds someone to the open project, for owners and admins; it replaces the same list inside the avatars' menu.
+- Rendering (from reading the code, not profiled): `TaskNews` draws nothing. The dock renders once more when an unread chat has been read for its count; board cards read none of this.
+- Passed: API tests 39/39 on PostgreSQL and 37 in memory (2 need PostgreSQL), web tests 82/82, typecheck and lint of both. Not run: browser, web build, independent QA.
+
 ## Board changes (2026-12-31, uncommitted on main)
 
 - Cards: people stay still on hover, "Mark in review", and a card seen moving to Done (`features/kanban/fly-card.ts`).
@@ -179,6 +203,7 @@
 
 ## Board redesign from the owner's reference image (19 December 2026, Claude Code)
 
+- Overview was redesigned on 2 January 2027 (`features/dashboard/overview.tsx`, `widgets/`): `summary.tsx` counts the viewer's tasks and filters "My tasks" through `task-filter.ts`; `charts.tsx` draws the graphs as plain SVG and boxes, and `glass.ts` is the frosted look. Not yet looked at in a browser.
 - The Kanban board is now the default page. Overview was hidden then and returned to the sidebar on 31 December 2026.
 - New shell: icon rail (layout/rail.tsx), projects/team/time panel (layout/sidebar.tsx), top bar, and a project header with tabs and Board/Table/List (task-workspace.tsx). Colors are the existing tokens.
 - Not copied from the image because there is no data for them: online status, view and attachment counts. Cards show priority, due date and comment count instead.

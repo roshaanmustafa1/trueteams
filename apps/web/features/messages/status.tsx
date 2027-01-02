@@ -52,7 +52,7 @@ export function Typing({ member }: { member: Member }) {
   return (
     <div role="status" className="flex items-end gap-2.5">
       <Avatar member={member} />
-      <span className="flex h-9 items-center gap-1 rounded-2xl rounded-es-sm bg-muted px-4">
+      <span className="flex h-9 items-center gap-1 rounded-2xl rounded-es-md bg-muted px-4">
         {["", "[animation-delay:150ms]", "[animation-delay:300ms]"].map(
           (delay) => (
             <span

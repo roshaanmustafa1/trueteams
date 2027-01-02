@@ -37,7 +37,7 @@ export function DropdownMenuRadioItem({
     <Menu.RadioItem
       closeOnClick
       value={value}
-      className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+      className="flex cursor-pointer items-center justify-between gap-3 rounded-option px-3 py-2 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
     >
       {children}
       <Menu.RadioItemIndicator>
@@ -60,7 +60,7 @@ export function DropdownMenuItem({
     <Menu.Item
       onClick={onClick}
       disabled={disabled}
-      className="cursor-pointer rounded-xl px-3 py-2 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50"
+      className="cursor-pointer rounded-option px-3 py-2 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50"
     >
       {children}
     </Menu.Item>

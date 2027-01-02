@@ -1,18 +1,14 @@
-import { assigneesOf } from "./model"
-import { PlusIcon, SlidersHorizontalIcon } from "@/components/icons/hover-icons"
+import { PlusIcon } from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { isProjectView, useWorkspace } from "./context"
-import { Projects } from "./widgets/projects"
-import { TaskList } from "./widgets/task-list"
 import { Deadlines } from "./widgets/deadlines"
-import { Team } from "./widgets/team"
 import { Activity } from "./widgets/activity"
 import { ProjectsView } from "../projects/projects-view"
 import { TaskWorkspace } from "./task-workspace"
 import { SettingsView } from "../workspaces/settings-view"
 import { Preferences } from "../workspaces/preferences"
-import { localDay } from "./model"
+import { Overview } from "./overview"
 import dynamic from "next/dynamic"
 import {
   CalendarSkeleton,
@@ -108,87 +104,21 @@ export function DashboardContent() {
         <TaskWorkspace />
       </div>
     )
-  const mine = data.tasks.filter((t) => assigneesOf(t).includes(data.viewer.id))
-  const due = mine.filter((t) => !t.done && t.due === localDay()).length
-  const hour = new Date().getHours()
-  const greeting = tr(
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-  )
-  const overview = view === "Overview"
-  const hidden = data.hidden
-  const active = data.projects.filter((p) => !p.archived)
-  const left =
-    !hidden.includes("My tasks") || !hidden.includes("Recent activity")
-  const right =
-    !hidden.includes("Upcoming deadlines") || !hidden.includes("Team")
+  if (view === "Overview") return <Overview className={enter} />
+  const active = data.projects.some((p) => !p.archived)
   return (
     <div key={view} className={enter}>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageHeading
-          page={view}
-          note={
-            overview && (
-              <>
-                {tr("dueToday", { count: due })}{" "}
-                {tr("projectCount", { count: active.length })}.
-              </>
-            )
-          }
-        >
-          {overview
-            ? greeting + ", " + data.viewer.name.split(" ")[0]
-            : tr(view)}
-        </PageHeading>
+        <PageHeading page={view}>{tr(view)}</PageHeading>
         <div className="flex gap-2">
-          {overview && (
-            <Button variant="outline" onClick={() => open("customize")}>
-              <SlidersHorizontalIcon />
-              {tr("Customize")}
-            </Button>
-          )}
           {!taskViews.includes(view) && (
-            <Button disabled={!active.length} onClick={() => open("add")}>
+            <Button disabled={!active} onClick={() => open("add")}>
               <PlusIcon />
               {tr("Add task")}
             </Button>
           )}
         </div>
       </div>
-      {overview && (
-        <>
-          {!hidden.includes("Projects") && <Projects />}
-          <div
-            className={
-              left && right
-                ? "stagger grid gap-5 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
-                : "stagger grid gap-5"
-            }
-          >
-            {left && (
-              <div
-                className={
-                  right
-                    ? "min-w-0 space-y-5 md:col-span-2 lg:col-span-1 xl:col-span-2"
-                    : "min-w-0 space-y-5"
-                }
-              >
-                {!hidden.includes("My tasks") && (
-                  <TaskList title={tr("My tasks")} tasks={mine} compact />
-                )}
-                {!hidden.includes("Recent activity") && <Activity compact />}
-              </div>
-            )}
-            {right && (
-              <div className="min-w-0 space-y-5">
-                {!hidden.includes("Upcoming deadlines") && (
-                  <Deadlines compact />
-                )}
-                {!hidden.includes("Team") && <Team />}
-              </div>
-            )}
-          </div>
-        </>
-      )}
       {view === "Timeline" && <TimelineView />}
       {view === "Projects" && <ProjectsView />}
       {view === "Settings" && (

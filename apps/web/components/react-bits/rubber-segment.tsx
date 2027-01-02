@@ -10,6 +10,8 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react"
+import { useTranslation } from "react-i18next"
+import { AlertCount } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -190,6 +192,22 @@ function speedOf(path: Hold["path"], now: number) {
     : 0
 }
 
+type Option<T extends string> = {
+  value: T
+  label: string
+  /** What waits there; nothing is shown at zero. */
+  count?: number | undefined
+}
+
+function OptionLabel({ label, count = 0 }: Omit<Option<string>, "value">) {
+  return (
+    <>
+      <span className="truncate">{label}</span>
+      <AlertCount count={count} />
+    </>
+  )
+}
+
 /** A pill of choices whose rubber thumb can be tapped, dragged and flicked. */
 export function RubberSegment<T extends string>({
   id,
@@ -202,7 +220,7 @@ export function RubberSegment<T extends string>({
 }: {
   /** Carries the thumb over when choosing renders the control anew. */
   id: string
-  options: readonly { value: T; label: string }[]
+  options: readonly Option<T>[]
   value: T
   onChange: (value: T) => void
   /** Names the group for screen readers. */
@@ -212,6 +230,7 @@ export function RubberSegment<T extends string>({
   /** The choices share the whole width equally. */
   fill?: boolean
 }) {
+  const { t } = useTranslation()
   const [thumb] = useState(() => new Thumb())
   const track = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -329,7 +348,7 @@ export function RubberSegment<T extends string>({
   }
 
   const Group = nav ? "nav" : "div"
-  const slot = cn("sm:px-4", fill && "min-w-0 flex-1 basis-0 sm:px-2")
+  const slot = cn("sm:px-4", fill && "min-w-0 flex-1 basis-0 px-1 sm:px-1")
   return (
     <Group
       aria-label={label}
@@ -373,7 +392,12 @@ export function RubberSegment<T extends string>({
                 choose(i)
               }}
             >
-              {option.label}
+              <OptionLabel label={option.label} count={option.count} />
+              {Boolean(option.count) && (
+                <span className="sr-only">
+                  {t("{{count}} unread", { count: option.count })}
+                </span>
+              )}
             </Button>
           )
         })}
@@ -391,7 +415,7 @@ export function RubberSegment<T extends string>({
                 slot
               )}
             >
-              {option.label}
+              <OptionLabel label={option.label} count={option.count} />
             </span>
           ))}
         </div>

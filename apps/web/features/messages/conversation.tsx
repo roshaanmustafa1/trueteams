@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useConfirm } from "@/components/ui/confirm"
+import { useStable } from "@/hooks/use-stable"
 import { useActions, useBasics } from "../dashboard/context"
 import type { Member } from "../dashboard/model"
 import { ChatSkeleton } from "../dashboard/skeletons"
 import { messagesProvider, type Chat, type Message } from "./data"
 import { MessageComposer } from "./message-composer"
 import { MessageList, type Shown } from "./message-list"
-import { chatKey, type Contact } from "./parts"
+import { chatKey } from "./chat-key"
+import { type Contact } from "./parts"
 import { keepSame } from "@/lib/keep-same"
 import { stillWaiting, withKnown, type Waiting } from "@/lib/still-waiting"
 import { pollVisible } from "./poll-visible"
@@ -34,11 +37,12 @@ const isSameMessage = ({ message }: Outgoing, row: Message) =>
 export function Conversation({
   contact,
   prefs,
-  onSent,
+  onChanged,
 }: {
   contact: Contact
   prefs: ChatPrefs
-  onSent: () => void
+  /** A message was sent, changed or deleted here. */
+  onChanged: () => void
 }) {
   const { t } = useTranslation()
   const data = useBasics()
@@ -91,9 +95,12 @@ export function Conversation({
   }, [workspace, member, project, sent])
 
   // Without what this person deleted from their own view.
-  const cleared = prefs.flags(chat).cleared ?? 0
-  const messages = all?.filter((m) => m.time > cleared)
-  const newest = messages?.at(-1)
+  const { cleared = 0, hidden } = prefs.flags(chat)
+  const messages = all?.filter(
+    (m) => m.time > cleared && !hidden?.includes(m.id)
+  )
+  // Also if deleted here: it has been read, and the sender is told so.
+  const newest = all?.at(-1)
   const newestId = newest?.id
   const newestTime = newest?.time
   const shown = (messages || outgoing.length > 0 || undefined) && [
@@ -122,10 +129,14 @@ export function Conversation({
     )
   }, [workspace, member, project, newestTime, pulse])
   const typing = others.typing.length
+  // Found by its id, so a message deleted meanwhile is no longer edited.
+  const [editingId, setEditingId] = useState<string>()
+  const editing = messages?.find((m) => m.id === editingId)
   useLayoutEffect(() => {
     const view = list.current
     if (view && follow.current) view.scrollTop = view.scrollHeight
-  }, [typing])
+    // The message box grows while it edits.
+  }, [typing, editing?.id])
 
   function reportTyping(text: string) {
     const was = Date.now() - lastKey.current < IDLE_MS
@@ -164,7 +175,7 @@ export function Conversation({
             .filter((one) => one.message.id !== message.id)
             .map((one) => withKnown(one, [saved.id]))
         )
-        onSent()
+        onChanged()
       } catch (reason) {
         const problem =
           reason instanceof Error
@@ -210,6 +221,51 @@ export function Conversation({
     deliver(one)
   }
 
+  /** Shows the change at once; the next answer from the server confirms it. */
+  function changed(next: (now: Message[]) => Message[]) {
+    setMessages((now) => now && next(now))
+    // A list that was asked for before the change would undo it.
+    setSent((n) => n + 1)
+    onChanged()
+  }
+  async function edit(id: string, text: string) {
+    try {
+      const saved = await messagesProvider.edit(workspace, chat, id, text)
+      changed((now) => now.map((m) => (m.id === id ? saved : m)))
+      return null
+    } catch (reason) {
+      return t(reason instanceof Error ? reason.message : "Try again.")
+    }
+  }
+  const [confirm, confirmDialog] = useConfirm()
+  const remove = useStable(async (id: string, everyone: boolean) => {
+    const yes = await confirm({
+      title: t(
+        everyone
+          ? "Delete this message for everyone? This cannot be undone."
+          : "Delete this message for you? Others keep their copy."
+      ),
+      action: t("Delete"),
+    })
+    if (!yes) return
+    if (everyone)
+      try {
+        await messagesProvider.remove(workspace, chat, id)
+        changed((now) => now.filter((m) => m.id !== id))
+      } catch (reason) {
+        // It may be gone already, or nobody knows: show what the server has.
+        changed((now) => now)
+        notify(
+          t("Could not delete the message"),
+          t(reason instanceof Error ? reason.message : "Try again.")
+        )
+        return
+      }
+    else prefs.hide(chat, id)
+    // Its menu, which had the focus, is gone.
+    list.current?.focus({ preventScroll: true })
+  })
+
   const author = (id: string): Member =>
     data.members.find((m) => m.id === id) ?? {
       id,
@@ -250,6 +306,8 @@ export function Conversation({
               seenAt={others.readAt}
               author={author}
               onRetry={retry}
+              onEdit={setEditingId}
+              onDelete={remove}
               onRemove={(id) =>
                 setOutgoing((now) => now.filter((o) => o.message.id !== id))
               }
@@ -267,7 +325,13 @@ export function Conversation({
         stale={failed && Boolean(messages)}
         onType={reportTyping}
         onSend={send}
+        editing={editing}
+        onEdit={edit}
+        onEditEnd={(id) =>
+          setEditingId((now) => (now === id ? undefined : now))
+        }
       />
+      {confirmDialog}
     </>
   )
 }

@@ -6,6 +6,7 @@ import type { Member } from "../dashboard/model"
 import { Avatar } from "@/components/ui/avatar"
 import { Attachment } from "./attachment"
 import type { Message } from "./data"
+import { MessageMenu } from "./message-menu"
 import { clock, dayLabel } from "./parts"
 
 /** A message as the chat shows it. */
@@ -27,6 +28,8 @@ export function MessageList({
   author,
   onRetry,
   onRemove,
+  onEdit,
+  onDelete,
 }: {
   messages: Shown[]
   workspace: string
@@ -38,6 +41,10 @@ export function MessageList({
   author: (id: string) => Member
   onRetry: (id: string) => void
   onRemove: (id: string) => void
+  /** Opens it in the message box. Must keep its identity, like onDelete. */
+  onEdit: (id: string) => void
+  /** Asks first. Must keep its identity, as each message has a menu. */
+  onDelete: (id: string, everyone: boolean) => void
 }) {
   const { t } = useTranslation()
   const mine = messages.findLast((m) => m.from === viewer && !m.unsent)
@@ -53,6 +60,16 @@ export function MessageList({
     const next = messages[index + 1]
     const last =
       !next || next.from !== message.from || dayLabel(next.time) !== day
+    const worded = message.body !== message.attachment?.name
+    const menu = !message.unsent && (
+      <MessageMenu
+        id={message.id}
+        own={own}
+        editable={worded}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />
+    )
     return (
       <div
         key={message.shownAs ?? message.id}
@@ -63,7 +80,13 @@ export function MessageList({
             {day}
           </Badge>
         )}
-        <div className={cn("flex items-end gap-2", own && "justify-end")}>
+        <div
+          className={cn(
+            "group/message flex items-end gap-2",
+            own && "justify-end"
+          )}
+        >
+          {own && menu}
           {!own &&
             (last ? (
               <Avatar member={sender} className="size-7" />
@@ -91,10 +114,10 @@ export function MessageList({
                 {sender.name}
               </span>
             )}
-            {message.body !== message.attachment?.name && (
+            {worded && (
               <p
                 className={cn(
-                  "rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap",
+                  "max-w-full rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap",
                   own
                     ? "rounded-ee-md bg-button text-button-foreground"
                     : "rounded-es-md bg-muted"
@@ -111,6 +134,7 @@ export function MessageList({
               />
             )}
           </div>
+          {!own && menu}
         </div>
         {typeof message.unsent === "object" ? (
           <div
@@ -134,7 +158,7 @@ export function MessageList({
             </Button>
           </div>
         ) : (
-          last && (
+          (last || message.edited) && (
             <p
               className={cn(
                 "mt-0.5 text-[0.6875rem] text-muted-foreground",
@@ -148,6 +172,7 @@ export function MessageList({
                   {clock(message.time)}
                 </time>
               )}
+              {message.edited && <span>{" · " + t("Edited")}</span>}
               {direct && message.id === mine?.id && (
                 <span>{" · " + t(seen ? "Seen" : "Sent")}</span>
               )}

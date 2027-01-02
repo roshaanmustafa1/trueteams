@@ -79,7 +79,7 @@ function Details({ member }: { member: Member }) {
             key={status}
             aria-label={t(status) + ": " + count}
             onClick={() => showCards({ owner: member.id, status })}
-            className="cursor-pointer rounded-2xl py-1.5 text-center hover:bg-muted focus-visible:outline-ring"
+            className="cursor-pointer rounded-option py-1.5 text-center hover:bg-muted focus-visible:outline-ring"
           >
             <span
               className={cn(

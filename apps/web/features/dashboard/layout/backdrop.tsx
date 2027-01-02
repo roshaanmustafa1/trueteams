@@ -1,14 +1,17 @@
 import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
-import { useCallback, useLayoutEffect } from "react"
+import { useCallback, useLayoutEffect, useState } from "react"
 import { useObjectUrl } from "@/hooks/use-object-url"
 import { connected } from "../../api/client"
 import { useBasics } from "../context"
 import {
+  averageColor,
   requestBackground,
+  textOver,
   useBackground,
   usePictureLooks,
   wavesText,
+  type Rgb,
 } from "./background"
 
 // Loaded only where it shows, so a chosen picture does not pay for it.
@@ -55,9 +58,13 @@ export function Backdrop() {
       delete dataset.backdrop
     }
   }, [shows])
+  // What the picture looks like, once it has loaded.
+  const [seen, setSeen] = useState<{ url: string; color: Rgb | undefined }>()
+  const color = seen && seen.url === url ? seen.color : undefined
+  const wanted =
+    look.text === "auto" ? color && textOver(color, look) : look.text
   // Only where it differs from the colour the mode has anyway.
-  const text =
-    url && look.text !== (dark ? "white" : "black") ? look.text : undefined
+  const text = url && wanted !== (dark ? "white" : "black") ? wanted : undefined
   useLayoutEffect(() => {
     if (!text) return
     const { dataset } = document.documentElement
@@ -78,6 +85,9 @@ export function Backdrop() {
           src={url}
           alt=""
           decoding="async"
+          onLoad={(event) =>
+            setSeen({ url, color: averageColor(event.currentTarget) })
+          }
           className="size-full object-cover"
         />
         {/* Calms the picture, as this person set it in Settings. */}

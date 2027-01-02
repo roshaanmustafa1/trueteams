@@ -25,7 +25,7 @@ export function CommentFile({ task, file }: { task: Task; file: TaskFile }) {
       href={url}
       download={file.name}
       aria-label={t("Download {{name}}", { name: file.name })}
-      className="mt-2 block w-fit max-w-full overflow-hidden rounded-xl bg-muted shadow-soft hover:shadow-raised focus-visible:outline-ring"
+      className="mt-2 block w-fit max-w-full overflow-hidden rounded-sm bg-muted shadow-soft hover:shadow-raised focus-visible:outline-ring"
     >
       {picture && url && (
         // A file from this workspace, at an address only this page has.

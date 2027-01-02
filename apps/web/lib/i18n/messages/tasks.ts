@@ -3,6 +3,11 @@ import type { Messages } from "./types"
 /** The board, cards and everything on a task. */
 export const tasks: Messages = {
   Friday: ["الجمعة", "Freitag", "Viernes", "Vendredi"],
+  // How long a card is overdue, as short as it can be.
+  "{{n}}m": ["{{n}} د", "{{n}} Min.", "{{n}} min", "{{n}} min"],
+  "{{n}}h": ["{{n}} س", "{{n}} Std.", "{{n}} h", "{{n}} h"],
+  "{{n}}d": ["{{n}} ي", "{{n}} T.", "{{n}} d", "{{n}} j"],
+  "{{n}}mo": ["{{n}} ش", "{{n}} Mon.", "{{n}} mes.", "{{n}} mois"],
   "updated description on": [
     "حدّث وصف",
     "hat die Beschreibung geändert:",

@@ -3,7 +3,8 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import { useActions } from "../dashboard/context"
-import { chatKey, ContactAvatar, type Contact } from "./parts"
+import { chatKey } from "./chat-key"
+import { ContactAvatar, type Contact } from "./parts"
 import type { Presence } from "./status"
 
 /** Finds a person or team to write to, from the keyboard or by pointer. */
@@ -68,7 +69,7 @@ export function RecipientPicker({
             role="option"
             aria-selected={index === current}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2",
+              "flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2",
               index === current && "bg-primary/10"
             )}
             onMouseEnter={() => setHighlight(index)}

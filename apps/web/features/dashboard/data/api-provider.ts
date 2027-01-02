@@ -1,5 +1,6 @@
 import {
   invitationListSchema,
+  notificationPageSchema,
   organizationListSchema,
   organizationSchema,
   sessionSchema,
@@ -154,6 +155,13 @@ export const apiProvider: DashboardProvider = {
     const started = update(id, change).finally(() => sending.delete(key))
     sending.set(key, started)
     return started
+  },
+  async newest(id) {
+    const page = await requestJson(
+      "/api/v1/workspaces/" + id + "/notifications?pageSize=1",
+      notificationPageSchema
+    )
+    return page.items[0]?.id
   },
   async reset() {},
   subscribe(id, onChange) {

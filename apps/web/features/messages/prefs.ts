@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { Chat } from "./data"
-import { chatKey } from "./parts"
+import { chatKey } from "./chat-key"
 
 export type Flags = {
   starred?: boolean
@@ -10,10 +10,14 @@ export type Flags = {
   unread?: boolean
   /** Messages up to this time were deleted from this person's view. */
   cleared?: number
+  /** Single messages deleted from this person's view. */
+  hidden?: string[]
   /** The newest message read. */
   read?: number
 }
 type Prefs = { since: number; chats: Record<string, Flags> }
+/** More than a chat shows at once, so that none comes back. */
+const HIDDEN_LIMIT = 500
 
 function load(key: string): Prefs {
   try {
@@ -48,6 +52,11 @@ export function useChatPrefs(key: string) {
     since: prefs.since,
     flags: (chat: Chat): Flags => prefs.chats[chatKey(chat)] ?? {},
     change,
+    hide: (chat: Chat, message: string) =>
+      change(chat, (old) => ({
+        ...old,
+        hidden: [...(old.hidden ?? []), message].slice(-HIDDEN_LIMIT),
+      })),
     seen: (chat: Chat, time: number) =>
       change(chat, (old) =>
         (old.read ?? 0) >= time && !old.unread

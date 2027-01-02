@@ -13,7 +13,7 @@ import {
 import { Avatar } from "@/components/ui/avatar"
 
 const row =
-  "flex w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-start text-sm hover:bg-muted focus-visible:outline-ring"
+  "flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm hover:bg-muted focus-visible:outline-ring"
 
 export function MembersPanel({
   task,

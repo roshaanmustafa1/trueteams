@@ -97,14 +97,14 @@ export type PictureLook = {
   overlay: number
   /** Of the overlay, as #rrggbb. */
   color: string
-  /** The colour of what is written straight on the page. */
-  text: "black" | "white"
+  /** The colour of what is written straight on the page; auto reads best. */
+  text: "auto" | "black" | "white"
 }
 export type PictureLooks = { light: PictureLook; dark: PictureLook }
 
 export const defaultLooks: PictureLooks = {
-  light: { blur: 4, overlay: 60, color: "#000000", text: "black" },
-  dark: { blur: 4, overlay: 60, color: "#030818", text: "white" },
+  light: { blur: 4, overlay: 60, color: "#000000", text: "auto" },
+  dark: { blur: 4, overlay: 60, color: "#030818", text: "auto" },
 }
 
 /** The colour as #rrggbb, with or without the # before it. */
@@ -118,8 +118,15 @@ const field = (value: unknown, name: string): unknown =>
     ? Object.entries(value).find(([key]) => key === name)?.[1]
     : undefined
 
-/** Anything missing or damaged has its default. */
-function parseLook(saved: unknown, normal: PictureLook): PictureLook {
+/**
+ * Anything missing or damaged has its default. Before there was "auto", the
+ * mode's own colour was saved along with every change, so that one is no choice.
+ */
+function parseLook(
+  saved: unknown,
+  normal: PictureLook,
+  old: unknown
+): PictureLook {
   const number = (name: "blur" | "overlay", max: number) => {
     const value = field(saved, name)
     return typeof value === "number" && value >= 0 && value <= max
@@ -132,7 +139,10 @@ function parseLook(saved: unknown, normal: PictureLook): PictureLook {
     blur: number("blur", 30),
     overlay: number("overlay", 100),
     color: (typeof color === "string" && hexColor(color)) || normal.color,
-    text: text === "black" || text === "white" ? text : normal.text,
+    text:
+      (text === "black" || text === "white") && text !== old
+        ? text
+        : normal.text,
   }
 }
 export function parseLooks(saved: string | null): PictureLooks {
@@ -142,9 +152,18 @@ export function parseLooks(saved: string | null): PictureLooks {
   } catch {
     return defaultLooks
   }
+  const current = field(value, "version") === 2
   return {
-    light: parseLook(field(value, "light"), defaultLooks.light),
-    dark: parseLook(field(value, "dark"), defaultLooks.dark),
+    light: parseLook(
+      field(value, "light"),
+      defaultLooks.light,
+      !current && "black"
+    ),
+    dark: parseLook(
+      field(value, "dark"),
+      defaultLooks.dark,
+      !current && "white"
+    ),
   }
 }
 
@@ -160,7 +179,53 @@ export function usePictureLooks(viewer: string) {
   return useMemo(() => parseLooks(saved), [saved])
 }
 export function savePictureLooks(viewer: string, next: PictureLooks) {
-  write(looksKey(viewer), JSON.stringify(next))
+  write(looksKey(viewer), JSON.stringify({ ...next, version: 2 }))
+}
+
+/** Red, green and blue, each from 0 to 255. */
+export type Rgb = readonly [number, number, number]
+
+/**
+ * Black or white, whichever stands out more on a picture of this average
+ * colour with the overlay over it.
+ */
+export function textOver(
+  picture: Rgb,
+  { color, overlay }: Pick<PictureLook, "color" | "overlay">
+): "black" | "white" {
+  const [red, green, blue] = picture.map((value, index) => {
+    const over = parseInt(color.slice(1 + index * 2, 3 + index * 2), 16)
+    const mixed = (value + ((over - value) * overlay) / 100) / 255
+    return mixed <= 0.04045 ? mixed / 12.92 : ((mixed + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  const light = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  // The two contrasts of WCAG: with white, and with black.
+  return 1.05 / (light + 0.05) > (light + 0.05) / 0.05 ? "white" : "black"
+}
+
+/**
+ * The average colour of the upper half, where most words on the page are.
+ * Undefined if the browser does not let pictures be read.
+ */
+export function averageColor(image: HTMLImageElement): Rgb | undefined {
+  const size = 32
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = size
+  const context = canvas.getContext("2d", { willReadFrequently: true })
+  if (!context) return undefined
+  try {
+    const { naturalWidth: width, naturalHeight: height } = image
+    context.drawImage(image, 0, 0, width, height / 2, 0, 0, size, size)
+    const { data } = context.getImageData(0, 0, size, size)
+    const mean = (channel: number) => {
+      let sum = 0
+      for (let at = channel; at < data.length; at += 4) sum += data[at] ?? 0
+      return sum / (size * size)
+    }
+    return [mean(0), mean(1), mean(2)]
+  } catch {
+    return undefined
+  }
 }
 
 /** For words straight on the page: the colour chosen to suit the picture. */

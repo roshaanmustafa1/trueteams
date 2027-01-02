@@ -57,6 +57,7 @@ const snapshot = {
     },
   ],
   tasks: [card],
+  finished: [],
   subtasks: [],
   comments: [],
   attachments: [],

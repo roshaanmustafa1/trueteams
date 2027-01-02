@@ -187,6 +187,10 @@ const tasks: Task[] = seeds.map(
     due: localDay(offset),
     start: localDay(offset - (i % 4) - 1),
     done: stage === "Done",
+    // Some finished in time, others one or two days late.
+    ...(stage === "Done" && {
+      doneAt: Date.now() + (offset + (i % 3)) * 86_400_000,
+    }),
     description: "",
     subtasks: ["Outline", "Draft", "Review"].map((step, s) => ({
       id: i + "-" + s,

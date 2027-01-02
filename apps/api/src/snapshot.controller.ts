@@ -55,16 +55,19 @@ export class SnapshotController {
       this.work.listTasks(id),
       this.work.listActivity(id, ACTIVITY_LIMIT),
     ])
-    const [subtasks, comments, attachments, read] = await Promise.all([
-      this.work.listSubtasks(id),
-      this.work.listComments(id),
-      this.work.listAttachments(id),
-      this.work.readActivityIds(
-        id,
-        userId,
-        activity.map((a) => a.id)
-      ),
-    ])
+    const [subtasks, comments, attachments, finished, read] = await Promise.all(
+      [
+        this.work.listSubtasks(id),
+        this.work.listComments(id),
+        this.work.listAttachments(id),
+        this.work.listFinished(id),
+        this.work.readActivityIds(
+          id,
+          userId,
+          activity.map((a) => a.id)
+        ),
+      ]
+    )
     const [documents, time, issues, tests] = await Promise.all([
       this.records.list("documents", id),
       this.records.list("time", id),
@@ -82,6 +85,7 @@ export class SnapshotController {
       })),
       projects,
       tasks,
+      finished,
       subtasks,
       comments,
       attachments,

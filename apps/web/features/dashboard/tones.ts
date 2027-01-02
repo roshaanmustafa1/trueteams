@@ -1,6 +1,9 @@
-/** Project accents: solid fills dark enough for white text in both themes. */
+/**
+ * Project accents: the app's own solid fills, the same in both themes. Blue is
+ * the blue of the buttons.
+ */
 export const tones = {
-  success: "bg-emerald-700 text-white",
-  info: "bg-blue-600 text-white",
-  warning: "bg-amber-700 text-white",
+  success: "bg-solid-success text-white",
+  info: "bg-button text-button-foreground",
+  warning: "bg-solid-warning text-white",
 }

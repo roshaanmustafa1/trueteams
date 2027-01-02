@@ -150,7 +150,7 @@ export function CalendarView({
                     <span
                       key={task.id}
                       className={cn(
-                        "hidden truncate rounded px-1 sm:block",
+                        "hidden truncate rounded-xs px-1 sm:block",
                         tones[
                           data.projects.find((p) => p.id === task.project)
                             ?.accent ?? "info"

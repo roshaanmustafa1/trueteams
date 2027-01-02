@@ -45,7 +45,7 @@ import { useTranslation } from "react-i18next"
 type Panel = "members" | "dates" | "priority" | "move"
 
 const pill =
-  "flex w-fit cursor-pointer items-center gap-2 rounded-xl bg-popover px-3 py-1.5 text-sm font-medium text-popover-foreground shadow-raised hover:bg-muted focus-visible:outline-ring"
+  "flex w-fit cursor-pointer items-center gap-2 rounded-full bg-popover px-3 py-1.5 text-sm font-medium text-popover-foreground shadow-raised hover:bg-muted focus-visible:outline-ring"
 
 /** Room the actions need beside the card. */
 const SIDE = 272

@@ -84,9 +84,13 @@ function apply(data: Dashboard, change: Change): Dashboard {
     time: Date.now(),
     read: true,
   }
+  const before = data.tasks.find((t) => t.id === task.id)
+  const doneAt = before?.done ? before.doneAt : entry.time
   return {
     ...data,
-    tasks,
+    tasks: tasks.map((t) =>
+      t.id === task.id ? { ...t, doneAt: t.done ? doneAt : undefined } : t
+    ),
     activity: [entry, ...data.activity].slice(0, ACTIVITY_LIMIT),
   }
 }

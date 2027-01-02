@@ -1,31 +1,34 @@
-import { SegmentedControl } from "@/components/ui/segmented-control"
-import { CircleCheckIcon, CircleIcon } from "@/components/icons/hover-icons"
+import { FolderIcon } from "lucide-react"
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { CircleCheckIcon, CircleIcon } from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { useWorkspace } from "../context"
-import { dueLabel, localDay, type Task } from "../model"
 import { Card } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
-import { tones } from "../tones"
-import { useTranslation } from "react-i18next"
+import { SegmentedControl } from "@/components/ui/segmented-control"
+import { cn } from "@/lib/utils"
+import { ProjectMark } from "../../projects/project-mark"
+import { useWorkspace } from "../context"
+import { dueLabel, localDay, type Task } from "../model"
+import { glass } from "./glass"
+import { row } from "./row"
+import { matches, type TaskFilter } from "./task-filter"
 
-export function TaskRow({
-  task,
-  showOwner = false,
-}: {
-  task: Task
-  showOwner?: boolean
-}) {
+const tabs = ["Open", "Done", "All"] as const
+const shown = 6
+
+function TaskRow({ task }: { task: Task }) {
   const { t: tr } = useTranslation()
   const { data, open, save } = useWorkspace()
   const project = data.projects.find((p) => p.id === task.project)
-  const member = data.members.find((m) => m.id === task.owner)
+  const late = !task.done && task.due < localDay()
+  const today = !task.done && task.due === localDay()
   return (
-    <div className="flex items-center gap-2 border-t py-3 text-sm">
+    <li className={cn(row, "flex items-center gap-2 text-sm")}>
       <Button
         size="icon-sm"
         variant="ghost"
+        className="-ms-1.5 shrink-0"
         aria-label={tr(task.done ? "Reopen {{name}}" : "Complete {{name}}", {
           name: task.title,
         })}
@@ -34,77 +37,95 @@ export function TaskRow({
         {task.done ? (
           <CircleCheckIcon className="size-5 text-success" />
         ) : (
-          <CircleIcon className="size-5 text-input" />
+          <CircleIcon className="size-5 text-muted-foreground" />
         )}
       </Button>
       <button
-        className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center justify-between gap-1.5 text-start hover:text-primary"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 text-start focus-visible:outline-ring"
         onClick={() => open(task)}
       >
-        <span
-          className={cn(
-            "min-w-0 font-medium wrap-anywhere",
-            task.done && "text-muted-foreground line-through"
+        <span className="min-w-0 flex-1 space-y-0.5">
+          <span
+            className={cn(
+              "block font-medium wrap-anywhere",
+              task.done && "text-muted-foreground line-through"
+            )}
+          >
+            {task.title}
+          </span>
+          {project && (
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ProjectMark project={project} className="size-4 rounded-full">
+                <FolderIcon className="size-2.5" />
+              </ProjectMark>
+              <span className="truncate">{project.name}</span>
+            </span>
           )}
-        >
-          {task.title}
         </span>
         <span
           className={cn(
-            "rounded-md px-2 py-1 text-xs",
-            tones[project?.accent ?? "info"]
+            "shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground",
+            late && "bg-solid-danger font-medium text-white",
+            today && "bg-solid-warning font-medium text-white"
           )}
         >
-          {showOwner ? member?.name : project?.name}
+          {late && <span className="sr-only">{tr("Overdue")} </span>}
+          {dueLabel(task.due)}
         </span>
       </button>
-      <span
-        className={cn(
-          "w-18 shrink-0 text-end text-xs text-muted-foreground",
-          !task.done && task.due < localDay() && "font-medium text-destructive",
-          !task.done && task.due === localDay() && "font-medium text-warning"
-        )}
-      >
-        {dueLabel(task.due)}
-      </span>
-    </div>
+    </li>
   )
 }
+
+/** The viewer's tasks, soonest first. */
 export function TaskList({
   tasks,
-  title,
-  compact = false,
-  showOwner = false,
+  filter,
+  onFilter,
 }: {
   tasks: Task[]
-  title: string
-  compact?: boolean
-  showOwner?: boolean
+  filter: TaskFilter
+  onFilter: (filter: TaskFilter) => void
 }) {
   const { t: tr } = useTranslation()
-  const [tab, setTab] = useState("Open")
   const filtered = tasks
-    .filter((t) => tab === "All" || t.done === (tab === "Done"))
+    .filter((t) => matches(t, filter))
     .sort((a, b) => a.due.localeCompare(b.due))
+  const [all, setAll] = useState(false)
+  const rest = all ? 0 : filtered.length - shown
   return (
     <Card
-      title={tr(title)}
+      title="My tasks"
+      className={glass}
       action={
-        <SegmentedControl
+        <SegmentedControl<TaskFilter>
           quiet
-          options={["Open", "Done", "All"].map((label) => ({
-            value: label,
-            label: tr(label),
-          }))}
-          value={tab}
-          onChange={setTab}
+          label={tr("My tasks")}
+          options={tabs.map((value) => ({ value, label: tr(value) }))}
+          value={filter}
+          onChange={onFilter}
         />
       }
     >
-      {filtered.slice(0, compact ? 5 : undefined).map((t) => (
-        <TaskRow key={t.id} task={t} showOwner={showOwner} />
-      ))}
-      {!filtered.length && <Empty>{tr("No tasks in this view.")}</Empty>}
+      {filtered.length ? (
+        <ul>
+          {filtered.slice(0, all ? undefined : shown).map((t) => (
+            <TaskRow key={t.id} task={t} />
+          ))}
+        </ul>
+      ) : (
+        <Empty>{tr("No tasks in this view.")}</Empty>
+      )}
+      {rest > 0 && (
+        <Button
+          variant="link"
+          size="xs"
+          className="mx-auto mt-1 flex"
+          onClick={() => setAll(true)}
+        >
+          {tr("+{{n}} more", { n: rest })}
+        </Button>
+      )}
     </Card>
   )
 }

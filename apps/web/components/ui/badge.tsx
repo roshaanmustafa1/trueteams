@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils"
 const tones = {
   primary: "bg-button text-button-foreground",
   success: "bg-solid-success text-white",
+  danger: "bg-solid-danger text-white",
   muted: "bg-muted text-muted-foreground",
 }
 

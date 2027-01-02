@@ -7,6 +7,7 @@ import {
   hexColor,
   parseBackground,
   parseLooks,
+  textOver,
   waves,
   wavesText,
 } from "../features/dashboard/layout/background"
@@ -26,7 +27,7 @@ test("the look of a picture is read back, and damage has the default", () => {
     light: { blur: 0, overlay: 100, color: "#02457a", text: "white" },
     dark: { blur: 30, overlay: 0, color: "#ffffff", text: "black" },
   }
-  assert.deepEqual(parseLooks(JSON.stringify(looks)), looks)
+  assert.deepEqual(parseLooks(JSON.stringify({ ...looks, version: 2 })), looks)
   for (const saved of [null, "", "default", "null", "[]", "7"])
     assert.deepEqual(parseLooks(saved), defaultLooks)
   const damaged = { blur: 99, overlay: "60", color: "red;", text: "white" }
@@ -36,6 +37,29 @@ test("the look of a picture is read back, and damage has the default", () => {
   })
   assert.equal(hexColor(" 02457A"), "#02457a")
   assert.equal(hexColor("#02457"), undefined)
+})
+
+test("a text colour saved before there was auto counts only if it was chosen", () => {
+  const saved = (version?: number) =>
+    JSON.stringify({
+      light: { text: "black" },
+      dark: { text: "black" },
+      version,
+    })
+  assert.equal(parseLooks(saved()).light.text, "auto")
+  assert.equal(parseLooks(saved()).dark.text, "black")
+  assert.equal(parseLooks(saved(2)).light.text, "black")
+})
+
+test("text on a picture is white on dark and black on bright, overlay included", () => {
+  const none = { color: "#000000", overlay: 0 }
+  assert.equal(textOver([20, 20, 30], none), "white")
+  assert.equal(textOver([240, 240, 235], none), "black")
+  assert.equal(textOver([240, 240, 235], { ...none, overlay: 60 }), "white")
+  assert.equal(
+    textOver([20, 20, 30], { color: "#f7f8fa", overlay: 80 }),
+    "black"
+  )
 })
 
 test("pictures are made to fit a screen and never larger", () => {

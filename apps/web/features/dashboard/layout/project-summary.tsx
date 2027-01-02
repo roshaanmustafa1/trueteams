@@ -1,5 +1,7 @@
 import { currentLocale } from "@/lib/i18n"
-import { Building2 } from "lucide-react"
+import { Building2, Mail } from "lucide-react"
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
 import { UserPlusIcon } from "@/components/icons/hover-icons"
 import {
   DropdownMenu,
@@ -75,6 +77,83 @@ export function ProjectSummary() {
   )
 }
 
+/** Adds people of the workspace to the open project, for who may do that. */
+export function AddProjectMember() {
+  const { t: tr } = useTranslation()
+  const { data, view, save, navigate } = useWorkspace()
+  // One at a time: each save sends the project's whole list of people.
+  const [pending, setPending] = useState(false)
+  const project =
+    typeof view === "object"
+      ? data.projects.find((p) => p.id === view.project)
+      : undefined
+  if (!project || project.archived || !canManage(data.viewer.role)) return null
+  const added = projectMembers(data, project.id)
+  const others = data.members.filter((m) => !added.includes(m))
+  async function add(id: string) {
+    if (!project) return
+    setPending(true)
+    await save({
+      type: "edit-project",
+      id: project.id,
+      fields: {
+        name: project.name,
+        description: project.description,
+        accent: project.accent,
+        members: [...(project.members ?? []), id],
+      },
+    })
+    setPending(false)
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="outline" size="sm" loading={pending} />}
+      >
+        <UserPlusIcon className="size-3.5" />
+        {tr("Add Team Member")}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <p className="px-3 pt-1 pb-1.5 text-xs text-muted-foreground">
+          {tr(
+            others.length
+              ? "Add to this project"
+              : "Everyone is already on this project."
+          )}
+        </p>
+        {others.map((member) => (
+          <DropdownMenuItem key={member.id} onClick={() => void add(member.id)}>
+            <span className="flex items-center gap-2.5">
+              <Avatar member={member} className="size-7 text-[0.6875rem]" />
+              {member.name}
+            </span>
+          </DropdownMenuItem>
+        ))}
+        <div aria-hidden className="mx-2 my-1.5 h-px bg-border" />
+        <DropdownMenuItem onClick={() => navigate("Team")}>
+          <span className="flex items-center gap-2.5">
+            <UserPlusIcon className="size-4" />
+            {tr("Invite people")}
+          </span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** Leads to the team page, where owners and admins invite by email. */
+export function InvitePeople() {
+  const { t: tr } = useTranslation()
+  const { data, navigate } = useWorkspace()
+  if (!canManage(data.viewer.role)) return null
+  return (
+    <Button variant="outline" size="sm" onClick={() => navigate("Team")}>
+      <Mail className="size-3.5" aria-hidden />
+      {tr("Invite People")}
+    </Button>
+  )
+}
+
 /**
  * The team as overlapping avatars: everyone, or the open project's people.
  * Pressing lists them by full name, and choosing one shows only their tasks.
@@ -88,17 +167,13 @@ export function ProjectMembers({
   onSelect: (id: string) => void
 }) {
   const { t: tr } = useTranslation()
-  const { data, view, save } = useWorkspace()
+  const { data, view } = useWorkspace()
   const project =
     typeof view === "object"
       ? data.projects.find((p) => p.id === view.project)
       : undefined
   // Someone with a task in the project is on it, whether or not they were added.
   const members = project ? projectMembers(data, project.id) : data.members
-  const others =
-    project && !project.archived && canManage(data.viewer.role)
-      ? data.members.filter((m) => !members.includes(m))
-      : []
   const shown = members.slice(0, 4)
   // Someone selected from the list takes the last place, so they are in view.
   const chosen = members.find((m) => m.id === selected)
@@ -162,35 +237,6 @@ export function ProjectMembers({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        {project && others.length > 0 && (
-          <>
-            <p className="mt-1 border-t px-3 pt-2 pb-1 text-xs text-muted-foreground">
-              {tr("Add to this project")}
-            </p>
-            {others.map((member) => (
-              <DropdownMenuItem
-                key={member.id}
-                onClick={() =>
-                  void save({
-                    type: "edit-project",
-                    id: project.id,
-                    fields: {
-                      name: project.name,
-                      description: project.description,
-                      accent: project.accent,
-                      members: [...(project.members ?? []), member.id],
-                    },
-                  })
-                }
-              >
-                <span className="flex items-center gap-2.5">
-                  <UserPlusIcon className="size-4" />
-                  {member.name}
-                </span>
-              </DropdownMenuItem>
-            ))}
-          </>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
