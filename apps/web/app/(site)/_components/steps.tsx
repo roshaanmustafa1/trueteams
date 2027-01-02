@@ -26,7 +26,7 @@ function Invite() {
       {[
         ["Moni Roy", "Admin"],
         ["Liam Parker", "Member"],
-        ["Sara Ahmed", "Viewer"],
+        ["Sara Ahmed", "Member"],
       ].map(([name, role]) => (
         <p key={name} className={field + " flex items-center gap-2.5"}>
           <Mail className="size-4 text-[var(--accent)]" />

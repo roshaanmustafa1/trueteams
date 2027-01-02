@@ -1,9 +1,11 @@
+import { FormError } from "@/components/ui/form-error"
 import { useState, type MouseEvent, type ReactNode } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import {
   ArrowRight,
   Calendar,
   CircleCheck,
+  Eye,
   Flag,
   PanelTop,
   Pencil,
@@ -19,15 +21,18 @@ import {
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
+import { flyCard } from "./fly-card"
 import {
   assigneesOf,
   stagesOf,
   type Change,
+  type Stage,
   type Task,
   type TaskFields,
 } from "../dashboard/model"
-import { canManage, canWrite } from "../dashboard/modules"
-import { confirmDeleteTask } from "../tasks/confirm-delete"
+import { canManage } from "../dashboard/modules"
+import { useConfirm } from "@/components/ui/confirm"
+import { deleteTaskQuestion } from "../tasks/confirm-delete"
 import { shareOnWhatsApp } from "../tasks/share"
 import {
   DatesPanel,
@@ -40,7 +45,7 @@ import { useTranslation } from "react-i18next"
 type Panel = "members" | "dates" | "priority" | "move"
 
 const pill =
-  "flex w-fit cursor-pointer items-center gap-2 rounded-xl border bg-popover px-3 py-1.5 text-sm font-medium text-popover-foreground shadow-raised hover:bg-muted focus-visible:outline-ring"
+  "flex w-fit cursor-pointer items-center gap-2 rounded-xl bg-popover px-3 py-1.5 text-sm font-medium text-popover-foreground shadow-raised hover:bg-muted focus-visible:outline-ring"
 
 /** Room the actions need beside the card. */
 const SIDE = 272
@@ -70,7 +75,7 @@ export function CardMenu({
   const [query, setQuery] = useState("")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
-  const writes = canWrite(data.viewer.role)
+  const [confirm, confirmDialog] = useConfirm()
   const assigned = assigneesOf(task)
   const running = data.timer?.task === task.id
   const stages = stagesOf(data.projects.find((p) => p.id === task.project))
@@ -146,6 +151,16 @@ export function CardMenu({
       then
     )
   }
+  /** Closes at once, so the card is seen moving to the other list. */
+  function moveTo(stage: Stage) {
+    flyCard(task.id, 150)
+    onClose()
+    void save({ type: "move", id: task.id, stage })
+  }
+  async function remove() {
+    if (await confirm(deleteTaskQuestion(task.title)))
+      void run({ type: "delete-task", id: task.id })
+  }
   function toggleMember(id: string) {
     const next = assigned.includes(id)
       ? assigned.filter((other) => other !== id)
@@ -215,7 +230,7 @@ export function CardMenu({
                 aria-label={t("Card title")}
                 rows={1}
                 maxLength={120}
-                readOnly={!writes || pending}
+                readOnly={pending}
                 value={title}
                 autoFocus
                 onFocus={(event) => event.target.select()}
@@ -232,18 +247,13 @@ export function CardMenu({
                 className="block field-sizing-content w-full resize-none bg-transparent pe-6 text-[0.8125rem] leading-snug font-medium wrap-anywhere outline-none select-text"
               />
             )}
-            {writes && (
-              <Button type="submit" size="sm" disabled={pending}>
-                {t("Save")}
-              </Button>
-            )}
+            <Button type="submit" size="sm" loading={pending}>
+              {t("Save")}
+            </Button>
             {error && (
-              <p
-                role="alert"
-                className="rounded-lg bg-popover px-2 py-1 text-xs text-destructive"
-              >
+              <FormError className="rounded-xl bg-popover px-2 py-1 text-xs">
                 {error}
-              </p>
+              </FormError>
             )}
           </form>
 
@@ -254,41 +264,40 @@ export function CardMenu({
                 shareOnWhatsApp(data.workspace.id, task)
                 onClose()
               })}
-              {writes && (
-                <>
-                  {action("Edit card", Pencil, () => show("edit"))}
-                  {action("Change members", Users, () => setPanel("members"))}
-                  {action("Edit dates", Calendar, () => setPanel("dates"))}
-                  {action("Priority", Flag, () => setPanel("priority"))}
-                  {action("Move", ArrowRight, () => setPanel("move"))}
-                  {action(
-                    task.done ? "Reopen" : "Mark complete",
-                    task.done ? RotateCcw : CircleCheck,
+              {action("Edit card", Pencil, () => show("edit"))}
+              {action("Change members", Users, () => setPanel("members"))}
+              {action("Edit dates", Calendar, () => setPanel("dates"))}
+              {action("Priority", Flag, () => setPanel("priority"))}
+              {action("Move", ArrowRight, () => setPanel("move"))}
+              {task.stage === "In progress" &&
+                action("Mark in review", Eye, () => moveTo("In review"))}
+              {task.done
+                ? action(
+                    "Reopen",
+                    RotateCcw,
                     () => void run({ type: "toggle", id: task.id })
-                  )}
-                  {(!task.done || running) &&
-                    action(
-                      running ? "Stop timer" : "Start timer",
-                      running ? Square : Play,
-                      () =>
-                        void run(
-                          running
-                            ? { type: "stop-timer" }
-                            : { type: "start-timer", task: task.id }
-                        )
-                    )}
-                </>
-              )}
+                  )
+                : action("Mark complete", CircleCheck, () => moveTo("Done"))}
+              {(!task.done || running) &&
+                action(
+                  running ? "Stop timer" : "Start timer",
+                  running ? Square : Play,
+                  () =>
+                    void run(
+                      running
+                        ? { type: "stop-timer" }
+                        : { type: "start-timer", task: task.id }
+                    )
+                )}
               {canManage(data.viewer.role) &&
                 action("Delete task", Trash2, () => {
-                  if (confirmDeleteTask(task.title))
-                    void run({ type: "delete-task", id: task.id })
+                  void remove()
                 })}
             </div>
           ) : (
             <section
               aria-label={headings[panel]}
-              className="w-64 shrink-0 space-y-2 rounded-2xl border bg-popover p-3 text-popover-foreground shadow-raised"
+              className="w-64 shrink-0 space-y-2 rounded-2xl bg-popover p-3 text-popover-foreground shadow-raised"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="ps-1 text-sm font-semibold">
@@ -344,6 +353,7 @@ export function CardMenu({
               )}
             </section>
           )}
+          {confirmDialog}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

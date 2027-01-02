@@ -1,5 +1,14 @@
+import { FormError } from "@/components/ui/form-error"
+import { panel } from "@/components/ui/panel"
+import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
-import { useState, type FormEvent } from "react"
+import { useState, type ChangeEvent, type FormEvent } from "react"
+import {
+  FolderIcon,
+  ImagePlusIcon,
+  Trash2Icon,
+} from "@/components/icons/hover-icons"
+import { thumbnail } from "@/lib/webp"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
@@ -7,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useWorkspace } from "../dashboard/context"
 import { DESCRIPTION_LIMIT, NAME_LIMIT } from "../dashboard/data/projects"
 import { accents, type Project } from "../dashboard/model"
+import { ProjectMark } from "./project-mark"
 import { useTranslation } from "react-i18next"
 
 export const accentNames = { success: "Green", info: "Blue", warning: "Amber" }
@@ -22,14 +32,37 @@ export function ProjectForm({
   const { data, save } = useWorkspace()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
+  const [image, setImage] = useState(project?.image ?? null)
+  const [accent, setAccent] = useState(project?.accent ?? "info")
+  const [reading, setReading] = useState(false)
+  async function choose(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+    setReading(true)
+    setError("")
+    try {
+      setImage(await thumbnail(file))
+    } catch (reason) {
+      setError(
+        t(
+          reason instanceof Error
+            ? reason.message
+            : "This file could not be read as a picture."
+        )
+      )
+    }
+    setReading(false)
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending) return
+    if (pending || reading) return
     const form = new FormData(event.currentTarget)
     const fields = {
       name: String(form.get("name") ?? ""),
       description: String(form.get("description") ?? ""),
-      accent: accents.find((a) => a === form.get("accent")) ?? "info",
+      accent,
+      image,
       members: form.getAll("members").map(String),
     }
     setPending(true)
@@ -54,8 +87,44 @@ export function ProjectForm({
       aria-label={
         project ? t("Edit {{name}}", { name: project.name }) : t("New project")
       }
-      className="grid gap-3 rounded-2xl border border-ring bg-card p-4 text-sm font-medium shadow-panel motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
+      className={cn(
+        panel,
+        "grid gap-3 p-4 text-sm font-medium motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
+      )}
     >
+      <div className="flex flex-wrap items-center gap-3">
+        <ProjectMark project={{ accent, image }} className="size-16 rounded-xl">
+          <FolderIcon className="size-7" />
+        </ProjectMark>
+        <div className="grid gap-1.5">
+          {t("Project picture")}
+          <div className="flex flex-wrap gap-2">
+            <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-full bg-card px-3 shadow-soft hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50">
+              <ImagePlusIcon className="size-4" />
+              {t(image ? "Change picture" : "Add picture")}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={pending || reading}
+                onChange={choose}
+              />
+            </label>
+            {image && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={pending || reading}
+                onClick={() => setImage(null)}
+              >
+                <Trash2Icon />
+                {t("Remove")}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
       <label className="grid gap-1.5">
         {t("Project name")}
         <Input
@@ -76,10 +145,16 @@ export function ProjectForm({
       </label>
       <label className="grid gap-1.5">
         {t("Color")}
-        <Select name="accent" defaultValue={project?.accent ?? "info"}>
-          {accents.map((accent) => (
-            <option key={accent} value={accent}>
-              {t(accentNames[accent])}
+        <Select
+          name="accent"
+          value={accent}
+          onChange={(event) =>
+            setAccent(accents.find((a) => a === event.target.value) ?? "info")
+          }
+        >
+          {accents.map((name) => (
+            <option key={name} value={name}>
+              {t(accentNames[name])}
             </option>
           ))}
         </Select>
@@ -100,13 +175,9 @@ export function ProjectForm({
           </label>
         ))}
       </fieldset>
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError>{error}</FormError>}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size="sm" loading={pending} disabled={reading}>
           {project ? t("Save project") : t("Create project")}
         </Button>
         <Button

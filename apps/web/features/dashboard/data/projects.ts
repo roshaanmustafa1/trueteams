@@ -36,11 +36,14 @@ function validate(
     throw new ValidationError("The description is too long.")
   if (!accents.includes(fields.accent))
     throw new ValidationError("Choose a project color.")
+  if (fields.image && !fields.image.startsWith("data:image/"))
+    throw new ValidationError("That picture is not valid.")
   const members = fields.members && [...new Set(fields.members)]
   return {
     name,
     description,
     accent: fields.accent,
+    ...(fields.image !== undefined && { image: fields.image }),
     ...(members && { members }),
   }
 }

@@ -6,11 +6,18 @@ import { Card } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
 import { useTranslation } from "react-i18next"
 
-export function Deadlines({ compact = false }: { compact?: boolean }) {
+export function Deadlines({
+  compact = false,
+  only,
+}: {
+  compact?: boolean
+  /** Shows one project's tasks. */
+  only?: string | undefined
+}) {
   const { t: tr } = useTranslation()
   const { data, open, navigate } = useWorkspace()
   const tasks = data.tasks
-    .filter((t) => !t.done)
+    .filter((t) => !t.done && (!only || t.project === only))
     .sort((a, b) => a.due.localeCompare(b.due))
   return (
     <Card
@@ -35,7 +42,7 @@ export function Deadlines({ compact = false }: { compact?: boolean }) {
             onClick={() => open(t)}
             className="flex w-full cursor-pointer items-center gap-3 border-t py-3 text-start text-sm hover:text-primary"
           >
-            <span className="grid w-11 shrink-0 place-items-center rounded-lg bg-muted py-1 font-semibold">
+            <span className="grid w-11 shrink-0 place-items-center rounded-xl bg-muted py-1 font-semibold">
               <span className="text-xs font-normal text-muted-foreground uppercase">
                 {date.toLocaleDateString(currentLocale(), { month: "short" })}
               </span>

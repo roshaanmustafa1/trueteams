@@ -66,7 +66,7 @@ async function signUp(name) {
 test("accounts, roles, tenancy, work and records", async () => {
   assert.equal((await call(null, "GET", "/health")).status, 200)
   const owner = await signUp("owner")
-  const viewer = await signUp("viewer")
+  const member = await signUp("member")
   const outsider = await signUp("outsider")
   const org = await call(owner, "POST", "/api/auth/organization/create", {
     name: "Acme",
@@ -75,16 +75,19 @@ test("accounts, roles, tenancy, work and records", async () => {
   assert.equal(org.status, 200, JSON.stringify(org.data))
   const ws = "/api/v1/workspaces/" + org.data.id
 
-  const invite = await call(
-    owner,
-    "POST",
-    "/api/auth/organization/invite-member",
-    { email: viewer.email, role: "viewer", organizationId: org.data.id }
-  )
+  const inviteAs = (role) =>
+    call(owner, "POST", "/api/auth/organization/invite-member", {
+      email: member.email,
+      role,
+      organizationId: org.data.id,
+    })
+  const removed = await inviteAs("viewer")
+  assert.equal(removed.status, 400, JSON.stringify(removed.data))
+  const invite = await inviteAs("member")
   assert.equal(invite.status, 200, JSON.stringify(invite.data))
   assert.ok(
     mails.some(
-      (m) => m.to === viewer.email && m.text.includes("/accept-invitation?id=")
+      (m) => m.to === member.email && m.text.includes("/accept-invitation?id=")
     )
   )
   const stolen = await call(
@@ -95,7 +98,7 @@ test("accounts, roles, tenancy, work and records", async () => {
   )
   assert.ok(stolen.status >= 400, "another user cannot accept")
   const accepted = await call(
-    viewer,
+    member,
     "POST",
     "/api/auth/organization/accept-invitation",
     { invitationId: invite.data.id }
@@ -122,7 +125,7 @@ test("accounts, roles, tenancy, work and records", async () => {
     403
   )
   assert.equal(
-    (await call(viewer, "POST", ws + "/projects", { name: "Nope" })).status,
+    (await call(member, "POST", ws + "/projects", { name: "Nope" })).status,
     403
   )
   const project = await call(owner, "POST", ws + "/projects", { name: "Site" })
@@ -140,7 +143,7 @@ test("accounts, roles, tenancy, work and records", async () => {
     ).status,
     400
   )
-  assert.equal((await call(viewer, "GET", ws + "/projects")).data.length, 1)
+  assert.equal((await call(member, "GET", ws + "/projects")).data.length, 1)
 
   const input = {
     title: "Homepage",
@@ -168,7 +171,6 @@ test("accounts, roles, tenancy, work and records", async () => {
       .status,
     400
   )
-  assert.equal((await call(viewer, "POST", ws + "/tasks", input)).status, 403)
   const patched = await call(owner, "PATCH", ws + "/tasks/" + a.data.id, {
     version: 1,
     due: "2027-01-01",
@@ -193,7 +195,7 @@ test("accounts, roles, tenancy, work and records", async () => {
     ).status,
     200
   )
-  const list = await call(viewer, "GET", ws + "/tasks?pageSize=1")
+  const list = await call(member, "GET", ws + "/tasks?pageSize=1")
   assert.deepEqual([list.data.total, list.data.items[0].title], [2, "Footer"])
   assert.equal(
     (
@@ -233,16 +235,12 @@ test("accounts, roles, tenancy, work and records", async () => {
   assert.ok(mails.some((m) => m.subject.startsWith("Reset")))
   const t1 = ws + "/tasks/" + a.data.id
   assert.equal(
-    (await call(viewer, "POST", t1 + "/comments", { text: "no" })).status,
-    403
-  )
-  assert.equal(
     (await call(owner, "POST", t1 + "/comments", { text: "Looks good" }))
       .status,
     201
   )
   assert.equal(
-    (await call(viewer, "GET", t1 + "/comments")).data[0].authorId,
+    (await call(member, "GET", t1 + "/comments")).data[0].authorId,
     owner.id
   )
   assert.equal(
@@ -275,7 +273,7 @@ test("accounts, roles, tenancy, work and records", async () => {
     204
   )
   await call(owner, "POST", t1 + "/move", { stage: "Done" })
-  const notes = (await call(viewer, "GET", ws + "/notifications")).data
+  const notes = (await call(member, "GET", ws + "/notifications")).data
   assert.equal(notes.items[0].action, "completed")
   assert.equal(
     (await call(owner, "GET", ws + "/notifications")).data.total,
@@ -284,18 +282,18 @@ test("accounts, roles, tenancy, work and records", async () => {
   )
   assert.equal(
     (
-      await call(viewer, "PATCH", ws + "/notifications/" + notes.items[0].id, {
+      await call(member, "PATCH", ws + "/notifications/" + notes.items[0].id, {
         read: true,
       })
     ).data.read,
     true
   )
   assert.equal(
-    (await call(viewer, "POST", ws + "/notifications/read-all")).status,
+    (await call(member, "POST", ws + "/notifications/read-all")).status,
     204
   )
   assert.ok(
-    (await call(viewer, "GET", ws + "/notifications")).data.items.every(
+    (await call(member, "GET", ws + "/notifications")).data.items.every(
       (n) => n.read
     )
   )
@@ -316,7 +314,6 @@ test("accounts, roles, tenancy, work and records", async () => {
     { title: "Notes", projectId: pid },
     201
   )
-  await ok(viewer, "POST", ws + "/documents", { title: "x" }, 403)
   await ok(owner, "PATCH", ws + "/documents/" + doc.id, {
     version: 1,
     body: "hello",
@@ -329,7 +326,7 @@ test("accounts, roles, tenancy, work and records", async () => {
     409
   )
   assert.equal(
-    (await ok(viewer, "GET", ws + "/documents?query=hello")).total,
+    (await ok(member, "GET", ws + "/documents?query=hello")).total,
     1
   )
   await ok(
@@ -361,11 +358,11 @@ test("accounts, roles, tenancy, work and records", async () => {
     { taskId: a.data.id, day: "2026-12-18", minutes: 0 },
     400
   )
-  await ok(viewer, "DELETE", ws + "/time-entries/" + entry.id, undefined, 403)
+  await ok(member, "DELETE", ws + "/time-entries/" + entry.id, undefined, 403)
   await ok(owner, "POST", ws + "/timer", { taskId: a.data.id }, 201)
   await ok(owner, "POST", ws + "/timer", { taskId: a.data.id }, 409)
   assert.equal((await ok(owner, "GET", ws + "/timer")).timer.taskId, a.data.id)
-  assert.equal((await ok(viewer, "GET", ws + "/timer")).timer, null)
+  assert.equal((await ok(member, "GET", ws + "/timer")).timer, null)
   assert.equal(
     (await ok(owner, "POST", ws + "/timer/stop", { day: "2026-12-18" }, 201))
       .minutes,
@@ -439,7 +436,7 @@ test("accounts, roles, tenancy, work and records", async () => {
     status: "Resolved",
   })
   assert.equal(
-    (await ok(viewer, "GET", ws + "/issues?status=Resolved")).total,
+    (await ok(member, "GET", ws + "/issues?status=Resolved")).total,
     1
   )
   const test = await ok(
@@ -459,7 +456,7 @@ test("accounts, roles, tenancy, work and records", async () => {
   )
   await ok(owner, "DELETE", ws + "/test-cases/" + test.id, undefined, 204)
   const report = await ok(
-    viewer,
+    member,
     "GET",
     ws + "/reports/summary?today=2027-02-01"
   )
@@ -486,7 +483,7 @@ test("accounts, roles, tenancy, work and records", async () => {
   // A project's own lists: managers add them, and only its cards can use them.
   const board = await call(owner, "POST", ws + "/projects", { name: "Lists" })
   const lists = ws + "/projects/" + board.data.id + "/lists"
-  assert.equal((await call(viewer, "POST", lists, { name: "QA" })).status, 403)
+  assert.equal((await call(member, "POST", lists, { name: "QA" })).status, 403)
   assert.equal((await call(owner, "POST", lists, { name: "done" })).status, 409)
   const listed = await call(owner, "POST", lists, { name: "Blocked" })
   assert.equal(listed.status, 201, JSON.stringify(listed.data))
@@ -515,6 +512,19 @@ test("accounts, roles, tenancy, work and records", async () => {
   assert.equal((await call(owner, "POST", move, { stage: "Nope" })).status, 400)
   assert.equal((await call(owner, "POST", move, { stage: "Done" })).status, 200)
 
+  // A project keeps its picture until someone changes or removes it.
+  {
+    const image = "data:image/png;base64,iVBORw0KGgo="
+    const fields = { name: "Pictured", image }
+    const made = await call(owner, "POST", ws + "/projects", fields)
+    assert.equal(made.data.image, image, JSON.stringify(made.data))
+    const url = ws + "/projects/" + made.data.id
+    const edit = (body) => call(owner, "PATCH", url, body)
+    assert.equal((await edit({ accent: "success" })).data.image, image)
+    assert.equal((await edit({ image: null })).data.image, null)
+    assert.equal((await call(owner, "DELETE", url)).status, 204)
+  }
+
   // Renaming or deleting a list moves its cards, so none are lost.
   {
     const made = await call(owner, "POST", ws + "/projects", { name: "Moves" })
@@ -530,7 +540,7 @@ test("accounts, roles, tenancy, work and records", async () => {
     })
     assert.equal(item.status, 201, JSON.stringify(item.data))
     const names = { name: "QA", newName: "Testing" }
-    assert.equal((await call(viewer, "PATCH", url, names)).status, 403)
+    assert.equal((await call(member, "PATCH", url, names)).status, 403)
     const renamed = await call(owner, "PATCH", url, names)
     assert.deepEqual(renamed.data.listOwners, { Testing: owner.id })
     const path = ws + "/tasks/" + item.data.id
@@ -544,7 +554,7 @@ test("accounts, roles, tenancy, work and records", async () => {
   {
     const url = ws + "/performance/" + owner.id
     const query = "?today=2027-01-20&offset=0"
-    assert.equal((await call(viewer, "GET", url + query)).status, 403)
+    assert.equal((await call(member, "GET", url + query)).status, 403)
     assert.equal((await call(owner, "GET", url)).status, 400)
     const report = await call(owner, "GET", url + query)
     assert.equal(report.status, 200, JSON.stringify(report.data))

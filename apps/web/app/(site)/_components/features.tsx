@@ -46,7 +46,7 @@ const modules = [
   [Paperclip, "Files", "Attach images and documents to tasks."],
   [Bell, "Notifications", "Comments, completions and updates."],
   [Search, "Search", "Press Ctrl K and jump anywhere."],
-  [ShieldCheck, "Roles", "Owner, admin, member and viewer."],
+  [ShieldCheck, "Roles", "Owner, admin and member."],
   [Share2, "WhatsApp share", "Send a task link in one press."],
   [Languages, "5 languages", "Including right-to-left Arabic."],
 ] as const

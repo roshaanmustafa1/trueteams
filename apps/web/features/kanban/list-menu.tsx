@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useConfirm } from "@/components/ui/confirm"
 import { Input } from "@/components/ui/input"
 import { useWorkspace } from "../dashboard/context"
 import { LIST_NAME_LIMIT } from "../dashboard/data/projects"
@@ -25,34 +26,37 @@ export function ListMenu({
 }) {
   const { t } = useTranslation()
   const { save } = useWorkspace()
+  const [confirm, confirmDialog] = useConfirm()
   async function remove() {
-    if (
-      !window.confirm(
-        t('Delete the list "{{name}}"? Its cards move to "To do".', { name })
-      )
-    )
-      return
-    const message = await save({ type: "delete-list", id: project, name }, true)
-    if (message) window.alert(message)
+    const yes = await confirm({
+      title: t('Delete the list "{{name}}"? Its cards move to "To do".', {
+        name,
+      }),
+      action: t("Delete"),
+    })
+    if (yes) void save({ type: "delete-list", id: project, name })
   }
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={t("List options for {{name}}", { name })}
-          />
-        }
-      >
-        <MoreHorizontal />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem onClick={onEdit}>{t("Edit")}</DropdownMenuItem>
-        <DropdownMenuItem onClick={remove}>{t("Delete")}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t("List options for {{name}}", { name })}
+            />
+          }
+        >
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onClick={onEdit}>{t("Edit")}</DropdownMenuItem>
+          <DropdownMenuItem onClick={remove}>{t("Delete")}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {confirmDialog}
+    </>
   )
 }
 
@@ -104,7 +108,7 @@ export function RenameList({
       />
       {error && <FormError className="text-xs">{error}</FormError>}
       <div className="flex gap-2">
-        <Button size="xs" type="submit" disabled={pending}>
+        <Button size="xs" type="submit" loading={pending}>
           {pending ? t("Saving…") : t("Save")}
         </Button>
         <Button

@@ -1,5 +1,8 @@
 import { useState } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { useWorkspace } from "../dashboard/context"
@@ -8,32 +11,56 @@ import { localDay } from "../dashboard/model"
 import { formatMinutes, type TimeEntry } from "../dashboard/modules"
 import { Card } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
+import { useConfirm } from "@/components/ui/confirm"
 import { RecordForm } from "./record-form"
 import { TaskTimer } from "./timer"
 import { useTranslation } from "react-i18next"
 
-export function TimeView() {
+export function TimeView({
+  only,
+}: {
+  /** Shows the time spent on one project. */
+  only: string
+}) {
   const { t: tr } = useTranslation()
   const { data, save } = useWorkspace()
+  const [confirm, confirmDialog] = useConfirm()
+  const tasks = data.tasks.filter((t) => t.project === only)
   const [week, setWeek] = useState(() => weekStart(localDay()))
   const [editing, setEditing] = useState("")
   const [timerTask, setTimerTask] = useState("")
-  const activeTask = data.timer?.task || timerTask || data.tasks[0]?.id || ""
+  const activeTask = data.timer?.task || timerTask || tasks[0]?.id || ""
+  const task = (id: string) => data.tasks.find((t) => t.id === id)
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
   const entries = data.timeEntries.filter(
-    (e) => e.day >= week && e.day <= addDays(week, 6)
+    (e) =>
+      e.day >= week &&
+      e.day <= addDays(week, 6) &&
+      task(e.task)?.project === only
   )
   const total = (list: TimeEntry[]) => list.reduce((n, e) => n + e.minutes, 0)
-  const task = (id: string) => data.tasks.find((t) => t.id === id)
-  const options = data.tasks.map((t) => ({ value: t.id, label: t.title }))
+  const options = tasks.map((t) => ({ value: t.id, label: t.title }))
+  // The running timer may belong to a task of another project.
+  const running = data.timer && task(data.timer.task)
+  const timerOptions =
+    running && !tasks.includes(running)
+      ? [{ value: running.id, label: running.title }, ...options]
+      : options
   const byProject = data.projects
     .map((p) => ({
       name: p.name,
       minutes: total(entries.filter((e) => task(e.task)?.project === p.id)),
     }))
     .filter((p) => p.minutes)
-  if (!data.tasks.length)
+  if (!tasks.length)
     return <Empty>{tr("Add a task before tracking time.")}</Empty>
+  async function remove(id: string) {
+    const yes = await confirm({
+      title: tr("Delete this time entry?"),
+      action: tr("Delete"),
+    })
+    if (yes) void save({ type: "remove", collection: "timeEntries", id })
+  }
   function form(entry?: TimeEntry) {
     return (
       <RecordForm
@@ -96,7 +123,7 @@ export function TimeView() {
               disabled={Boolean(data.timer)}
               onChange={(e) => setTimerTask(e.target.value)}
             >
-              {options.map((o) => (
+              {timerOptions.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
@@ -114,7 +141,7 @@ export function TimeView() {
           aria-label={tr("Previous week")}
           onClick={() => setWeek(addDays(week, -7))}
         >
-          <ChevronLeft />
+          <ChevronLeftIcon />
         </Button>
         <Button
           variant="outline"
@@ -128,7 +155,7 @@ export function TimeView() {
           aria-label={tr("Next week")}
           onClick={() => setWeek(addDays(week, 7))}
         >
-          <ChevronRight />
+          <ChevronRightIcon />
         </Button>
         <p role="status" className="font-semibold">
           {tr("Week of ")}
@@ -188,14 +215,7 @@ export function TimeView() {
                       <Button
                         variant="destructive"
                         size="xs"
-                        onClick={() => {
-                          if (window.confirm(tr("Delete this time entry?")))
-                            void save({
-                              type: "remove",
-                              collection: "timeEntries",
-                              id: entry.id,
-                            })
-                        }}
+                        onClick={() => void remove(entry.id)}
                       >
                         {tr("Delete")}
                       </Button>
@@ -207,6 +227,7 @@ export function TimeView() {
           </Card>
         )
       })}
+      {confirmDialog}
     </>
   )
 }

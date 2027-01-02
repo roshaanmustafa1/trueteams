@@ -2,7 +2,17 @@
 
 Status values: NOT STARTED, IN PROGRESS, BLOCKED, READY FOR REVIEW, READY FOR QA, COMPLETED.
 
+**Unnecessary rendering on the board · COMPLETED** — 31 December 2026, uncommitted on main. The independent audit passed 9 of 9 checks on the real 16-card board. Hundreds of cards, memory, network and backend load are left for the final optimization phase.
+
 **Account pages feedback · READY FOR REVIEW** — Uncommitted on review/phase-03. Browser check pending.
+
+**Moving dark background · READY FOR REVIEW** — Uncommitted on feat/pragmatic-drag-and-drop. Not checked in a browser. See HANDOFF.md.
+
+**Animated icons · READY FOR REVIEW** — Uncommitted on feat/pragmatic-drag-and-drop. Not checked in a browser. See HANDOFF.md.
+
+**Instant new cards and messages · READY FOR REVIEW** — Uncommitted on feat/pragmatic-drag-and-drop. Not checked in a browser. See HANDOFF.md.
+
+**Drag and drop stability · READY FOR REVIEW** — Uncommitted on feat/pragmatic-drag-and-drop. Touch not tested. See HANDOFF.md.
 
 **Storage management · READY FOR REVIEW** — Uncommitted on review/phase-03. See [storage](docs/devops/storage.md).
 

@@ -1,16 +1,16 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { Search as SearchIcon } from "lucide-react"
 import {
-  CheckCircle2,
-  Circle,
-  Folder,
-  Search as SearchIcon,
-} from "lucide-react"
+  CircleCheckIcon,
+  CircleIcon,
+  FolderIcon,
+} from "@/components/icons/hover-icons"
 import { DialogClose } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../context"
 import { roleName } from "../modules"
 import { Avatar } from "@/components/ui/avatar"
-import { tones } from "../tones"
+import { ProjectMark } from "../../projects/project-mark"
 import { useTranslation } from "react-i18next"
 
 const item =
@@ -52,7 +52,7 @@ function Result({
       </span>
       <kbd
         aria-hidden
-        className="rounded border bg-card px-1.5 text-xs text-muted-foreground opacity-0 group-focus-visible/item:opacity-100"
+        className="rounded bg-card px-1.5 text-xs text-muted-foreground opacity-0 shadow-soft group-focus-visible/item:opacity-100"
       >
         ↵
       </kbd>
@@ -109,7 +109,7 @@ export function Search() {
         />
         <DialogClose
           aria-label={tr("Close search")}
-          className="cursor-pointer rounded-md border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-ring"
+          className="cursor-pointer rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-ring"
         >
           Esc
         </DialogClose>
@@ -123,9 +123,9 @@ export function Search() {
             <Result
               key={p.id}
               icon={
-                <span className={cn(tile, tones[p.accent])}>
-                  <Folder className="size-4" aria-hidden />
-                </span>
+                <ProjectMark project={p} className="size-8 rounded-xl">
+                  <FolderIcon className="size-4" />
+                </ProjectMark>
               }
               title={p.name}
               detail={tr("taskCount", {
@@ -142,9 +142,9 @@ export function Search() {
               icon={
                 <span className={cn(tile, "bg-muted text-muted-foreground")}>
                   {t.done ? (
-                    <CheckCircle2 className="size-4 text-success" aria-hidden />
+                    <CircleCheckIcon className="size-4 text-success" />
                   ) : (
-                    <Circle className="size-4" aria-hidden />
+                    <CircleIcon className="size-4" />
                   )}
                 </span>
               }
@@ -153,7 +153,7 @@ export function Search() {
                 (data.projects.find((p) => p.id === t.project)?.name ??
                   tr("Task")) +
                 " · " +
-                t.stage
+                tr(t.stage)
               }
               onClick={() => open(t)}
             />

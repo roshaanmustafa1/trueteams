@@ -15,6 +15,7 @@ import {
 } from "../dist/health.controller.js"
 import { RecordsController } from "../dist/records/records.controller.js"
 import { SnapshotController } from "../dist/snapshot.controller.js"
+import { BackgroundsController } from "../dist/work/backgrounds.controller.js"
 import { CollaborationController } from "../dist/work/collaboration.controller.js"
 import { WorkController } from "../dist/work/work.controller.js"
 
@@ -23,6 +24,7 @@ const database = process.env.TEST_DATABASE_URL
 const run = Date.now().toString(36)
 const WS = "/api/v1/workspaces/:workspaceId"
 const PNG = Buffer.from("\x89PNG\r\n\x1a\n-not-really-", "latin1")
+const WEBP = Buffer.from("RIFF\0\0\0\0WEBP-not-really-", "latin1")
 
 const schemaNames = new Map(
   Object.entries(contracts).map(([name, value]) => [value, name])
@@ -34,6 +36,7 @@ const routes = [
   CollaborationController,
   RecordsController,
   SnapshotController,
+  BackgroundsController,
 ].flatMap((controller) => {
   const root = Reflect.getMetadata("path", controller)
   return Object.getOwnPropertyNames(controller.prototype).flatMap((name) => {
@@ -57,9 +60,10 @@ const routes = [
   })
 })
 const scoped = routes.filter((route) => route.path.startsWith(WS + "/"))
-const files = new Set([
-  "GET " + WS + "/messages/:id/attachment",
-  "GET " + WS + "/tasks/:taskId/attachments/:id",
+const files = new Map([
+  ["GET " + WS + "/messages/:id/attachment", ["image/png", PNG]],
+  ["GET " + WS + "/tasks/:taskId/attachments/:id", ["image/png", PNG]],
+  ["GET " + WS + "/backgrounds/:id", ["image/webp", WEBP]],
 ])
 
 let app
@@ -80,7 +84,7 @@ before(async () => {
   )
   await app.listen(0, "127.0.0.1")
   base = "http://127.0.0.1:" + app.getHttpServer().address().port
-  for (const name of ["owner", "member", "viewer", "outsider"]) {
+  for (const name of ["owner", "member", "outsider"]) {
     const email = name + ".contract." + run + "@example.com"
     const made = await call(null, "POST", "/api/auth/sign-up/email", {
       name,
@@ -103,20 +107,18 @@ before(async () => {
     "/api/auth/organization/create",
     { name: "Contracts", slug: "contracts-" + run }
   )
-  for (const role of ["member", "viewer"]) {
-    const invited = await call(
-      people.owner,
-      "POST",
-      "/api/auth/organization/invite-member",
-      { email: people[role].email, role, organizationId: data.id }
-    )
-    await call(
-      people[role],
-      "POST",
-      "/api/auth/organization/accept-invitation",
-      { invitationId: invited.data.id }
-    )
-  }
+  const invited = await call(
+    people.owner,
+    "POST",
+    "/api/auth/organization/invite-member",
+    { email: people.member.email, role: "member", organizationId: data.id }
+  )
+  await call(
+    people.member,
+    "POST",
+    "/api/auth/organization/accept-invitation",
+    { invitationId: invited.data.id }
+  )
   ws = "/api/v1/workspaces/" + data.id
 })
 after(() => app?.close())
@@ -209,6 +211,7 @@ const answers = new Map(
     "GET " + WS + "/messages/recent",
     "GET " + WS + "/tasks/:taskId/comments",
     "GET " + WS + "/tasks/:taskId/subtasks",
+    "GET " + WS + "/backgrounds",
   ].map((key) => [key, "array"])
 )
 
@@ -226,10 +229,11 @@ test("every route gives its documented success", async () => {
     const label = found.key + " " + res.bytes.toString("utf8", 0, 300)
     assert.equal(res.status, found.status, label)
     left.delete(found.key)
-    if (files.has(found.key)) {
-      assert.equal(res.type, "image/png", label)
+    const file = files.get(found.key)
+    if (file) {
+      assert.equal(res.type, file[0], label)
       assert.match(res.headers.get("content-disposition"), /^attachment;/)
-      assert.deepEqual(res.bytes, PNG)
+      assert.deepEqual(res.bytes, file[1])
       return
     }
     if (found.status === 204) {
@@ -314,6 +318,13 @@ test("every route gives its documented success", async () => {
   const status = await ok(member, "POST", "messages/status", [], { chat: {} })
   assert.equal(status.presence[member.id].online, true)
 
+  const picture = { data: WEBP.toString("base64") }
+  const background = await ok(member, "POST", "backgrounds", [], picture)
+  assert.equal(background.type, "image/webp")
+  assert.deepEqual(await ok(member, "GET", "backgrounds"), [background])
+  await ok(member, "GET", "backgrounds/:id", [background.id])
+  await ok(member, "DELETE", "backgrounds/:id", [background.id])
+
   const news = await ok(owner, "GET", "notifications")
   await ok(owner, "PATCH", "notifications/:id", [news.items[0].id], {
     read: true,
@@ -378,8 +389,44 @@ test("every route gives its documented success", async () => {
   assert.deepEqual([...left], [])
 })
 
+test("backgrounds are private, and three at most", async () => {
+  const { owner, member } = people
+  const url = ws + "/backgrounds"
+  const body = { data: WEBP.toString("base64") }
+  // All at once, so a race cannot slip a fourth one in.
+  const made = await Promise.all(
+    [1, 2, 3, 4, 5].map(() => call(member, "POST", url, body))
+  )
+  assert.deepEqual(made.map((r) => r.status).sort(), [201, 201, 201, 400, 400])
+  const kept = (await call(member, "GET", url)).data
+  assert.equal(kept.length, 3)
+  assert.deepEqual((await call(owner, "GET", url)).data, [])
+  const one = url + "/" + kept[0].id
+  refused(await call(owner, "GET", one), 404, "not_found", "another person")
+  refused(await call(owner, "DELETE", one), 404, "not_found", "another person")
+  const file = await call(member, "GET", one)
+  assert.match(file.headers.get("cache-control"), /^private/)
+  // Larger than other bodies may be, up to its own limit.
+  await call(member, "DELETE", one)
+  const padded = (size) => ({
+    data: Buffer.concat([WEBP, Buffer.alloc(size - WEBP.length)]).toString(
+      "base64"
+    ),
+  })
+  const most = contracts.BACKGROUND_BYTES
+  refused(
+    await call(member, "POST", url, padded(most + 1)),
+    400,
+    "invalid_request",
+    "too large"
+  )
+  assert.equal((await call(member, "POST", url, padded(most))).status, 201)
+  for (const { id } of (await call(member, "GET", url)).data)
+    assert.equal((await call(member, "DELETE", url + "/" + id)).status, 204)
+})
+
 test("nobody gets in without a session, membership and permission", async () => {
-  const { owner, member, viewer, outsider } = people
+  const { owner, member, outsider } = people
   await Promise.all(
     scoped.map(async ({ key, method, path, access }) => {
       const url = fill(path)
@@ -400,7 +447,6 @@ test("nobody gets in without a session, membership and permission", async () => 
           "forbidden",
           key
         )
-      if (access !== "read") refused(await as(viewer), 403, "forbidden", key)
       if (access === "manage") refused(await as(member), 403, "forbidden", key)
     })
   )
@@ -419,6 +465,7 @@ const bodies = {
   "POST comments": { text: "A" },
   "POST subtasks": { title: "A" },
   "POST attachments": { name: "a", data: "aGk=" },
+  "POST backgrounds": { data: "aGk=" },
 }
 function validBody(method, path) {
   const names = path.split("/").filter((part) => !part.startsWith(":"))
@@ -477,6 +524,13 @@ test("bodies and queries are checked field by field", async () => {
     ["POST", "projects", { name: "  " }],
     ["POST", "projects", { name: "x".repeat(61) }],
     ["POST", "projects", { name: "A", accent: "pink" }],
+    ["POST", "projects", { name: "A", image: "https://example.com/a.png" }],
+    ["POST", "projects", { name: "A", image: "data:image/svg+xml;base64,AA" }],
+    [
+      "POST",
+      "projects",
+      { name: "A", image: "data:image/png;base64," + "A".repeat(60_000) },
+    ],
     ["POST", "projects", { name: "A", extra: 1 }],
     ["POST", "projects", { name: "A", memberIds: ["nope"] }],
     ["POST", "projects", { name: "nul\0" }],
@@ -500,6 +554,11 @@ test("bodies and queries are checked field by field", async () => {
     ["POST", "tasks/" + made.id + "/comments", { text: long }],
     ["POST", "tasks/" + made.id + "/attachments", { name: "a", data: "!" }],
     ["POST", "tasks/" + made.id + "/attachments", { name: "", data: "aGk=" }],
+    ["POST", "backgrounds", {}],
+    ["POST", "backgrounds", { data: "!" }],
+    // Text and PNG: the app converts pictures before it sends them.
+    ["POST", "backgrounds", { data: "aGk=" }],
+    ["POST", "backgrounds", { data: PNG.toString("base64") }],
     ["POST", "messages", {}],
     ["POST", "messages", { text: "a", to: "nope" }],
     ["POST", "messages", { text: "a", to: owner.id }],

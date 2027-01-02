@@ -1,18 +1,28 @@
-import { ArrowUpRight, Globe, Smartphone, Megaphone } from "lucide-react"
+import { panel } from "@/components/ui/panel"
+import {
+  ArrowUpRightIcon,
+  GlobeIcon,
+  SmartphoneIcon,
+  MegaphoneIcon,
+} from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../context"
-import { tones } from "../tones"
+import { ProjectMark } from "../../projects/project-mark"
 import { useTranslation } from "react-i18next"
 
-const icons = { success: Globe, info: Smartphone, warning: Megaphone }
+const icons = {
+  success: GlobeIcon,
+  info: SmartphoneIcon,
+  warning: MegaphoneIcon,
+}
 export function Projects() {
   const { t: tr } = useTranslation()
   const { data, navigate } = useWorkspace()
   const active = data.projects.filter((p) => !p.archived)
   if (!active.length)
     return (
-      <section className="space-y-3 rounded-2xl border bg-card p-5 text-sm shadow-panel">
+      <section className={cn(panel, "space-y-3 p-5 text-sm")}>
         <h2 className="font-semibold">{tr("No projects yet")}</h2>
         <p className="text-muted-foreground">
           {tr("Create a project to start planning tasks.")}
@@ -39,19 +49,17 @@ export function Projects() {
           <button
             key={project.id}
             onClick={() => navigate({ project: project.id })}
-            className="group min-w-0 cursor-pointer space-y-4 rounded-2xl border bg-card p-5 text-start shadow-panel hover:border-ring motion-safe:transition-colors"
+            className={cn(
+              panel,
+              "group min-w-0 cursor-pointer space-y-4 p-5 text-start hover:shadow-raised motion-safe:transition-shadow"
+            )}
           >
             <span className="flex items-center gap-3">
-              <span
-                className={cn(
-                  "grid size-10 shrink-0 place-items-center rounded-lg",
-                  tones[project.accent]
-                )}
-              >
+              <ProjectMark project={project} className="size-10 rounded-xl">
                 <Icon className="size-5" />
-              </span>
+              </ProjectMark>
               <span className="text-sm font-semibold">{project.name}</span>
-              <ArrowUpRight className="ms-auto size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
+              <ArrowUpRightIcon className="ms-auto size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
             </span>
             <span className="block space-y-2">
               <span className="flex items-center justify-between text-xs text-muted-foreground">

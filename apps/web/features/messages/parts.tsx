@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 import type { Dashboard, Member, Project } from "../dashboard/model"
 import { roleName } from "../dashboard/modules"
 import { Avatar } from "@/components/ui/avatar"
-import { tones } from "../dashboard/tones"
+import { ProjectMark } from "../projects/project-mark"
 import type { Chat } from "./data"
 import { PresenceDot, type Presence } from "./status"
 
@@ -40,7 +40,9 @@ export type Contact = {
 }
 
 /** Everyone the viewer can write to: people, then the team and its projects. */
-export function contacts(data: Dashboard) {
+export function contacts(
+  data: Pick<Dashboard, "members" | "viewer" | "projects">
+) {
   const people: Contact[] = data.members
     .filter((m) => m.id !== data.viewer.id)
     .map((member) => ({
@@ -83,16 +85,23 @@ export function ContactAvatar({
         <PresenceDot online={presence?.online ?? false} />
       </span>
     )
-  const Icon = contact.project ? Folder : Users
+  if (contact.project)
+    return (
+      <ProjectMark
+        project={contact.project}
+        className={cn("rounded-full", className)}
+      >
+        <Folder className="size-2/5" />
+      </ProjectMark>
+    )
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center rounded-full text-white",
-        contact.project ? tones[contact.project.accent] : "bg-primary",
+        "grid shrink-0 place-items-center rounded-full bg-primary text-white",
         className
       )}
     >
-      <Icon className="size-2/5" aria-hidden />
+      <Users className="size-2/5" aria-hidden />
     </span>
   )
 }

@@ -7,6 +7,7 @@ import { localDay } from "../dashboard/model"
 import { canManage, inviteRoles, roleName } from "../dashboard/modules"
 import { MemberButton } from "../dashboard/member-button"
 import { Card } from "@/components/ui/card"
+import { useConfirm } from "@/components/ui/confirm"
 import { Empty } from "@/components/ui/empty"
 import { MemberPerformance } from "./member-performance"
 import { RecordForm } from "./record-form"
@@ -18,8 +19,10 @@ export function TeamView() {
   const [expanded, setExpanded] = useState("")
   const [copied, setCopied] = useState("")
   const [uncopied, setUncopied] = useState("")
+  const [revoking, setRevoking] = useState("")
   const [measured, setMeasured] = useState("")
   const measuredMember = data.members.find((m) => m.id === measured)
+  const [confirm, confirmDialog] = useConfirm()
   const manages = canManage(data.viewer.role)
   return (
     <>
@@ -108,7 +111,8 @@ export function TeamView() {
           </p>
           <RecordForm
             label={tr("Invite a person")}
-            submitLabel={tr("Add pending invitation")}
+            submitLabel={tr("Send Invitation")}
+            sends
             fields={[
               {
                 name: "email",
@@ -179,22 +183,25 @@ export function TeamView() {
               <Button
                 variant="destructive"
                 size="xs"
+                loading={revoking === invitation.id}
                 aria-label={tr("Revoke invitation for {{email}}", {
                   email: invitation.email,
                 })}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      tr("Revoke the invitation for {{email}}?", {
-                        email: invitation.email,
-                      })
-                    )
-                  )
-                    save({
-                      type: "remove",
-                      collection: "invitations",
-                      id: invitation.id,
-                    })
+                onClick={async () => {
+                  const yes = await confirm({
+                    title: tr("Revoke the invitation for {{email}}?", {
+                      email: invitation.email,
+                    }),
+                    action: tr("Revoke"),
+                  })
+                  if (!yes) return
+                  setRevoking(invitation.id)
+                  await save({
+                    type: "remove",
+                    collection: "invitations",
+                    id: invitation.id,
+                  })
+                  setRevoking("")
                 }}
               >
                 {tr("Revoke")}
@@ -215,6 +222,7 @@ export function TeamView() {
           </Empty>
         )}
       </Card>
+      {confirmDialog}
     </>
   )
 }

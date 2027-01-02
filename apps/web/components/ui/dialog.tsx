@@ -1,8 +1,10 @@
 "use client"
 
 import { Dialog as Primitive } from "@base-ui/react/dialog"
-import { Folder, X } from "lucide-react"
+import { Folder } from "lucide-react"
+import { XIcon } from "@/components/icons/hover-icons"
 import type { ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 import { Button } from "./button"
 import { cn } from "@/lib/utils"
 
@@ -27,12 +29,13 @@ export function DialogContent({
   /** A large title on a tinted band, the description as a tag across it. */
   banner?: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <Primitive.Portal>
       <Primitive.Backdrop className="fixed inset-0 z-40 bg-scrim/60 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-400" />
       <Primitive.Popup
         className={cn(
-          "fixed inset-x-4 top-1/2 z-50 mx-auto max-h-5/6 max-w-md -translate-y-1/2 overflow-auto rounded-3xl border bg-popover p-6 text-popover-foreground shadow-2xl data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-safe:transition-[opacity,scale] motion-safe:duration-400 motion-safe:ease-out",
+          "fixed inset-x-4 top-1/2 z-50 mx-auto max-h-5/6 max-w-md -translate-y-1/2 overflow-auto rounded-3xl bg-popover p-6 text-popover-foreground shadow-raised data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-safe:transition-[opacity,scale] motion-safe:duration-400 motion-safe:ease-out",
           bare &&
             "top-[12vh] max-w-xl translate-y-0 overflow-hidden rounded-2xl p-0 shadow-raised",
           className
@@ -61,7 +64,7 @@ export function DialogContent({
               bare
                 ? "sr-only"
                 : banner
-                  ? "flex w-fit max-w-full items-center gap-2 rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground"
+                  ? "flex w-fit max-w-full items-center gap-2 rounded-full bg-button px-3 py-1 text-sm font-semibold text-button-foreground"
                   : "mt-2 mb-6 text-sm leading-6 text-muted-foreground"
             }
           >
@@ -76,12 +79,12 @@ export function DialogContent({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Close dialog"
+                aria-label={t("Close dialog")}
                 className="absolute end-4 top-4"
               />
             }
           >
-            <X aria-hidden />
+            <XIcon />
           </Primitive.Close>
         )}
       </Primitive.Popup>

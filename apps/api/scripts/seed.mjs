@@ -62,7 +62,6 @@ async function seed() {
   for (const [role, name] of [
     ["owner", "Sample Owner"],
     ["member", "Sample Member"],
-    ["viewer", "Sample Viewer"],
   ]) {
     const email = "sample." + role + "@example.com"
     const person =
@@ -74,7 +73,7 @@ async function seed() {
       )
     people[role] = { ...person, email }
   }
-  const { owner, member, viewer } = people
+  const { owner, member } = people
 
   const mine = await ok(owner, "GET", "/api/auth/organization/list")
   if (mine.some((w) => w.name === "Sample workspace"))
@@ -84,20 +83,15 @@ async function seed() {
     name: "Sample workspace",
     slug: "sample-" + Date.now().toString(36),
   })
-  for (const [role, person] of [
-    ["member", member],
-    ["viewer", viewer],
-  ]) {
-    const invitation = await ok(
-      owner,
-      "POST",
-      "/api/auth/organization/invite-member",
-      { email: person.email, role, organizationId: org.id }
-    )
-    await ok(person, "POST", "/api/auth/organization/accept-invitation", {
-      invitationId: invitation.id,
-    })
-  }
+  const invitation = await ok(
+    owner,
+    "POST",
+    "/api/auth/organization/invite-member",
+    { email: member.email, role: "member", organizationId: org.id }
+  )
+  await ok(member, "POST", "/api/auth/organization/accept-invitation", {
+    invitationId: invitation.id,
+  })
 
   const ws = "/api/v1/workspaces/" + org.id
   const project = (name, accent) =>
@@ -153,7 +147,7 @@ async function seed() {
   console.log(
     "Sample data created. Sign in as " +
       owner.email +
-      " (also sample.member@ and sample.viewer@) with your SEED_PASSWORD."
+      " (also sample.member@) with your SEED_PASSWORD."
   )
 }
 

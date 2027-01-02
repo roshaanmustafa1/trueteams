@@ -3,16 +3,14 @@ import { useState, type FormEvent } from "react"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
-import { useWorkspace } from "../dashboard/context"
+import { useActions } from "../dashboard/context"
 import { LIST_NAME_LIMIT } from "../dashboard/data/projects"
 import { useTranslation } from "react-i18next"
 
-/** Adds a column of its own to one project's board. */
+/** Adds a column of its own to the project's board. */
 export function AddList({ project }: { project: string }) {
   const { t } = useTranslation()
-  const { data, save } = useWorkspace()
-  const projects = data.projects.filter((p) => !p.archived)
+  const { save } = useActions()
   const [adding, setAdding] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -28,7 +26,7 @@ export function AddList({ project }: { project: string }) {
     const message = await save(
       {
         type: "add-list",
-        id: project || String(form.get("project")),
+        id: project,
         name: String(form.get("name")),
       },
       true
@@ -39,16 +37,23 @@ export function AddList({ project }: { project: string }) {
   }
   if (!adding)
     return (
-      <Button
-        size="xs"
-        variant="outline"
-        className="self-start justify-self-start px-3"
-        disabled={!projects.length}
-        onClick={() => setAdding(true)}
-      >
-        <Plus />
-        {t("Add Another List")}
-      </Button>
+      // As wide as the open button, so the board does not grow under the mouse.
+      <div className="min-w-44 self-start">
+        <Button
+          size="xs"
+          variant="outline"
+          className="group/add gap-0 px-[5px]"
+          onClick={() => setAdding(true)}
+        >
+          <Plus aria-hidden />
+          {/* Slides open on hover or keyboard focus; always read aloud. */}
+          <span className="grid grid-cols-[0fr] opacity-0 group-hover/add:grid-cols-[1fr] group-hover/add:opacity-100 group-focus-visible/add:grid-cols-[1fr] group-focus-visible/add:opacity-100 motion-safe:transition-[grid-template-columns,opacity] motion-safe:duration-200 motion-safe:ease-out">
+            <span className="overflow-hidden">
+              <span className="px-1.5">{t("Add Another List")}</span>
+            </span>
+          </span>
+        </Button>
+      </div>
     )
   return (
     <form
@@ -57,7 +62,7 @@ export function AddList({ project }: { project: string }) {
       onKeyDown={(event) => {
         if (event.key === "Escape" && !pending) close()
       }}
-      className="grid w-64 gap-2 self-start rounded-2xl border bg-card p-2.5 shadow-xs motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
+      className="grid w-64 gap-2 self-start rounded-2xl bg-card p-2.5 shadow-soft motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in"
     >
       <Input
         name="name"
@@ -68,18 +73,9 @@ export function AddList({ project }: { project: string }) {
         maxLength={LIST_NAME_LIMIT}
         autoFocus
       />
-      {!project && (
-        <Select name="project" aria-label={t("Project for this list")}>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
-      )}
       {error && <FormError>{error}</FormError>}
       <div className="flex gap-2">
-        <Button size="xs" type="submit" disabled={pending}>
+        <Button size="xs" type="submit" loading={pending}>
           {pending ? t("Adding…") : t("Add list")}
         </Button>
         <Button

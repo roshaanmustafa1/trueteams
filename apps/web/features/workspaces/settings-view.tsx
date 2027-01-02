@@ -1,5 +1,7 @@
+import { FormError } from "@/components/ui/form-error"
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm"
 import { Input } from "@/components/ui/input"
 import { StatCard } from "@/components/ui/stat-card"
 import { connected } from "../api/client"
@@ -23,9 +25,14 @@ function NameForm({
   const [name, setName] = useState(initial)
   const [message, setMessage] = useState("")
   const [failed, setFailed] = useState(false)
+  const [pending, setPending] = useState(false)
   async function handle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
+    setPending(true)
+    setMessage("")
     const error = await submit(name)
+    setPending(false)
     setFailed(error !== null)
     setMessage(error ?? "Saved.")
   }
@@ -38,13 +45,14 @@ function NameForm({
             required
             maxLength={60}
             value={name}
+            readOnly={pending}
             onChange={(event) => {
               setName(event.target.value)
               setMessage("")
             }}
           />
         </label>
-        <Button type="submit" disabled={!name.trim()}>
+        <Button type="submit" loading={pending} disabled={!name.trim()}>
           {action}
         </Button>
       </div>
@@ -67,13 +75,22 @@ export function SettingsView() {
   const { data, createWorkspace, renameWorkspace, deleteWorkspace } =
     useWorkspace()
   const [error, setError] = useState("")
+  const [deleting, setDeleting] = useState(false)
+  const [confirm, confirmDialog] = useConfirm()
   const sample = isSeedWorkspace(data.workspace.id)
   async function remove() {
     const question = tr(
       'Delete the workspace "{{name}}" with all of its projects and tasks? This cannot be undone.',
       { name: data.workspace.name }
     )
-    if (window.confirm(question)) setError((await deleteWorkspace()) ?? "")
+    const yes = await confirm({
+      title: question,
+      action: tr("Delete workspace"),
+    })
+    if (!yes) return
+    setDeleting(true)
+    setError((await deleteWorkspace()) ?? "")
+    setDeleting(false)
   }
   return (
     <>
@@ -130,16 +147,18 @@ export function SettingsView() {
                     "Removes this workspace, its projects and its tasks from this browser."
                   )}
           </p>
-          <Button variant="destructive" disabled={sample} onClick={remove}>
+          <Button
+            variant="destructive"
+            loading={deleting}
+            disabled={sample}
+            onClick={remove}
+          >
             <span>{tr("Delete workspace")}</span>
           </Button>
-          {error && (
-            <p role="alert" className="w-full text-destructive">
-              {error}
-            </p>
-          )}
+          {error && <FormError className="w-full">{error}</FormError>}
         </div>
       </SettingsSection>
+      {confirmDialog}
     </>
   )
 }

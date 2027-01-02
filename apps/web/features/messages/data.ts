@@ -48,7 +48,7 @@ export interface MessagesProvider {
     chat: Chat,
     body: string,
     file?: File
-  ): Promise<void>
+  ): Promise<Message>
   /** The bytes of a message's attachment. */
   file(workspace: string, messageId: string): Promise<Blob>
 }
@@ -116,11 +116,12 @@ const api: MessagesProvider = {
       name: file.name.slice(0, 200),
       data: base64Of(await readDataUrl(file)),
     }
-    await confirmWrite(
+    const saved = await confirmWrite(
       requestJson(base(workspace), messageSchema, {
         body: { text: body, ...audience, ...(attachment && { attachment }) },
       })
     )
+    return toMessage(saved)
   },
 }
 
@@ -199,6 +200,7 @@ const demo: MessagesProvider = {
       key,
       JSON.stringify([...readDemo(key), message].slice(-200))
     )
+    return message
   },
 }
 

@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { FormError } from "@/components/ui/form-error"
 import { Reveal } from "@/components/ui/reveal"
 import { useState } from "react"
-import { ArrowDown, ArrowUp } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon } from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { useToast } from "@/components/ui/toast"
@@ -178,14 +178,14 @@ export function TaskTable({ project }: { project?: string | undefined }) {
           }
           onClick={() => setSort({ ...sort, descending: !sort.descending })}
         >
-          {sort.descending ? <ArrowDown /> : <ArrowUp />}
+          {sort.descending ? <ArrowDownIcon /> : <ArrowUpIcon />}
         </Button>
       </div>
       <Reveal open={chosen.length > 0}>
         <div
           role="group"
           aria-label={tr("Bulk actions")}
-          className="flex flex-wrap items-center gap-2 rounded-2xl border border-ring bg-card p-3 text-sm"
+          className="flex flex-wrap items-center gap-2 rounded-2xl bg-card p-3 text-sm shadow-soft"
         >
           <span className="font-medium">
             {chosen.length} {tr("selected")}
@@ -253,7 +253,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
             : tr("No tasks yet. Add one to get started.")}
         </Empty>
       ) : view.compact ? (
-        <ul className="stagger divide-y rounded-2xl border bg-card shadow-panel">
+        <ul className="stagger divide-y rounded-2xl bg-card shadow-soft">
           {rows.map((task) => (
             <li key={task.id} className="flex items-start gap-3 p-3 text-sm">
               <Checkbox
@@ -293,7 +293,7 @@ export function TaskTable({ project }: { project?: string | undefined }) {
         </ul>
       ) : (
         <div
-          className="overflow-x-auto rounded-2xl border bg-card shadow-panel"
+          className="overflow-x-auto rounded-2xl bg-card shadow-soft"
           role="region"
           aria-label={tr("Task table")}
           tabIndex={0}

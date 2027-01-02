@@ -220,7 +220,7 @@ export function requestContext(
 
 const BODY_LIMIT = 256 * 1024
 
-/** Every body stays small except the two that may carry a file. */
+/** Every body stays small except the three that may carry a file. */
 export function limitBody(
   request: ApiRequest & { method?: string; url?: string },
   response: ServerResponse,
@@ -228,7 +228,7 @@ export function limitBody(
 ): void {
   const message =
     request.method === "POST" &&
-    /^\/api\/v1\/workspaces\/[^/]+\/(messages|tasks\/[^/]+\/attachments)\/?(\?|$)/.test(
+    /^\/api\/v1\/workspaces\/[^/]+\/(messages|backgrounds|tasks\/[^/]+\/attachments)\/?(\?|$)/.test(
       request.url ?? ""
     )
   const length = Number(request.headers["content-length"] ?? 0)

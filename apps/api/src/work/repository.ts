@@ -1,5 +1,6 @@
 import type {
   ActivityRecord,
+  BackgroundRecord,
   CommentRecord,
   MessageRecord,
   ProjectRecord,
@@ -95,6 +96,20 @@ export interface WorkRepository {
     userId: string,
     messageId: string
   ): Promise<{ name: string; type: string; data: Uint8Array } | undefined>
+  /** A person's own pictures, the same in every workspace. Oldest first. */
+  listBackgrounds(userId: string): Promise<BackgroundRecord[]>
+  /** False when the person already keeps BACKGROUND_LIMIT of them. */
+  addBackground(
+    userId: string,
+    record: BackgroundRecord,
+    data: Buffer
+  ): Promise<boolean>
+  readBackground(
+    userId: string,
+    id: string
+  ): Promise<{ type: string; data: Uint8Array } | undefined>
+  /** False when there was none. */
+  deleteBackground(userId: string, id: string): Promise<boolean>
   purge(workspaceId: string): Promise<void>
 }
 export const MESSAGE_LIMIT = 200

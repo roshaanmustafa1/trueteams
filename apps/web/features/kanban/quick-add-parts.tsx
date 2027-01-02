@@ -1,7 +1,7 @@
-import { Paperclip, X } from "lucide-react"
+import { X } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { fileSize } from "@/lib/files"
+import { FileRow } from "@/components/ui/file-row"
 import { cn } from "@/lib/utils"
 import type { NewFile } from "../dashboard/model"
 
@@ -67,39 +67,31 @@ export function OptionList({
   )
 }
 
-export type Chip = { key: string; label: string; remove: () => void }
-
-/** The details chosen so far, each with a way to take it off. */
-export function ChipList({
-  chips,
-  onRemoved,
+/** A chosen detail, with a way to take it off that does not change its size. */
+export function Removable({
+  name,
+  onRemove,
+  className,
+  children,
 }: {
-  chips: Chip[]
-  onRemoved: () => void
+  name: string
+  onRemove: () => void
+  className?: string
+  children: ReactNode
 }) {
   const { t } = useTranslation()
   return (
-    <ul aria-label={t("Card details")} className="flex flex-wrap gap-1">
-      {chips.map((chip) => (
-        <li
-          key={chip.key}
-          className="flex items-center gap-1 rounded-full bg-muted py-0.5 ps-2 pe-1 text-xs"
-        >
-          {chip.label}
-          <button
-            type="button"
-            aria-label={t("Remove {{name}}", { name: chip.label })}
-            className="cursor-pointer rounded-full p-0.5 focus-visible:outline-ring"
-            onClick={() => {
-              chip.remove()
-              onRemoved()
-            }}
-          >
-            <X className="size-3" aria-hidden />
-          </button>
-        </li>
-      ))}
-    </ul>
+    <span className={cn("group/set relative flex hover:z-10", className)}>
+      {children}
+      <button
+        type="button"
+        aria-label={t("Remove {{name}}", { name })}
+        className="absolute -end-1.5 -top-1.5 grid size-4 cursor-pointer place-items-center rounded-full bg-card text-foreground opacity-0 shadow-soft group-hover/set:opacity-100 focus-visible:opacity-100 focus-visible:outline-ring touch:size-5 touch:opacity-100"
+        onClick={onRemove}
+      >
+        <X className="size-2.5" aria-hidden />
+      </button>
+    </span>
   )
 }
 
@@ -114,21 +106,11 @@ export function FileList({
   return (
     <ul aria-label={t("Files")} className="space-y-1">
       {files.map((file, index) => (
-        <li
-          key={index}
-          className="flex items-center gap-2 rounded-full border bg-card py-1 ps-3 pe-2 text-xs"
-        >
-          <Paperclip className="size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{file.name}</span>
-          <span className="text-muted-foreground">{fileSize(file.size)}</span>
-          <button
-            type="button"
-            aria-label={t("Remove {{name}}", { name: file.name })}
-            className="cursor-pointer rounded-full p-0.5 focus-visible:outline-ring"
-            onClick={() => onChange(files.filter((_, i) => i !== index))}
-          >
-            <X className="size-3" aria-hidden />
-          </button>
+        <li key={index}>
+          <FileRow
+            file={file}
+            onRemove={() => onChange(files.filter((_, i) => i !== index))}
+          />
         </li>
       ))}
     </ul>

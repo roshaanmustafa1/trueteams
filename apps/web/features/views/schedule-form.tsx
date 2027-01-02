@@ -1,4 +1,5 @@
 import { FormError } from "@/components/ui/form-error"
+import { LoaderCircle } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -68,6 +69,9 @@ export function ScheduleForm({
           aria-disabled={pending || !changed}
           className="aria-disabled:opacity-50"
         >
+          {pending && (
+            <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+          )}
           {t("Save dates")}
         </Button>
       </div>

@@ -20,13 +20,15 @@ function setPanel(params: URLSearchParams, panel: Panel) {
     if (panel.section) params.set("section", panel.section)
   }
 }
-function viewUrl(workspace: string, view: View, panel: Panel) {
+export function viewUrl(workspace: string, view: View, panel: Panel) {
   return url((params) => {
     params.delete("project")
     params.delete("view")
     params.set("workspace", workspace)
-    if (typeof view === "object") params.set("project", view.project)
-    else if (view !== "Kanban board") params.set("view", view)
+    if (typeof view === "object") {
+      params.set("project", view.project)
+      if (view.tab) params.set("view", view.tab)
+    } else if (view !== "Kanban board") params.set("view", view)
     setPanel(params, panel)
   })
 }

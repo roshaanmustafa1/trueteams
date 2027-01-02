@@ -34,6 +34,7 @@ export function toDashboard(
       name: p.name,
       description: p.description,
       accent: p.accent,
+      image: p.image,
       archived: p.archived,
       members: p.memberIds,
       lists: p.lists,

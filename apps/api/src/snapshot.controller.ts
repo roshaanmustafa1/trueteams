@@ -26,7 +26,7 @@ const ACTIVITY_LIMIT = 500
 
 /** Better Auth may store several, as "admin,member"; the strongest counts. */
 const highestRole = (stored: string) =>
-  workspaceRoles.find((role) => stored.split(",").includes(role)) ?? "viewer"
+  workspaceRoles.find((role) => stored.split(",").includes(role)) ?? "member"
 
 @Controller("api/v1/workspaces/:workspaceId")
 @UseGuards(WorkspaceGuard)

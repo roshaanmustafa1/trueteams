@@ -1,7 +1,8 @@
+import { Input } from "@/components/ui/input"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
-import { useWorkspace } from "../dashboard/context"
+import { useActions } from "../dashboard/context"
 import { chatKey, ContactAvatar, type Contact } from "./parts"
 import type { Presence } from "./status"
 
@@ -14,7 +15,7 @@ export function RecipientPicker({
   presence: Record<string, Presence>
 }) {
   const { t } = useTranslation()
-  const { openChat } = useWorkspace()
+  const { openChat } = useActions()
   const [query, setQuery] = useState("")
   const [highlight, setHighlight] = useState(0)
   const found = all.filter((c) =>
@@ -24,7 +25,7 @@ export function RecipientPicker({
   return (
     <>
       <div className="px-3 pt-3">
-        <input
+        <Input
           autoFocus
           role="combobox"
           aria-label={t("Recipient")}
@@ -34,7 +35,6 @@ export function RecipientPicker({
             found.length ? "to-" + chatKey(found[current]!.chat) : undefined
           }
           placeholder={t("Type a name")}
-          className="h-10 w-full rounded-full border border-transparent bg-muted px-4 text-sm transition-colors outline-none focus:border-primary/50 focus:bg-card"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)

@@ -1,6 +1,5 @@
-import { Reveal } from "@/components/ui/reveal"
-import { useState, type ReactNode } from "react"
-import { ChevronDown, Filter, Search, X } from "lucide-react"
+import type { ReactNode } from "react"
+import { ChevronDown, X } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,13 +7,13 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
+import { SearchInput } from "@/components/ui/search-input"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import { priorities, stagesOf } from "../dashboard/model"
 import { Avatar } from "@/components/ui/avatar"
-import { defaults, statuses, type Filters } from "./filters"
+import { activeFilters, defaults, statuses, type Filters } from "./filters"
 import { useTranslation } from "react-i18next"
 
 // Borderless inside the bar, so the bar itself is the only outline.
@@ -48,10 +47,10 @@ function FilterMenu({
       <DropdownMenuTrigger
         aria-label={label + ": " + (chosen?.label ?? t(all))}
         className={cn(
-          "flex h-8 max-w-56 cursor-pointer items-center gap-1.5 rounded-full border ps-3 pe-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted",
+          "flex h-8 max-w-56 cursor-pointer items-center gap-1.5 rounded-full border border-transparent ps-3 pe-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted",
           chosen
-            ? "border-primary/30 bg-primary/10 text-primary"
-            : "border-border bg-card hover:bg-muted"
+            ? "bg-primary/10 text-primary"
+            : "bg-card shadow-soft hover:bg-muted"
         )}
       >
         {chosen?.icon}
@@ -88,33 +87,18 @@ export function BoardToolbar({
 }) {
   const { t } = useTranslation()
   const { data } = useWorkspace()
-  const [expanded, setExpanded] = useState(false)
-  const count = [
-    filters.owner,
-    filters.priority,
-    filters.due,
-    filters.stage,
-  ].filter(Boolean).length
   const set = (name: keyof Filters) => (value: string) =>
     onChange({ ...filters, [name]: value })
-  const changed =
-    count > 0 || filters.status || filters.project || filters.query
   return (
-    <div className="rounded-2xl border bg-card p-1 shadow-xs">
+    <div className="rounded-2xl border border-transparent bg-card p-1 shadow-soft">
       <div className="flex flex-wrap items-center gap-1.5">
-        <div className="relative min-w-44 flex-1 sm:max-w-64">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            aria-label={t("Search cards")}
-            placeholder={t("Search cards")}
-            className={cn(control, "bg-muted ps-8 font-normal")}
-            value={filters.query}
-            onChange={(event) => set("query")(event.target.value)}
-          />
-        </div>
+        <SearchInput
+          label={t("Search cards")}
+          value={filters.query}
+          onChange={set("query")}
+          className="min-w-44 flex-1 sm:max-w-64"
+          inputClassName={cn(control, "bg-muted font-normal")}
+        />
         <span
           aria-hidden
           className="mx-0.5 hidden h-4 w-px bg-border sm:block"
@@ -137,22 +121,51 @@ export function BoardToolbar({
             onChange={set("status")}
           />
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={expanded || count > 0 ? "bg-muted" : ""}
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          <Filter className="size-3.5" />
-          {t("Filters")}
-          {count > 0 && (
-            <span className="grid size-4 place-items-center rounded-full bg-primary text-[0.625rem] leading-none text-primary-foreground">
-              {count}
-            </span>
-          )}
-        </Button>
-        {changed && (
+        <FilterMenu
+          label={t("Assignee")}
+          all="All assignees"
+          value={filters.owner}
+          options={data.members.map((m) => ({
+            value: m.id,
+            label: m.name,
+            icon: <Avatar member={m} className="size-5 text-[0.625rem]" />,
+          }))}
+          onChange={set("owner")}
+        />
+        {table && (
+          <FilterMenu
+            label={t("Status")}
+            all="All statuses"
+            value={filters.stage}
+            options={stagesOf(...data.projects).map((x) => ({
+              value: x,
+              label: t(x),
+            }))}
+            onChange={set("stage")}
+          />
+        )}
+        <FilterMenu
+          label={t("Priority")}
+          all="All priorities"
+          value={filters.priority}
+          options={priorities.map((x) => ({
+            value: x,
+            label: t(x),
+            icon: <span className={cn("size-2 rounded-full", dots[x])} />,
+          }))}
+          onChange={set("priority")}
+        />
+        <FilterMenu
+          label={t("Due date")}
+          all="All dates"
+          value={filters.due}
+          options={["Overdue", "Today", "Next 7 days"].map((x) => ({
+            value: x,
+            label: t(x),
+          }))}
+          onChange={set("due")}
+        />
+        {activeFilters(filters) > 0 && (
           <Button
             variant="ghost"
             size="sm"
@@ -164,54 +177,6 @@ export function BoardToolbar({
           </Button>
         )}
       </div>
-      <Reveal open={expanded}>
-        <div className="mt-1 flex flex-wrap gap-1.5 border-t pt-1">
-          <FilterMenu
-            label={t("Assignee")}
-            all="All assignees"
-            value={filters.owner}
-            options={data.members.map((m) => ({
-              value: m.id,
-              label: m.name,
-              icon: <Avatar member={m} className="size-5 text-[0.625rem]" />,
-            }))}
-            onChange={set("owner")}
-          />
-          {table && (
-            <FilterMenu
-              label={t("Status")}
-              all="All statuses"
-              value={filters.stage}
-              options={stagesOf(...data.projects).map((x) => ({
-                value: x,
-                label: t(x),
-              }))}
-              onChange={set("stage")}
-            />
-          )}
-          <FilterMenu
-            label={t("Priority")}
-            all="All priorities"
-            value={filters.priority}
-            options={priorities.map((x) => ({
-              value: x,
-              label: t(x),
-              icon: <span className={cn("size-2 rounded-full", dots[x])} />,
-            }))}
-            onChange={set("priority")}
-          />
-          <FilterMenu
-            label={t("Due date")}
-            all="All dates"
-            value={filters.due}
-            options={["Overdue", "Today", "Next 7 days"].map((x) => ({
-              value: x,
-              label: t(x),
-            }))}
-            onChange={set("due")}
-          />
-        </div>
-      </Reveal>
     </div>
   )
 }

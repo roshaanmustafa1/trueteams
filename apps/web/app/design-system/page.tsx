@@ -12,7 +12,8 @@ export const metadata = { title: "Design system | TrueTeams" }
 
 export default function Page() {
   return (
-    <>
+    // Shows the colours of the app, not those of the website.
+    <div data-dashboard className="contents">
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
@@ -47,6 +48,6 @@ export default function Page() {
           <LoadingExample />
         </div>
       </main>
-    </>
+    </div>
   )
 }

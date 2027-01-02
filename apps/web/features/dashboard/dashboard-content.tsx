@@ -1,10 +1,8 @@
-import { currentLocale } from "@/lib/i18n"
 import { assigneesOf } from "./model"
-import { Plus, SlidersHorizontal } from "lucide-react"
-import { useState } from "react"
+import { PlusIcon, SlidersHorizontalIcon } from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { useWorkspace } from "./context"
+import { isProjectView, useWorkspace } from "./context"
 import { Projects } from "./widgets/projects"
 import { TaskList } from "./widgets/task-list"
 import { Deadlines } from "./widgets/deadlines"
@@ -24,8 +22,9 @@ import {
   TimeSkeleton,
   TimelineSkeleton,
 } from "./skeletons"
-import { tabViews, TaskTabs } from "./task-tabs"
+import { TaskTabs } from "./task-tabs"
 import { useTranslation } from "react-i18next"
+import { PageHeading } from "./page-heading"
 const CalendarView = dynamic(
   () => import("../views/calendar-view").then((m) => m.CalendarView),
   { loading: () => <CalendarSkeleton /> }
@@ -74,52 +73,44 @@ const enter =
 
 export function DashboardContent() {
   const { t: tr } = useTranslation()
-  const { view, data, open, navigate } = useWorkspace()
-  // The board or project the user was on last, as a project id or view name.
-  const [lastTasks, setLastTasks] = useState("Kanban board")
-  const tasksKey =
-    typeof view === "object"
-      ? view.project
-      : view === "Kanban board" || view === "Task list"
-        ? view
-        : null
-  if (tasksKey && tasksKey !== lastTasks) setLastTasks(tasksKey)
-  function backToTasks() {
-    if (data.projects.some((p) => p.id === lastTasks))
-      navigate({ project: lastTasks })
-    else navigate(lastTasks === "Task list" ? "Task list" : "Kanban board")
-  }
-  if (
-    view === "Kanban board" ||
-    view === "Task list" ||
-    typeof view === "object"
+  const { view, data, open } = useWorkspace()
+  // The header names the project on every page; this names the page itself.
+  const heading = typeof view === "object" && (
+    <h1 className="sr-only">
+      {data.projects.find((p) => p.id === view.project)?.name}
+      {view.tab && " · " + tr(view.tab)}
+    </h1>
   )
+  // Shown under the same tabs as the board, so the page does not change.
+  if (typeof view === "object" && view.tab) {
+    const { project, tab } = view
+    return (
+      <div className="space-y-5">
+        {heading}
+        <TaskTabs />
+        <div key={tab + project} className={enter}>
+          {tab === "Documents" && <DocumentsView only={project} />}
+          {tab === "Time" && <TimeView only={project} />}
+          {tab === "Calendar" && <CalendarView only={project} />}
+          {tab === "Deadlines" && <Deadlines only={project} />}
+        </div>
+      </div>
+    )
+  }
+  if (typeof view === "object" || isProjectView(view))
     return (
       <div
         key={typeof view === "object" ? view.project : view}
         // The same 10px as between the header and the tabs.
         className={cn(enter, "space-y-2.5")}
       >
+        {heading}
         <TaskWorkspace />
-      </div>
-    )
-  // Shown under the same tabs as the board, so the page does not change.
-  if (tabViews.includes(view))
-    return (
-      <div className="space-y-5">
-        <TaskTabs onTasks={backToTasks} />
-        <div key={view} className={enter}>
-          {view === "Documents" && <DocumentsView />}
-          {view === "Time" && <TimeView />}
-          {view === "Calendar" && <CalendarView />}
-          {view === "Deadlines" && <Deadlines />}
-        </div>
       </div>
     )
   const mine = data.tasks.filter((t) => assigneesOf(t).includes(data.viewer.id))
   const due = mine.filter((t) => !t.done && t.due === localDay()).length
-  const now = new Date()
-  const hour = now.getHours()
+  const hour = new Date().getHours()
   const greeting = tr(
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
   )
@@ -133,36 +124,31 @@ export function DashboardContent() {
   return (
     <div key={view} className={enter}>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <p className="text-sm text-muted-foreground">
-            {now.toLocaleDateString(currentLocale(), {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {overview
-              ? greeting + ", " + data.viewer.name.split(" ")[0]
-              : tr(view)}
-          </h1>
-          {overview && (
-            <p className="text-sm text-muted-foreground">
-              {tr("dueToday", { count: due })}{" "}
-              {tr("projectCount", { count: active.length })}.
-            </p>
-          )}
-        </div>
+        <PageHeading
+          page={view}
+          note={
+            overview && (
+              <>
+                {tr("dueToday", { count: due })}{" "}
+                {tr("projectCount", { count: active.length })}.
+              </>
+            )
+          }
+        >
+          {overview
+            ? greeting + ", " + data.viewer.name.split(" ")[0]
+            : tr(view)}
+        </PageHeading>
         <div className="flex gap-2">
           {overview && (
             <Button variant="outline" onClick={() => open("customize")}>
-              <SlidersHorizontal />
+              <SlidersHorizontalIcon />
               {tr("Customize")}
             </Button>
           )}
           {!taskViews.includes(view) && (
             <Button disabled={!active.length} onClick={() => open("add")}>
-              <Plus />
+              <PlusIcon />
               {tr("Add task")}
             </Button>
           )}
@@ -206,7 +192,7 @@ export function DashboardContent() {
       {view === "Timeline" && <TimelineView />}
       {view === "Projects" && <ProjectsView />}
       {view === "Settings" && (
-        <div className="stagger max-w-5xl divide-y">
+        <div className="stagger">
           <Preferences />
           <SettingsView />
         </div>
@@ -216,6 +202,8 @@ export function DashboardContent() {
       {view === "Reports" && <ReportsView />}
       {view === "QA" && <QaView />}
       {view === "Activity" && <Activity />}
+      {view === "Documents" && <DocumentsView />}
+      {view === "Deadlines" && <Deadlines />}
     </div>
   )
 }

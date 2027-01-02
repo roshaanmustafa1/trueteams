@@ -1,5 +1,9 @@
+import { panel } from "@/components/ui/panel"
 import { useState } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
@@ -41,7 +45,7 @@ export function TimelineView() {
           aria-label={tr("Earlier dates")}
           onClick={() => setFrom(addDays(from, -7))}
         >
-          <ChevronLeft />
+          <ChevronLeftIcon />
         </Button>
         <Button
           variant="outline"
@@ -55,7 +59,7 @@ export function TimelineView() {
           aria-label={tr("Later dates")}
           onClick={() => setFrom(addDays(from, 7))}
         >
-          <ChevronRight />
+          <ChevronRightIcon />
         </Button>
         <h2 aria-live="polite" className="me-auto font-semibold">
           {formatDay(from, short)} – {formatDay(to, short)}
@@ -89,7 +93,7 @@ export function TimelineView() {
         <section
           key={group.project.id}
           aria-label={group.project.name}
-          className="rounded-2xl border bg-card px-4 pb-2 shadow-panel"
+          className={cn(panel, "px-4 pb-2")}
         >
           <h3 className="py-3 text-sm font-semibold">{group.project.name}</h3>
           <ul className="stagger">

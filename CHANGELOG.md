@@ -2,6 +2,58 @@
 
 ## Unreleased
 
+- Projects can have a picture: chosen in the new and edit project forms, cropped to a 128px square in the browser and shown wherever the project's mark is. Save buttons show a spinner while they work, and saves that leave no trace on the page (profile, preferences, workspace, projects, layout, dates, deletions) are confirmed with a short message. Needs migration 20270102000000_project_images.
+- Corners follow one rule: what lies inside a surface is 10% less round than the surface, as cards in a list of the board (18px and 16.2px).
+- The logo mark keeps its own colours in dark mode too: on white in the sidebar, straight on the page while loading.
+- The name of a page stands in a pill of its own with the page's icon, readable on any background.
+- The date is no longer at the top of each page; it is a badge beside the project's name in the header, on wide windows.
+- Dark mode uses the same colours as light mode for the open page, the open tab, counts and stage names, and the lists of the board are solid instead of see-through.
+- Cards on the board have a soft shadow above as well as below.
+- The Filter button above the board has a surface of its own, so it shows on any background.
+- The app's background reaches the right edge of the window. The page's own scrollbar, whose place showed as an empty strip, is hidden; the page scrolls as before.
+- New blues in light mode: royal `#02457a` for main buttons, links and what is selected, navy `#001b48` in charts and on grey highlights, and soft blue `#018abe`. The pale ice blue is gone: surfaces are white, highlights and avatars light grey. Main buttons are the same in both modes: royal blue, and `#1b2f52` under the pointer.
+- Lists on the board are white in light mode, with very light grey cards (`#f7f8fa`). Cards that are late or due soon no longer have a red border or blink; the date on the card is still red when late and orange today.
+- Cards on the board are 12px apart instead of 6px, shadows have a crisp edge and a soft depth, so white cards and icons stand out on white.
+- No more outlines in the app: cards, lists, buttons, menus, dialogs and the sidebar stand out by one small, soft shadow, and what floats by a larger one. Text fields, what is selected, and the lines between rows of a table keep theirs.
+- The sidebar is see-through, so the background shows between its round icons, and the page starts 16px beside it, so they do not run into headings.
+- Settings, Appearance has handles for a background picture: blur, overlay, any overlay colour, and black or white page text, apart for light and dark mode. The page follows as they move.
+- The background of the app can be changed in Settings, Appearance: the default or up to three pictures of your own. The default is slowly rolling waves, grey in light mode and navy in dark mode; they stand still while a card is dragged, on phones and with reduced motion. Pictures are made smaller and turned into WebP (JPEG in browsers that cannot write WebP) before they are sent.
+- "Send Invitation" on the Team page is a paper plane: it folds while the invitation is sent, flies off, and the button says "Sent", or "Try again" if that failed.
+- The pill above the board and the one in Messages have a rubber thumb: it stretches to the new choice, and can be dragged or flicked there.
+- The sidebar's round icons move like jelly: the open page's icon swells and the ones around it spring aside. Nothing moves with reduced motion.
+- New light mode colours for the app and the sign-in forms: a near-white page, lighter lists and borders, pure white cards and a clearer blue. The design system page shows the app's colours. Dark mode and the website are unchanged.
+- The design system page is back in the sidebar, above Theme.
+- Icons in the sidebar and the bell show live red counts. Overview: your tasks due today or late. Kanban board: your open cards in the open project. QA: open issues assigned to you. Documents, Activity, Team and Projects: what is new since you last opened the page on this device. The bell shows the number of unread notifications instead of a dot. No count is shown at zero.
+- A sidebar icon opens into a blue pill with its name on hover or keyboard focus, with the icon in a circle, white in light mode and navy in dark mode. It opens over the page, which does not move. This replaces the small hint beside the icon.
+- The sidebar has the same space on both sides, 10px, and so does the page beside it. The gap to the page was 21px. This holds for every page and for the loading screen.
+- Icons in buttons, links and menus move on hover and keyboard focus, except on the board. Icons that stand for a state turn into the next one: light and dark, show password, start and stop timer, the messaging arrow, the website's menu button, and copy on the design page. They look as before at rest, and stay still with reduced motion.
+- A new card and a sent message show at once, a little faded, and are saved in the background. The form and the message box are free right away for the next one. One that could not be saved stays in place with the reason, "Try again" and "Remove". The "Create task" button of the Add task dialog shows that it is working.
+- Fixed: a card dropped right after a quick move started its landing from where the pointer had been, up to 330px away. The dragged card now stays under the pointer, no longer vanishes for a moment when picked up, and lands in its place when the list scrolls or another card is dropped meanwhile.
+- The board drags cards with Atlassian's Pragmatic drag and drop instead of dnd-kit. Boards with many cards drag much faster, long lists scroll while a card is held at their edge, and two quick moves no longer make the second card jump back for a moment. On phones a card is picked up with a long press.
+- Smoother dragging on the board: a card no longer jumps back while crossing the space between two lists, is no longer cut off at a list's edge as it settles, and lands in the right place in a scrolled list. Cards making room move without hesitating. After the window is resized, cards no longer slide over from their old places when a drag starts, and only the lists a card leaves or enters render. A list a card is dragged into no longer gains a scrollbar midway, which made its cards narrower, and its cards slide apart from the start instead of jumping. Cards the dragged one passes over no longer show their hover buttons.
+- Board lists are as tall as their cards, up to the bottom of the screen, where they start to scroll. A card can still be dropped below a short list.
+- "Add Another List" on the board is a small + button that shows its name on hover or keyboard focus.
+- Lists on the board are 320px wide on every screen, instead of a quarter of the board.
+- Every page in the app now uses the full width of the window, in line with the header. Settings, Reports, Team and the others no longer stop at a fixed width.
+- The board, chats and dialogs render only when something they show changes. Opening a task, a chat or the messaging list, a refresh with nothing new, and a short message in the corner no longer render every card again. Starting or stopping a timer renders only the card it is on.
+- Error messages, tabs, person popups, boxes, badges, counts, tooltips, file rows and search fields each come from one shared component, so they look the same everywhere. The Settings theme names now follow the chosen language.
+- The board no longer shows the project's description above its tabs; it stays on the Projects page.
+- The header is the same on every page: it always names the open project, or the last one, with its progress. The header and sidebar no longer render again for changes they do not show.
+- The board, Time and Calendar always show one project: "All projects" is gone from the project menu, and the board opens at the project used last. New cards go to the open project. A person's task counts are of that project. Documents in the sidebar and Deadlines from the Overview still cover the whole workspace.
+- New card editor: priority, dates, description, checklist, files and people appear where the finished card shows them. Press one to change it. The description, checklist and file editors close when you are done, and an emptied one leaves the card. Closing the editor is smooth.
+- Card menu: "Mark in review" for cards in progress, and "Mark complete" closes the menu or task details at once and shows the card flying to Done.
+- Board cards: the assigned people stay in place on hover, and the timer and delete slide out to their left.
+- The Viewer role is removed. Workspaces have owners, admins and members; existing viewers become members and can edit. Needs a database migration before deploy.
+- The Overview page is back in the sidebar; the board stays the first page.
+- Documents, Time, Calendar and Deadlines stay in the project that is open, also when another project is chosen.
+- Closing a task or new-task form with unsaved changes asks first. Deleting asks in the app's own dialog instead of the browser's.
+- Task details: status, priority and dates are at the top and change in place.
+- Board filters open in one step, and the Filter button shows how many are on. Phones show the team filter too.
+- Phones: the menu shows names beside its icons, and card buttons are larger and clear of the dates.
+- A document opens in its place in the list. Project and team menus open on a press, not on hover. Text fields have a clearer border.
+- Fixed: activity by someone who left the workspace, or on a deleted task, no longer breaks the notifications.
+- More messages follow the chosen language.
+- The profile menu has one light and dark button; Settings keeps Light, Dark and System.
 - Sign in or sign up with Google or GitHub, once the server has their settings. An existing account with the same email is joined only when the email is confirmed on both sides.
 - Pressing a person's picture on a card, a comment, a notification or the team list shows their role and task counts, with a button that opens a direct chat. Pressing a count shows just those cards on the board, which has a new status filter.
 - Board cards show the start and due dates in a shorter form.

@@ -14,6 +14,8 @@ export type ProjectFields = {
   name: string
   description: string
   accent: (typeof accents)[number]
+  /** A small data URL. Null for none; omitted keeps it as it is. */
+  image?: string | null
   /** Ids of the people put on the project. Omitted keeps them as they are. */
   members?: string[]
 }
@@ -96,6 +98,8 @@ export type Task = Omit<
   version?: number
   subtasks: Subtask[]
   comments: TaskComment[]
+  /** A new card the server has not confirmed: on its way, or why it failed. */
+  unsaved?: "saving" | { problem: string }
 }
 export type Subtask = { id: string; title: string; done: boolean }
 /** url is a data address; the API serves a saved file's bytes separately. */

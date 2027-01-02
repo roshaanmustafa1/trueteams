@@ -1,4 +1,8 @@
-import type { TaskAttachmentRecord } from "@trueteams/api-contracts"
+import {
+  BACKGROUND_LIMIT,
+  type BackgroundRecord,
+  type TaskAttachmentRecord,
+} from "@trueteams/api-contracts"
 import type { ChatState } from "./repository.js"
 import type {
   ActivityRecord,
@@ -223,6 +227,36 @@ export class MemoryWorkRepository implements WorkRepository {
     return m?.attachment && data
       ? { name: m.attachment.name, type: m.attachment.type, data }
       : undefined
+  }
+
+  private backgrounds: {
+    userId: string
+    record: BackgroundRecord
+    data: Buffer
+  }[] = []
+  async listBackgrounds(userId: string) {
+    return structuredClone(
+      this.backgrounds.filter((b) => b.userId === userId).map((b) => b.record)
+    )
+  }
+  async addBackground(userId: string, record: BackgroundRecord, data: Buffer) {
+    if ((await this.listBackgrounds(userId)).length >= BACKGROUND_LIMIT)
+      return false
+    this.backgrounds.push({ userId, record, data })
+    return true
+  }
+  async readBackground(userId: string, id: string) {
+    const found = this.backgrounds.find(
+      (b) => b.userId === userId && b.record.id === id
+    )
+    return found && { type: found.record.type, data: found.data }
+  }
+  async deleteBackground(userId: string, id: string) {
+    const before = this.backgrounds.length
+    this.backgrounds = this.backgrounds.filter(
+      (b) => b.userId !== userId || b.record.id !== id
+    )
+    return this.backgrounds.length < before
   }
 
   async purge(workspaceId: string) {

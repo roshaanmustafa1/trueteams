@@ -23,10 +23,16 @@ const formId = "task-edit"
 const label =
   "grid min-w-0 content-start gap-1.5 text-xs font-semibold text-muted-foreground"
 const control = "font-normal text-card-foreground hover:border-primary/40"
-const panel = "min-w-0 rounded-2xl border p-4"
+const panel = "min-w-0 rounded-2xl bg-card p-4 shadow-soft"
 
 /** Everything about a task, open for editing. */
-export function TaskEditForm({ task }: { task: Task }) {
+export function TaskEditForm({
+  task,
+  onDirty,
+}: {
+  task: Task
+  onDirty: () => void
+}) {
   const { t } = useTranslation()
   const { data, save, open } = useWorkspace()
   const toast = useToast()
@@ -71,7 +77,15 @@ export function TaskEditForm({ task }: { task: Task }) {
     }
   }
   return (
-    <div className="min-w-0">
+    <div
+      className="min-w-0"
+      onChange={(event) => {
+        // The checklist and files save themselves; they are not in the form.
+        const field = event.target
+        if (field instanceof Element && field.getAttribute("form") === formId)
+          onDirty()
+      }}
+    >
       {/* Fields join this form by id, so checklist and files can sit between
           them without nesting one form in another. */}
       <form id={formId} onSubmit={submit} />
@@ -95,7 +109,7 @@ export function TaskEditForm({ task }: { task: Task }) {
               <Textarea
                 name="description"
                 form={formId}
-                className={cn(control, "min-h-32 rounded-2xl")}
+                className={cn(control, "min-h-32 rounded-xl")}
                 maxLength={10000}
                 defaultValue={task.description}
                 placeholder={t(
@@ -206,7 +220,7 @@ export function TaskEditForm({ task }: { task: Task }) {
         >
           {t("Cancel")}
         </Button>
-        <Button type="submit" form={formId} disabled={pending}>
+        <Button type="submit" form={formId} loading={pending}>
           {pending ? t("Saving…") : t("Save changes")}
         </Button>
       </div>

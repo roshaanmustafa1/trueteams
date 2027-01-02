@@ -1,9 +1,10 @@
 import dynamic from "next/dynamic"
-import { useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { useConfirm } from "@/components/ui/confirm"
 import { connected } from "../../api/client"
-import { useWorkspace, type Panel } from "../context"
+import { useActions, usePanel, useWorkspace, type Panel } from "../context"
 import { TaskDetailSkeleton } from "../skeletons"
 import { notificationsFor } from "../notifications"
 import { ActivityList } from "../widgets/activity"
@@ -28,7 +29,27 @@ const sectionOf = (panel: Panel) =>
   typeof panel === "object" ? panel?.section : undefined
 
 export function Panels() {
-  const { panel, open } = useWorkspace()
+  const { t } = useTranslation()
+  const { open } = useActions()
+  const panel = usePanel()
+  const [confirm, confirmDialog] = useConfirm()
+  // Whether the open form holds something typed that is not saved.
+  const dirty = useRef(false)
+  const current = panelKey(panel)
+  useEffect(() => {
+    dirty.current = false
+  }, [current])
+  async function close() {
+    if (
+      !dirty.current ||
+      (await confirm({
+        title: t("Discard your unsaved changes?"),
+        action: t("Discard"),
+        cancel: t("Keep editing"),
+      }))
+    )
+      open(null)
+  }
   // Kept after closing, so the dialog still has content while it fades out.
   const [last, setLast] = useState(panel)
   if (
@@ -42,15 +63,33 @@ export function Panels() {
     <Dialog
       open={Boolean(panel)}
       onOpenChange={(next) => {
-        if (!next) open(null)
+        if (!next) void close()
       }}
     >
-      {shown && <PanelContent key={panelKey(shown)} panel={shown} />}
+      {shown && (
+        <PanelContent
+          key={panelKey(shown)}
+          panel={shown}
+          onDirty={() => {
+            dirty.current = true
+          }}
+        >
+          {confirmDialog}
+        </PanelContent>
+      )}
     </Dialog>
   )
 }
 
-function PanelContent({ panel }: { panel: NonNullable<Panel> }) {
+function PanelContent({
+  panel,
+  onDirty,
+  children,
+}: {
+  panel: NonNullable<Panel>
+  onDirty: () => void
+  children: ReactNode
+}) {
   const { t } = useTranslation()
   const { data, save, navigate } = useWorkspace()
   const task =
@@ -119,14 +158,20 @@ function PanelContent({ panel }: { panel: NonNullable<Panel> }) {
         </>
       )}
       {panel === "customize" && <Customize />}
-      {panel === "add" && <AddTask />}
+      {panel === "add" && (
+        <div onChange={onDirty}>
+          <AddTask />
+        </div>
+      )}
       {task && (
         <TaskDetail
           taskId={task.id}
           editing={editing}
           section={sectionOf(panel)}
+          onDirty={onDirty}
         />
       )}
+      {children}
     </DialogContent>
   )
 }

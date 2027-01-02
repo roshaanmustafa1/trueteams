@@ -21,6 +21,11 @@ export type Filters = typeof defaults
 export const statuses = ["Open", "Overdue", "Completed"] as const
 export type Status = (typeof statuses)[number]
 
+/** How many filters narrow the cards, the chosen person included. */
+export const activeFilters = (filters: Filters) =>
+  Object.entries(filters).filter(([name, value]) => name !== "sort" && value)
+    .length
+
 /** Whether a card counts as open, overdue or completed. */
 export function hasStatus(
   task: Pick<Task, "done" | "due">,

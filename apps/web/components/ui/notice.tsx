@@ -11,23 +11,23 @@ import { cn } from "@/lib/utils"
 const tones = {
   error: {
     Icon: CircleAlert,
-    box: "border-destructive/30 bg-destructive/10",
+    box: "bg-destructive/10",
     icon: "text-destructive",
   },
   warning: {
     Icon: TriangleAlert,
-    box: "border-warning/30 bg-warning/10",
+    box: "bg-warning/10",
     icon: "text-warning",
   },
   success: {
     Icon: CircleCheck,
-    box: "border-success/30 bg-success/10",
+    box: "bg-success/10",
     icon: "text-success",
   },
-  info: { Icon: Info, box: "border-info/30 bg-info/10", icon: "text-info" },
+  info: { Icon: Info, box: "bg-info/10", icon: "text-info" },
   loading: {
     Icon: LoaderCircle,
-    box: "border-info/30 bg-info/10",
+    box: "bg-info/10",
     icon: "text-info motion-safe:animate-spin",
   },
 }
@@ -49,7 +49,7 @@ export function Notice({
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm leading-6 text-card-foreground motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in",
+        "flex items-start gap-3 rounded-2xl px-4 py-3 text-sm leading-6 text-card-foreground motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in",
         box,
         className
       )}

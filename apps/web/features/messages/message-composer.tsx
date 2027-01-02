@@ -1,11 +1,11 @@
+import { FileRow } from "@/components/ui/file-row"
 import { FormError } from "@/components/ui/form-error"
 import {
-  Image as ImageIcon,
-  Paperclip,
-  SendHorizontal,
-  Smile,
-  X,
-} from "lucide-react"
+  ImageIcon,
+  PaperclipIcon,
+  SendHorizontalIcon,
+  SmileIcon,
+} from "@/components/icons/hover-icons"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -27,14 +27,13 @@ export function MessageComposer({
   /** The messages shown may be out of date. */
   stale: boolean
   onType: (text: string) => void
-  /** Rejects with the reason if the message was not sent. */
-  onSend: (body: string, file?: File) => Promise<void>
+  /** Shows the message in the chat, which also reports how sending went. */
+  onSend: (body: string, file?: File) => void
 }) {
   const { t } = useTranslation()
   const [file, setFile] = useState<File>()
   const [draft, setDraft] = useState("")
   const [picking, setPicking] = useState(false)
-  const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState("")
   const box = useRef<HTMLTextAreaElement>(null)
 
@@ -43,24 +42,13 @@ export function MessageComposer({
     setDraft(text)
   }
 
-  async function send() {
+  function send() {
     const body = draft.trim()
-    if ((!body && !file) || sending) return
-    setSending(true)
+    if (!body && !file) return
     setProblem("")
-    try {
-      await onSend(body, file)
-      type("")
-      setFile(undefined)
-    } catch (reason) {
-      setProblem(
-        reason instanceof Error
-          ? reason.message
-          : t("Could not send. Try again.")
-      )
-    } finally {
-      setSending(false)
-    }
+    onSend(body, file)
+    type("")
+    setFile(undefined)
   }
 
   function attach(input: HTMLInputElement) {
@@ -82,7 +70,7 @@ export function MessageComposer({
       className="shrink-0 p-3 pt-1"
       onSubmit={(event) => {
         event.preventDefault()
-        void send()
+        send()
       }}
     >
       {(problem || stale) && (
@@ -90,7 +78,7 @@ export function MessageComposer({
           {problem || t("New messages could not be loaded. Retrying.")}
         </FormError>
       )}
-      <div className="rounded-2xl border border-input transition-colors focus-within:border-primary/60">
+      <div className="rounded-xl border border-input transition-colors focus-within:border-primary/60">
         <textarea
           ref={box}
           autoFocus
@@ -109,23 +97,16 @@ export function MessageComposer({
               !event.nativeEvent.isComposing
             ) {
               event.preventDefault()
-              void send()
+              send()
             }
           }}
         />
         {file && (
-          <p className="mx-2 mb-1 flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs">
-            <Paperclip className="size-3.5 shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{file.name}</span>
-            <button
-              type="button"
-              aria-label={t("Remove {{name}}", { name: file.name })}
-              className="cursor-pointer focus-visible:outline-ring"
-              onClick={() => setFile(undefined)}
-            >
-              <X className="size-3.5" aria-hidden />
-            </button>
-          </p>
+          <FileRow
+            file={file}
+            className="mx-2 mb-1"
+            onRemove={() => setFile(undefined)}
+          />
         )}
         {picking && (
           <div className="grid grid-cols-8 gap-0.5 border-t p-2">
@@ -149,7 +130,7 @@ export function MessageComposer({
           {(
             [
               ["Add a photo or GIF", "image/*", ImageIcon],
-              ["Attach a file", undefined, Paperclip],
+              ["Attach a file", undefined, PaperclipIcon],
             ] as const
           ).map(([label, accept, Icon]) => (
             <label
@@ -174,7 +155,7 @@ export function MessageComposer({
             className={iconButton}
             onClick={() => setPicking(!picking)}
           >
-            <Smile className="size-4.5" aria-hidden />
+            <SmileIcon className="size-4.5" />
           </button>
           <Button
             type="submit"
@@ -182,9 +163,9 @@ export function MessageComposer({
             aria-label={t("Send")}
             title={t("Send")}
             className="ms-auto size-8 rounded-full p-0"
-            disabled={sending || (!draft.trim() && !file)}
+            disabled={!draft.trim() && !file}
           >
-            <SendHorizontal className="size-4" aria-hidden />
+            <SendHorizontalIcon className="size-4" />
           </Button>
         </div>
       </div>

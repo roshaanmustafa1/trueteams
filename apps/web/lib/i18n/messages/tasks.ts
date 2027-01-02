@@ -57,12 +57,6 @@ export const tasks: Messages = {
     "Nombre de la lista",
     "Nom de la liste",
   ],
-  "Project for this list": [
-    "مشروع هذه القائمة",
-    "Projekt für diese Liste",
-    "Proyecto de esta lista",
-    "Projet de cette liste",
-  ],
   "Adding…": ["جارٍ الإضافة…", "Wird hinzugefügt…", "Añadiendo…", "Ajout…"],
   "Add list": [
     "إضافة قائمة",
@@ -187,6 +181,12 @@ export const tasks: Messages = {
   ],
   Move: ["نقل", "Verschieben", "Mover", "Déplacer"],
   Reopen: ["إعادة فتح", "Wieder öffnen", "Reabrir", "Rouvrir"],
+  "Mark in review": [
+    "نقل إلى المراجعة",
+    "Zur Prüfung geben",
+    "Pasar a revisión",
+    "Passer en révision",
+  ],
   "Mark complete": [
     "تعليم كمكتملة",
     "Als erledigt markieren",
@@ -217,6 +217,12 @@ export const tasks: Messages = {
     "Aufgabenboard",
     "Tablero de tareas",
     "Tableau des tâches",
+  ],
+  "Could not add the card": [
+    "تعذّرت إضافة البطاقة",
+    "Karte konnte nicht hinzugefügt werden",
+    "No se pudo añadir la tarjeta",
+    "Impossible d’ajouter la carte",
   ],
   "Saving…": [
     "جارٍ الحفظ…",
@@ -467,24 +473,6 @@ export const tasks: Messages = {
     "Liste {{name}} umbenennen",
     "Cambiar nombre de la lista {{name}}",
     "Renommer la liste {{name}}",
-  ],
-  "Start {{date}}": [
-    "البدء {{date}}",
-    "Start {{date}}",
-    "Inicio {{date}}",
-    "Début {{date}}",
-  ],
-  "Due {{date}}": [
-    "الاستحقاق {{date}}",
-    "Fällig {{date}}",
-    "Vence {{date}}",
-    "Échéance {{date}}",
-  ],
-  "{{priority}} priority": [
-    "أولوية {{priority}}",
-    "Priorität {{priority}}",
-    "Prioridad {{priority}}",
-    "Priorité {{priority}}",
   ],
   "Title of the new card in {{stage}}": [
     "عنوان البطاقة الجديدة في {{stage}}",

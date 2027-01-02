@@ -80,7 +80,6 @@ export class CollaborationController {
   ) {
     return this.chat.sendMessage(scope, input)
   }
-  // Being online and having read are true of viewers too.
   @Post("messages/status")
   @Allow("read")
   @HttpCode(200)
@@ -199,7 +198,7 @@ export class CollaborationController {
     return this.details.deleteSubtask(scope.workspaceId, taskId, id)
   }
 
-  // Read state is the caller's own, so viewers may change it.
+  // Read state is the caller's own.
   @Get("notifications")
   @Allow("read")
   @SerializeOptions({ schema: notificationPageSchema })

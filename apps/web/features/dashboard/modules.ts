@@ -1,8 +1,7 @@
 /** Types for the Category 08 modules. */
-export const inviteRoles = ["Admin", "Member", "Viewer"] as const
-/** The server enforces both; these only hide what it would refuse. */
-export const canWrite = (role: string) => role !== "Viewer"
-export const canManage = (role: string) => !["Member", "Viewer"].includes(role)
+export const inviteRoles = ["Admin", "Member"] as const
+/** The server enforces this; it only hides what would be refused. */
+export const canManage = (role: string) => role !== "Member"
 /** What a stored role is called on screen. */
 export function roleName(role: string) {
   return role === "Member" ? "Team Member" : role

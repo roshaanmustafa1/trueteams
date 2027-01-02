@@ -1,20 +1,28 @@
-import { createContext, useContext } from "react"
+import { createContext, useContext, type Context } from "react"
 import type { Chat } from "../messages/data"
-import type { Dashboard, Change, Workspace } from "./model"
+import type { Dashboard, Change, Task, TaskFields, Workspace } from "./model"
 import type { Status } from "../kanban/filters"
-/** The task board and the pages on the tabs above it, which run edge to edge. */
-export function isWide(view: View) {
-  return (
-    typeof view === "object" ||
-    [
-      "Kanban board",
-      "Task list",
-      "Documents",
-      "Time",
-      "Calendar",
-      "Deadlines",
-    ].includes(view)
-  )
+/** The pages on the tabs above the board. */
+export const tabViews = ["Documents", "Time", "Calendar", "Deadlines"] as const
+export type TabView = (typeof tabViews)[number]
+/** The tab an open project is on, unless it is the task board. */
+export function tabOf(view: View): TabView | undefined {
+  return typeof view === "object" ? view.tab : undefined
+}
+/** A project's board or one of its tabs, or the board before any project. */
+export function isProjectView(view: View) {
+  return typeof view === "object" || view === "Kanban board"
+}
+/**
+ * Boards, times and calendars always belong to one project, so a request for
+ * them without naming one opens the given project. Documents and Deadlines
+ * also have a page for the whole workspace.
+ */
+export function inProject(view: View, project: string | undefined): View {
+  if (typeof view === "object") return view
+  const tab = view === "Time" || view === "Calendar" ? view : undefined
+  if (!tab && view !== "Kanban board" && view !== "Task list") return view
+  return project ? { project, tab } : "Kanban board"
 }
 /** The parts of a task's details that can be opened directly. */
 export const taskSections = [
@@ -52,10 +60,10 @@ export type View =
   | "Deadlines"
   | "Projects"
   | "Settings"
-  | { project: string }
-type WorkspaceState = {
-  data: Dashboard
-  workspaces: Workspace[]
+  /** One project's board, or one of the tabs above it for that project. */
+  | { project: string; tab?: TabView | undefined }
+/** What can be done here. Never changes, so reading it renders nothing. */
+type Actions = {
   switchTo: (id: string) => void
   /** Each resolves to null on success, or to a message to show inline. */
   createWorkspace: (name: string) => Promise<string | null>
@@ -66,24 +74,69 @@ type WorkspaceState = {
    * caller shows that message itself; otherwise a toast is shown.
    */
   save: (change: Change, inline?: boolean) => Promise<string | null>
-  view: View
+  /**
+   * Shows a new card at once and saves it meanwhile. One that could not be
+   * saved stays on the board, to try again or remove. Returns what is wrong
+   * with the fields, if anything.
+   */
+  addCard: (fields: TaskFields) => string | null
+  retryCard: (id: string) => void
+  removeUnsaved: (id: string) => void
+  /** Shows a short message in the corner. */
+  notify: (title: string, description?: string) => void
   navigate: (view: View) => void
-  /** Cards asked for from elsewhere; the board starts with them. */
-  cards: CardsRequest | undefined
-  /** Opens the main board with one person's cards of one status. */
+  /** Opens that board with one person's cards of one status. */
   showCards: (request: CardsRequest) => void
-  panel: Panel
   open: (panel: Panel) => void
-  /** The chat window: a conversation, the recipient picker, or closed. */
-  chat: Chat | "new" | undefined
   openChat: (chat: Chat | "new" | undefined) => void
-  /** Whether the messaging list in the corner is open. */
-  dock: boolean
   setDock: (open: boolean) => void
 }
+type WorkspaceState = Actions & {
+  data: Dashboard
+  /**
+   * Cards the server has not confirmed, newest first. Only the board shows
+   * them: nothing else can use a task the server does not know.
+   */
+  newCards: Task[]
+  workspaces: Workspace[]
+  view: View
+  /** Cards asked for from elsewhere; the board starts with them. */
+  cards: CardsRequest | undefined
+  /** The project whose board is open, or was last; what the board opens at. */
+  board: string | undefined
+}
+/** The parts of the data that seldom change, unlike tasks, activity and the timer. */
+type Basics = Pick<
+  Dashboard,
+  "workspace" | "members" | "viewer" | "projects"
+> & {
+  /** Today, so that what is late is drawn again on a new day. */
+  day: string
+}
+type ChatState = {
+  /** The chat window: a conversation, the recipient picker, or closed. */
+  chat: Chat | "new" | undefined
+  /** Whether the messaging list in the corner is open. */
+  dock: boolean
+}
+
+// Several, because a component renders for any change in a context it reads.
+// Read the smallest one that will do, above all in anything drawn many times.
+export const ActionsContext = createContext<Actions | null>(null)
+export const BasicsContext = createContext<Basics | null>(null)
+export const ChatContext = createContext<ChatState | null>(null)
+export const PanelContext = createContext<Panel | undefined>(undefined)
 export const WorkspaceContext = createContext<WorkspaceState | null>(null)
-export function useWorkspace() {
-  const state = useContext(WorkspaceContext)
+
+function useRequired<T>(context: Context<T | null>) {
+  const state = useContext(context)
   if (!state) throw new Error("Missing workspace context")
   return state
 }
+export const useActions = () => useRequired(ActionsContext)
+export const useBasics = () => useRequired(BasicsContext)
+export const useChat = () => useRequired(ChatContext)
+/** The open dialog, if any. */
+export const usePanel = () => useContext(PanelContext) ?? null
+/** All the data and the page. Renders on every change to any task. */
+export const useWorkspace = () => useRequired(WorkspaceContext)

@@ -65,7 +65,7 @@ export async function createApp(
     .getHttpAdapter()
     .getInstance()
     .all("/api/auth/*splat", limitAuthBody, toNodeHandler(auth))
-  // Only sending a message may carry a file; everything else stays small.
+  // Only routes that take a file get more; everything else stays small.
   app.use(limitBody)
   app.useBodyParser("json", { limit: "3mb" })
   app.use(explainBodyError)

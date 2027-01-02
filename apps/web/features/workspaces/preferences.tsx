@@ -4,6 +4,7 @@ import { ThemeSwitcher } from "@/components/theme-switcher"
 import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { notificationKinds } from "../dashboard/modules"
+import { BackgroundPicker } from "./background-picker"
 import { PasswordCard } from "./password-card"
 import { ProfileCard } from "./profile-card"
 import { SettingsSection } from "./settings-section"
@@ -35,6 +36,7 @@ export function Preferences() {
           {t("Language")}
           <LanguageSwitcher />
         </div>
+        <BackgroundPicker />
       </SettingsSection>
       <SettingsSection
         title={t("Notifications")}

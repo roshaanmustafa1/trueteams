@@ -1,42 +1,42 @@
 import {
-  CreditCard,
-  Globe,
-  MessageSquare,
-  Plus,
-  Share2,
-  ShieldCheck,
-  Smartphone,
-} from "lucide-react"
+  CreditCardIcon,
+  GlobeIcon,
+  MessageSquareIcon,
+  PlusIcon,
+  Share2Icon,
+  ShieldCheckIcon,
+  SmartphoneIcon,
+} from "@/components/icons/hover-icons"
 import Link from "next/link"
 
 const questions = [
   [
-    CreditCard,
+    CreditCardIcon,
     "Is TrueTeams free to start?",
     "Yes. Creating an account costs nothing. The paid plans shown here are samples and cannot be bought yet.",
   ],
   [
-    Smartphone,
+    SmartphoneIcon,
     "Is there a mobile app?",
     "Not yet. TrueTeams works in the phone's browser today and a mobile app is planned.",
   ],
   [
-    Globe,
+    GlobeIcon,
     "Which languages are supported?",
     "The app is available in English, Arabic, German, Spanish and French.",
   ],
   [
-    ShieldCheck,
+    ShieldCheckIcon,
     "Can I control what people see and change?",
-    "Each member is an owner, admin, member or viewer of the workspace.",
+    "Each member is an owner, admin or member of the workspace.",
   ],
   [
-    MessageSquare,
+    MessageSquareIcon,
     "Can my team chat inside TrueTeams?",
     "Yes. There are direct messages, project channels and a chat for the whole team, with file attachments.",
   ],
   [
-    Share2,
+    Share2Icon,
     "Can I send a task on WhatsApp?",
     "Yes. Share opens WhatsApp with the task's name and link. Only members of the workspace can open it.",
   ],
@@ -70,7 +70,7 @@ export function Faq() {
               </span>
               <span className="me-auto">{question}</span>
               <span className="faq-toggle">
-                <Plus className="size-4" aria-hidden />
+                <PlusIcon className="size-4" />
               </span>
             </summary>
             <p className="muted-d px-5 pb-5 text-sm leading-6 sm:ps-20">

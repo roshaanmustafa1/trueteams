@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import type { Member } from "../dashboard/model"
@@ -5,6 +7,15 @@ import { Avatar } from "@/components/ui/avatar"
 import { Attachment } from "./attachment"
 import type { Message } from "./data"
 import { clock, dayLabel } from "./parts"
+
+/** A message as the chat shows it. */
+export type Shown = Message & {
+  /** The id it was first shown under, before the server gave it its own. */
+  shownAs?: string
+  file?: File | undefined
+  /** Not on the server: on its way, or why it was not sent. */
+  unsent?: "sending" | { problem: string }
+}
 
 /** The messages of one chat, grouped by day and by who wrote them. */
 export function MessageList({
@@ -14,8 +25,10 @@ export function MessageList({
   direct,
   seenAt,
   author,
+  onRetry,
+  onRemove,
 }: {
-  messages: Message[]
+  messages: Shown[]
   workspace: string
   viewer: string
   /** A private chat, where names are known and reading is reported. */
@@ -23,9 +36,11 @@ export function MessageList({
   /** When the other person last read this private chat. */
   seenAt: string | null
   author: (id: string) => Member
+  onRetry: (id: string) => void
+  onRemove: (id: string) => void
 }) {
   const { t } = useTranslation()
-  const mine = messages.findLast((m) => m.from === viewer)
+  const mine = messages.findLast((m) => m.from === viewer && !m.unsent)
   const seen = mine && seenAt && Date.parse(seenAt) >= mine.time
   return messages.map((message, index) => {
     const previous = messages[index - 1]
@@ -39,11 +54,14 @@ export function MessageList({
     const last =
       !next || next.from !== message.from || dayLabel(next.time) !== day
     return (
-      <div key={message.id} className={first ? "mt-2" : "mt-0.5"}>
+      <div
+        key={message.shownAs ?? message.id}
+        className={first ? "mt-2" : "mt-0.5"}
+      >
         {newDay && (
-          <p className="mx-auto mb-2 w-fit rounded-full bg-muted px-3 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
+          <Badge tone="muted" className="mx-auto mb-2 block">
             {day}
-          </p>
+          </Badge>
         )}
         <div className={cn("flex items-end gap-2", own && "justify-end")}>
           {!own &&
@@ -55,7 +73,8 @@ export function MessageList({
           <div
             className={cn(
               "flex max-w-[80%] min-w-0 flex-col gap-1",
-              own ? "items-end" : "items-start"
+              own ? "items-end" : "items-start",
+              message.unsent && "opacity-70"
             )}
           >
             {own ? (
@@ -77,7 +96,7 @@ export function MessageList({
                 className={cn(
                   "rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap",
                   own
-                    ? "rounded-ee-md bg-primary text-primary-foreground"
+                    ? "rounded-ee-md bg-button text-button-foreground"
                     : "rounded-es-md bg-muted"
                 )}
               >
@@ -85,24 +104,55 @@ export function MessageList({
               </p>
             )}
             {message.attachment && (
-              <Attachment workspace={workspace} message={message} />
+              <Attachment
+                workspace={workspace}
+                message={message}
+                local={message.file}
+              />
             )}
           </div>
         </div>
-        {last && (
-          <p
-            className={cn(
-              "mt-0.5 text-[0.6875rem] text-muted-foreground",
-              own ? "text-end" : "ps-9"
-            )}
+        {typeof message.unsent === "object" ? (
+          <div
+            role="alert"
+            className="mt-0.5 flex flex-wrap items-center justify-end gap-x-1 text-end text-xs text-destructive"
           >
-            <time dateTime={new Date(message.time).toISOString()}>
-              {clock(message.time)}
-            </time>
-            {direct && message.id === mine?.id && (
-              <span>{" · " + t(seen ? "Seen" : "Sent")}</span>
-            )}
-          </p>
+            <span>{message.unsent.problem}</span>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => onRetry(message.id)}
+            >
+              {t("Try again")}
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => onRemove(message.id)}
+            >
+              {t("Remove")}
+            </Button>
+          </div>
+        ) : (
+          last && (
+            <p
+              className={cn(
+                "mt-0.5 text-[0.6875rem] text-muted-foreground",
+                own ? "text-end" : "ps-9"
+              )}
+            >
+              {message.unsent ? (
+                t("Sending…")
+              ) : (
+                <time dateTime={new Date(message.time).toISOString()}>
+                  {clock(message.time)}
+                </time>
+              )}
+              {direct && message.id === mine?.id && (
+                <span>{" · " + t(seen ? "Seen" : "Sent")}</span>
+              )}
+            </p>
+          )
         )}
       </div>
     )

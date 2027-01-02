@@ -1,6 +1,8 @@
+import { panel } from "@/components/ui/panel"
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { pageMutedText, pageText } from "../dashboard/layout/background"
 
 /** A settings row: what it is about on the side, its controls in a panel. */
 export function SettingsSection({
@@ -24,21 +26,17 @@ export function SettingsSection({
         <h2
           className={cn(
             "text-sm font-semibold tracking-tight",
-            danger && "text-destructive"
+            danger && "text-destructive",
+            pageText
           )}
         >
           {t(title)}
         </h2>
-        <p className="text-sm text-muted-foreground">{t(description)}</p>
+        <p className={cn("text-sm text-muted-foreground", pageMutedText)}>
+          {t(description)}
+        </p>
       </div>
-      <div
-        className={cn(
-          "min-w-0 overflow-hidden rounded-2xl border bg-card shadow-panel",
-          danger && "border-destructive/30"
-        )}
-      >
-        {children}
-      </div>
+      <div className={cn(panel, "min-w-0 overflow-hidden")}>{children}</div>
     </section>
   )
 }

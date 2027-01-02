@@ -48,7 +48,7 @@ export function FirstWorkspace({
           />
         </label>
         {error && <FormError>{error}</FormError>}
-        <Button type="submit" disabled={busy || !name.trim()}>
+        <Button type="submit" loading={busy} disabled={!name.trim()}>
           {t("Create workspace")}
         </Button>
       </form>

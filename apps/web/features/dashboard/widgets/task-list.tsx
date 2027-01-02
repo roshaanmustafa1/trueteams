@@ -1,5 +1,5 @@
 import { SegmentedControl } from "@/components/ui/segmented-control"
-import { CheckCircle2, Circle } from "lucide-react"
+import { CircleCheckIcon, CircleIcon } from "@/components/icons/hover-icons"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -19,7 +19,7 @@ export function TaskRow({
 }) {
   const { t: tr } = useTranslation()
   const { data, open, save } = useWorkspace()
-  const project = data.projects.find((p) => p.id === task.project)!
+  const project = data.projects.find((p) => p.id === task.project)
   const member = data.members.find((m) => m.id === task.owner)
   return (
     <div className="flex items-center gap-2 border-t py-3 text-sm">
@@ -32,9 +32,9 @@ export function TaskRow({
         onClick={() => save({ type: "toggle", id: task.id })}
       >
         {task.done ? (
-          <CheckCircle2 className="size-5 text-success" />
+          <CircleCheckIcon className="size-5 text-success" />
         ) : (
-          <Circle className="size-5 text-input" />
+          <CircleIcon className="size-5 text-input" />
         )}
       </Button>
       <button
@@ -50,9 +50,12 @@ export function TaskRow({
           {task.title}
         </span>
         <span
-          className={cn("rounded-md px-2 py-1 text-xs", tones[project.accent])}
+          className={cn(
+            "rounded-md px-2 py-1 text-xs",
+            tones[project?.accent ?? "info"]
+          )}
         >
-          {showOwner ? member?.name : project.name}
+          {showOwner ? member?.name : project?.name}
         </span>
       </button>
       <span

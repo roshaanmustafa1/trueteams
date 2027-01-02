@@ -32,24 +32,15 @@ export function Logo({
   )
 }
 
-/** The mark without the lettering; all white in dark mode. */
+/** The mark without the lettering, in its own colours. */
 export function Monogram({ className = "size-8" }: { className?: string }) {
   return (
-    <>
-      <img
-        src="/Trueteams%20Monogram.svg"
-        alt=""
-        width={431}
-        height={437}
-        className={`dark:hidden ${className}`}
-      />
-      <img
-        src="/Trueteams%20Monogram%20Dark.svg"
-        alt=""
-        width={431}
-        height={437}
-        className={`hidden dark:block ${className}`}
-      />
-    </>
+    <img
+      src="/Trueteams%20Monogram.svg"
+      alt=""
+      width={431}
+      height={437}
+      className={className}
+    />
   )
 }

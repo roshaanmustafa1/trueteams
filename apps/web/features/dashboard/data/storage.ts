@@ -53,6 +53,9 @@ function normalizeProjects(saved: unknown, fallback: Project[]): Project[] {
         description: text(item.description),
         accent: accents.find((a) => a === item.accent) ?? "info",
         archived: item.archived === true,
+        ...(text(item.image).startsWith("data:image/") && {
+          image: text(item.image),
+        }),
         ...(Array.isArray(item.members) && {
           members: item.members.filter((m) => typeof m === "string"),
         }),

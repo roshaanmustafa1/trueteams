@@ -9,7 +9,7 @@ export const fileSize = (bytes: number) =>
 /** False for an empty file too, which the API refuses. */
 export const fileFits = (file: File) => file.size > 0 && file.size <= FILE_LIMIT
 
-export function readDataUrl(file: File): Promise<string> {
+export function readDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result))

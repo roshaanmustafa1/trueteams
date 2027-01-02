@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../dashboard/context"
 import { notificationsFor } from "../dashboard/notifications"
 import { MemberButton } from "../dashboard/member-button"
+import { Avatar } from "@/components/ui/avatar"
 import { Card } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
 import { TaskTime } from "../tasks/task-discussion"
@@ -41,13 +42,15 @@ export function NotificationsView() {
     >
       <ul className="stagger">
         {shown.map((entry) => {
-          const member = data.members.find((m) => m.id === entry.actor)
-          const task = data.tasks.find((t) => t.id === entry.task)
-          const project = data.projects.find((p) => p.id === task?.project)
-          if (!member || !task) return null
+          const { by: member, on: task } = entry
+          const project = data.projects.find((p) => p.id === task.project)
           return (
             <li key={entry.id} className="flex gap-3 border-t py-3 text-sm">
-              <MemberButton member={member} />
+              {member.left ? (
+                <Avatar member={member} />
+              ) : (
+                <MemberButton member={member} />
+              )}
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="wrap-anywhere">
                   {!entry.read && (

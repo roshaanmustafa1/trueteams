@@ -1,7 +1,16 @@
 import { Reveal } from "@/components/ui/reveal"
+import { LoaderCircle } from "lucide-react"
 import { useState } from "react"
-import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from "lucide-react"
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  FolderIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Project } from "../dashboard/model"
@@ -9,6 +18,7 @@ import { canManage } from "../dashboard/modules"
 import { Card } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
 import { tones } from "../dashboard/tones"
+import { ProjectMark } from "./project-mark"
 import { accentNames, ProjectForm } from "./project-form"
 import { useTranslation } from "react-i18next"
 
@@ -17,22 +27,37 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
   const { data, save, navigate } = useWorkspace()
   const tasks = data.tasks.filter((t) => t.project === project.id)
   const done = tasks.filter((t) => t.done).length
+  const [confirm, confirmDialog] = useConfirm()
+  const [pending, setPending] = useState<"archive" | "delete">()
   async function remove() {
-    if (
-      !window.confirm(
-        tr('Delete the project "{{name}}"?', { name: project.name })
-      )
-    )
-      return
+    const yes = await confirm({
+      title: tr('Delete the project "{{name}}"?', { name: project.name }),
+      action: tr("Delete"),
+    })
+    if (!yes) return
+    setPending("delete")
     await save({ type: "delete-project", id: project.id })
+    setPending(undefined)
     requestAnimationFrame(() => {
       // The row is gone after a successful delete, so focus needs a new home.
       if (!document.getElementById("edit-project-" + project.id))
         document.getElementById("new-project")?.focus()
     })
   }
+  async function archive() {
+    setPending("archive")
+    await save({
+      type: "archive-project",
+      id: project.id,
+      archived: !project.archived,
+    })
+    setPending(undefined)
+  }
   return (
     <li className="flex flex-wrap items-center gap-3 border-t py-3 text-sm">
+      <ProjectMark project={project} className="size-10 rounded-xl">
+        <FolderIcon className="size-5" />
+      </ProjectMark>
       <div className="min-w-0 flex-1 basis-60 space-y-1">
         <button
           className="cursor-pointer text-start font-semibold wrap-anywhere hover:text-primary"
@@ -64,7 +89,7 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
             aria-label={tr("Edit {{name}}", { name: project.name })}
             onClick={edit}
           >
-            <Pencil aria-hidden />
+            <PencilIcon />
           </Button>
           <Button
             variant="ghost"
@@ -73,18 +98,16 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
               project.archived ? "Restore {{name}}" : "Archive {{name}}",
               { name: project.name }
             )}
-            onClick={() =>
-              save({
-                type: "archive-project",
-                id: project.id,
-                archived: !project.archived,
-              })
-            }
+            disabled={Boolean(pending)}
+            aria-busy={pending === "archive"}
+            onClick={archive}
           >
-            {project.archived ? (
-              <ArchiveRestore aria-hidden />
+            {pending === "archive" ? (
+              <LoaderCircle className="motion-safe:animate-spin" />
+            ) : project.archived ? (
+              <ArchiveRestoreIcon />
             ) : (
-              <Archive aria-hidden />
+              <ArchiveIcon />
             )}
           </Button>
           {!tasks.length && (
@@ -92,13 +115,20 @@ function ProjectRow({ project, edit }: { project: Project; edit: () => void }) {
               variant="destructive"
               size="icon-sm"
               aria-label={tr("Delete {{name}}", { name: project.name })}
+              disabled={Boolean(pending)}
+              aria-busy={pending === "delete"}
               onClick={remove}
             >
-              <Trash2 aria-hidden />
+              {pending === "delete" ? (
+                <LoaderCircle className="motion-safe:animate-spin" />
+              ) : (
+                <Trash2Icon />
+              )}
             </Button>
           )}
         </div>
       )}
+      {confirmDialog}
     </li>
   )
 }
@@ -121,7 +151,7 @@ export function ProjectsView() {
     <>
       {canManage(data.viewer.role) && (
         <Button id="new-project" onClick={() => setEditing("")}>
-          <Plus aria-hidden />
+          <PlusIcon />
           {tr("New project")}
         </Button>
       )}

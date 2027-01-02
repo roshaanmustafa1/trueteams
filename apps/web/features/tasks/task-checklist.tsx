@@ -1,12 +1,10 @@
 import { Checkbox } from "@/components/ui/checkbox"
 import { FormError } from "@/components/ui/form-error"
 import { useState } from "react"
-import { Trash2, Plus } from "lucide-react"
+import { Trash2Icon, PlusIcon } from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { Task } from "../dashboard/model"
-import { useWorkspace } from "../dashboard/context"
-import { canWrite } from "../dashboard/modules"
 import { useTaskAction } from "./use-task-action"
 import { useTranslation } from "react-i18next"
 
@@ -18,9 +16,7 @@ export function TaskChecklist({
   readOnly?: boolean
 }) {
   const { t } = useTranslation()
-  const { data } = useWorkspace()
   // Ticking works wherever the list shows; readOnly only hides adding and removing.
-  const writer = canWrite(data.viewer.role)
   const [title, setTitle] = useState("")
   const { commit, pending, error } = useTaskAction()
   const completed = task.subtasks.filter((item) => item.done).length
@@ -35,14 +31,14 @@ export function TaskChecklist({
         </span>
       </div>
       {task.subtasks.length > 0 ? (
-        <ul className="divide-y rounded-2xl border">
+        <ul className="divide-y rounded-2xl bg-card shadow-soft">
           {task.subtasks.map((item) => (
             <li key={item.id} className="flex items-center gap-3 px-3 py-2">
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm">
                 <Checkbox
                   className="shrink-0"
                   checked={item.done}
-                  disabled={pending || !writer}
+                  disabled={pending}
                   onChange={() =>
                     commit({
                       type: "toggle-subtask",
@@ -75,7 +71,7 @@ export function TaskChecklist({
                     })
                   }
                 >
-                  <Trash2 aria-hidden />
+                  <Trash2Icon />
                 </Button>
               )}
             </li>
@@ -113,10 +109,12 @@ export function TaskChecklist({
           <Button
             type="submit"
             variant="outline"
+            // Ticking an item is pending too, but is not this button's work.
+            loading={pending && Boolean(title.trim())}
             disabled={pending || !title.trim()}
             aria-label={t("Add checklist item")}
           >
-            <Plus aria-hidden />
+            <PlusIcon />
             {t("Add")}
           </Button>
         </form>

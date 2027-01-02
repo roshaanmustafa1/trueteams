@@ -10,6 +10,7 @@ export function Customize() {
   const { data, save, open } = useWorkspace()
   const [hidden, setHidden] = useState(data.hidden)
   const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
   return (
     <div className="space-y-3">
       {widgets.map((w) => (
@@ -33,9 +34,12 @@ export function Customize() {
           {t("Show all")}
         </Button>
         <Button
+          loading={pending}
           disabled={hidden.length === widgets.length}
           onClick={async () => {
+            setPending(true)
             const message = await save({ type: "layout", hidden }, true)
+            setPending(false)
             if (message) setError(message)
             else open(null)
           }}

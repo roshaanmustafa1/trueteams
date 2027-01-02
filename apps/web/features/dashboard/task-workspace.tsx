@@ -1,13 +1,16 @@
+import { CountBadge } from "@/components/ui/badge"
 import { useState } from "react"
-import { ListFilter } from "lucide-react"
+import { ListFilterIcon } from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "./context"
-import { defaults } from "../kanban/filters"
+import { activeFilters, defaults } from "../kanban/filters"
 // The landing view, so it is not split off: that flashed a loading line.
 import { KanbanBoard } from "../kanban/kanban-board"
 import { ProjectMembers } from "./layout/project-summary"
 import { TaskTabs } from "./task-tabs"
 import { useTranslation } from "react-i18next"
+import { pageMutedText } from "./layout/background"
+import { cn } from "@/lib/utils"
 
 /** Section tabs plus the board of its tasks. */
 export function TaskWorkspace() {
@@ -21,16 +24,16 @@ export function TaskWorkspace() {
     setApplied(cards)
     if (cards) setFilters({ ...defaults, ...cards })
   }
+  const count = activeFilters(filters)
   const project =
     typeof view === "object"
       ? data.projects.find((p) => p.id === view.project)
       : undefined
   return (
     <>
-      {project && (project.description || project.archived) && (
-        <p className="text-sm wrap-anywhere text-muted-foreground">
-          {project.archived && t("Archived project. ")}
-          {project.description}
+      {project?.archived && (
+        <p className={cn("text-sm text-muted-foreground", pageMutedText)}>
+          {t("Archived project. ")}
         </p>
       )}
       {/* Not faded in, so the tabs do not blink when switching. */}
@@ -42,14 +45,15 @@ export function TaskWorkspace() {
             onSelect={(owner) => setFilters({ ...filters, owner })}
           />
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             aria-pressed={filtering}
-            className="aria-pressed:bg-secondary"
+            className="aria-pressed:bg-secondary aria-pressed:text-secondary-foreground"
             onClick={() => setFiltering(!filtering)}
           >
-            <ListFilter className="size-3.5" />
+            <ListFilterIcon className="size-3.5" />
             {t("Filter")}
+            {count > 0 && <CountBadge>{count}</CountBadge>}
           </Button>
         </div>
       </div>

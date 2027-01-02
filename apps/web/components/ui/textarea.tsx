@@ -7,7 +7,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
     <textarea
       className={cn(
         fieldStyles,
-        "h-auto min-h-28 resize-y rounded-2xl py-2.5",
+        "h-auto min-h-28 resize-y rounded-xl py-2.5",
         className
       )}
       {...props}

@@ -23,7 +23,7 @@ export function AssigneePicker({
         {data.members.map((member) => (
           <label
             key={member.id}
-            className="group flex cursor-pointer items-center gap-2 rounded-full border py-1 ps-1 pe-3 text-sm transition-colors select-none hover:border-primary/40 has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50"
+            className="group flex cursor-pointer items-center gap-2 rounded-full border border-transparent bg-card py-1 ps-1 pe-3 text-sm shadow-soft transition-colors select-none hover:bg-muted has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50"
           >
             <input
               type="checkbox"

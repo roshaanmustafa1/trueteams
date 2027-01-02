@@ -1,4 +1,4 @@
-import { Download, FileText } from "lucide-react"
+import { DownloadIcon, FileTextIcon } from "@/components/icons/hover-icons"
 import { useCallback } from "react"
 import { useObjectUrl } from "@/hooks/use-object-url"
 import { fileSize } from "@/lib/files"
@@ -9,17 +9,20 @@ import { useTranslation } from "react-i18next"
 export function Attachment({
   workspace,
   message,
+  local,
 }: {
   workspace: string
   message: Message
+  /** The file itself, when it was sent from here. */
+  local?: File | undefined
 }) {
   const { t } = useTranslation()
   const file = message.attachment!
   const image = file.type.startsWith("image/")
   const id = message.id
   const load = useCallback(
-    () => messagesProvider.file(workspace, id),
-    [workspace, id]
+    async () => local ?? messagesProvider.file(workspace, id),
+    [workspace, id, local]
   )
   const { url, failed } = useObjectUrl(load)
 
@@ -33,7 +36,7 @@ export function Attachment({
     <a
       href={url}
       download={file.name}
-      className="mt-1 block w-fit max-w-full rounded-lg border bg-card focus-visible:outline-ring"
+      className="mt-1 block w-fit max-w-full rounded-xl bg-card shadow-soft focus-visible:outline-ring"
     >
       {image && url ? (
         // A blob address, which the Next image loader cannot fetch.
@@ -41,18 +44,18 @@ export function Attachment({
         <img
           src={url}
           alt={file.name}
-          className="max-h-48 max-w-full rounded-lg object-contain"
+          className="max-h-48 max-w-full rounded-xl object-contain"
         />
       ) : (
         <span className="flex items-center gap-2 px-3 py-2 text-sm">
-          <FileText className="size-5 shrink-0" aria-hidden />
+          <FileTextIcon className="size-5 shrink-0" />
           <span className="min-w-0">
             <span className="block truncate font-medium">{file.name}</span>
             <span className="block text-xs text-muted-foreground">
               {fileSize(file.size)}
             </span>
           </span>
-          <Download className="size-4 shrink-0" aria-hidden />
+          <DownloadIcon className="size-4 shrink-0" />
         </span>
       )}
     </a>

@@ -68,7 +68,7 @@ export function SocialButtons({
             disabled={disabled}
             aria-busy={opening === id}
             onClick={() => onChoose(id, name)}
-            className="grid h-12 cursor-pointer place-items-center rounded-full border bg-card shadow-xs transition-colors hover:bg-muted focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60 dark:bg-muted/60 dark:hover:bg-muted"
+            className="grid h-12 cursor-pointer place-items-center rounded-full bg-card shadow-soft transition-colors hover:bg-muted focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60 dark:bg-muted/60 dark:hover:bg-muted"
           >
             {opening === id ? (
               <LoaderCircle

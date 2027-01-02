@@ -81,7 +81,7 @@ export function PasswordCard() {
             {message.text}
           </p>
         )}
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size="sm" loading={pending}>
           {t("Change password")}
         </Button>
       </form>

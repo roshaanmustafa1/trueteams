@@ -1,7 +1,7 @@
 import { currentLocale } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { useWorkspace } from "../context"
-import { notificationsFor } from "../notifications"
+import { activityOf, notificationsFor } from "../notifications"
 import { Avatar } from "@/components/ui/avatar"
 import { Card } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
@@ -15,11 +15,10 @@ export function ActivityList({
 }) {
   const { t: tr } = useTranslation()
   const { data, open } = useWorkspace()
-  const entries = notifications ? notificationsFor(data) : data.activity
+  const entries = notifications ? notificationsFor(data) : activityOf(data)
   if (!entries.length) return <Empty>{tr("No updates yet.")}</Empty>
   return entries.slice(0, compact ? 3 : undefined).map((a) => {
-    const member = data.members.find((m) => m.id === a.actor)!
-    const task = data.tasks.find((t) => t.id === a.task)!
+    const { by: member, on: task } = a
     return (
       <button
         key={a.id}

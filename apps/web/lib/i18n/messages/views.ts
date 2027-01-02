@@ -460,11 +460,11 @@ export const views: Messages = {
     "Invitar a una persona",
     "Inviter une personne",
   ],
-  "Add pending invitation": [
-    "إضافة دعوة معلّقة",
-    "Offene Einladung hinzufügen",
-    "Añadir invitación pendiente",
-    "Ajouter une invitation",
+  "Send Invitation": [
+    "إرسال الدعوة",
+    "Einladung senden",
+    "Enviar invitación",
+    "Envoyer l’invitation",
   ],
   "Pending invitations": [
     "الدعوات المعلّقة",

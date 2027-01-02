@@ -1,23 +1,25 @@
+import { Badge, CountBadge } from "@/components/ui/badge"
 import { Reveal } from "@/components/ui/reveal"
-import { useState } from "react"
-import { useDroppable } from "@dnd-kit/core"
+import { memo, useEffect, useRef, useState } from "react"
+import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element"
+import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWorkspace } from "../dashboard/context"
 import type { Stage, Task } from "../dashboard/model"
-import { canWrite } from "../dashboard/modules"
 import { ListMenu, RenameList } from "./list-menu"
 import { QuickAdd } from "./quick-add"
 import { TaskCard } from "./task-card"
+import { formSpace } from "./use-flip"
 import { useTranslation } from "react-i18next"
 
 /** The list name's badge; a project's own lists use the primary colour. */
 const badges: Record<string, string> = {
-  "To do": "bg-muted-foreground",
-  "In progress": "bg-info",
-  "In review": "bg-warning",
-  Done: "bg-success",
+  "To do": "bg-solid-muted",
+  "In progress": "bg-solid-info",
+  "In review": "bg-solid-warning",
+  Done: "bg-solid-success",
 }
 /** The column with an open new-card form. */
 export type Editor = { stage: Stage } | null
@@ -37,7 +39,53 @@ type ColumnProps = {
   onSaved: () => void
 }
 
-export function BoardColumn({
+/** The server cannot place a card beside one it does not know yet. */
+const savedOnly = (task: Task | undefined) => (task?.unsaved ? undefined : task)
+
+/** Lists are made anew for every change, so their cards are compared. */
+function sameProps(before: ColumnProps, next: ColumnProps) {
+  return (Object.keys(next) as (keyof ColumnProps)[]).every((key) =>
+    key === "tasks"
+      ? before.tasks.length === next.tasks.length &&
+        before.tasks.every((task, index) => task === next.tasks[index])
+      : before[key] === next[key]
+  )
+}
+
+/** One list. It renders only when its own cards or settings change. */
+export const BoardColumn = memo(function BoardColumn(props: ColumnProps) {
+  const { t } = useTranslation()
+  const { stage } = props
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!section.current) return
+    return dropTargetForElements({
+      element: section.current,
+      canDrop: ({ source }) => typeof source.data.card === "string",
+      getData: () => ({ stage }),
+    })
+  }, [stage])
+  return (
+    <section
+      ref={section}
+      data-stage={stage}
+      aria-label={t(stage)}
+      // As tall as the board, so that a card can also be dropped below a
+      // short list.
+      className="min-h-0 min-w-0"
+    >
+      <div
+        data-list
+        // As tall as its cards, up to the board's height; then it scrolls.
+        className="flex max-h-full flex-col gap-2 rounded-2xl border border-transparent bg-column p-1.5 shadow-soft *:first:shrink-0"
+      >
+        <ColumnContent {...props} />
+      </div>
+    </section>
+  )
+}, sameProps)
+
+const ColumnContent = memo(function ColumnContent({
   stage,
   tasks,
   project,
@@ -52,23 +100,34 @@ export function BoardColumn({
   onSaved,
 }: ColumnProps) {
   const { t } = useTranslation()
-  const { setNodeRef } = useDroppable({ id: stage })
   const { data } = useWorkspace()
-  const writes = canWrite(data.viewer.role)
-  const canAdd = writes && !archived && data.projects.some((p) => !p.archived)
+  const canAdd = !archived && data.projects.some((p) => !p.archived)
   const creating = editor?.stage === stage
   const [renaming, setRenaming] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
+  // A scrollbar that came and went with the form would make the cards narrower
+  // and wider again, so a list that fits stays without one until it has closed.
+  const [barless, setBarless] = useState(false)
+  useEffect(() => {
+    if (creating || !barless) return
+    const closed = setTimeout(() => setBarless(false), 500)
+    return () => clearTimeout(closed)
+  }, [creating, barless])
+  useEffect(() => {
+    if (!list.current) return
+    return autoScrollForElements({
+      element: list.current,
+      canScroll: ({ source }) => typeof source.data.card === "string",
+      getAllowedAxis: () => "vertical",
+    })
+  }, [])
   function add() {
+    const box = list.current
+    setBarless(Boolean(box && box.scrollHeight <= box.clientHeight))
     setEditor({ stage })
   }
   return (
-    <section
-      ref={setNodeRef}
-      data-stage={stage}
-      aria-label={t(stage)}
-      // Fills the board's height; a longer list scrolls inside.
-      className="flex min-h-0 min-w-0 flex-col gap-2 rounded-2xl border border-border bg-column p-1.5 shadow-xs dark:border-transparent"
-    >
+    <>
       {renaming && listProject ? (
         <RenameList
           name={stage}
@@ -77,20 +136,18 @@ export function BoardColumn({
         />
       ) : (
         <div className="flex min-h-6 items-center gap-1.5 px-1 pt-0.5">
-          <h2
-            className={cn(
-              "truncate rounded-full px-2.5 py-0.5 text-[0.6875rem] leading-4 font-medium text-card",
-              badges[stage] ?? "bg-primary"
-            )}
-            title={t(stage)}
-          >
-            {t(stage)}
+          <h2 className="min-w-0" title={t(stage)}>
+            <Badge
+              className={cn(
+                "block max-w-full truncate text-white",
+                badges[stage] ?? "bg-button"
+              )}
+            >
+              {t(stage)}
+            </Badge>
           </h2>
-          {/* A circle for one or two digits; it stretches for longer counts. */}
-          <span className="grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full bg-primary px-0.5 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums">
-            {tasks.length}
-          </span>
-          {writes && !creating && (
+          <CountBadge>{tasks.length}</CountBadge>
+          {!creating && (
             <Button
               id={"add-" + stage}
               size="xs"
@@ -112,12 +169,19 @@ export function BoardColumn({
           )}
         </div>
       )}
-      {/* The padding keeps card rings and shadows from being clipped. */}
-      <div className="column-scroll -mx-1 -mt-1 min-h-0 flex-1 space-y-1.5 overflow-x-hidden overflow-y-auto p-1 pb-14">
-        <Reveal open={creating}>
+      {/* The padding keeps card rings and shadows from being clipped. A list
+          down to the bottom of the screen ends above the messaging buttons. */}
+      <div
+        ref={list}
+        className={cn(
+          "column-scroll -mx-1.5 -mt-1.5 min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto p-1.5 pb-[calc(0.375rem+var(--gap,0px))] data-full:pb-[calc(3.5rem+var(--gap,0px))]",
+          barless && "[scrollbar-width:none]"
+        )}
+      >
+        <Reveal open={creating} id={formSpace(stage)}>
           {/* Padding, not a margin: the wrapper around the reveal has no box
               to take one, so the first card would touch the form. */}
-          <div className="pb-2">
+          <div className="pb-3">
             <QuickAdd
               stage={stage}
               project={project}
@@ -133,16 +197,21 @@ export function BoardColumn({
             key={task.id}
             task={task}
             manual={manual}
-            before={tasks[index - 1]}
-            after={tasks[index + 1]}
+            before={savedOnly(tasks[index - 1])}
+            after={savedOnly(tasks[index + 1])}
+            since={
+              data.timer?.task === task.id ? data.timer.started : undefined
+            }
           />
         ))}
-        {!tasks.length && !creating && (
-          <p className="rounded-lg border border-dashed border-input/60 py-5 text-center text-xs text-muted-foreground">
-            {t("No cards")}
-          </p>
+        {!tasks.length && (
+          <Reveal open={!creating}>
+            <p className="rounded-xl border border-dashed border-input/60 py-5 text-center text-xs text-muted-foreground in-data-gap:hidden">
+              {t("No cards")}
+            </p>
+          </Reveal>
         )}
       </div>
-    </section>
+    </>
   )
-}
+}, sameProps)

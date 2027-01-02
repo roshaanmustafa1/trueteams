@@ -13,7 +13,7 @@ import {
 import { Avatar } from "@/components/ui/avatar"
 
 const row =
-  "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted focus-visible:outline-ring"
+  "flex w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-start text-sm hover:bg-muted focus-visible:outline-ring"
 
 export function MembersPanel({
   task,
@@ -107,7 +107,7 @@ export function DatesPanel({
           className="font-normal text-card-foreground"
         />
       </label>
-      <Button type="submit" size="sm" disabled={pending}>
+      <Button type="submit" size="sm" loading={pending}>
         {t("Save dates")}
       </Button>
     </form>

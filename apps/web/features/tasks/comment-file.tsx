@@ -1,4 +1,4 @@
-import { Download, FileText } from "lucide-react"
+import { DownloadIcon, FileTextIcon } from "@/components/icons/hover-icons"
 import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
 import { useObjectUrl } from "@/hooks/use-object-url"
@@ -25,7 +25,7 @@ export function CommentFile({ task, file }: { task: Task; file: TaskFile }) {
       href={url}
       download={file.name}
       aria-label={t("Download {{name}}", { name: file.name })}
-      className="mt-2 block w-fit max-w-full overflow-hidden rounded-xl border bg-muted hover:border-primary focus-visible:outline-ring"
+      className="mt-2 block w-fit max-w-full overflow-hidden rounded-xl bg-muted shadow-soft hover:shadow-raised focus-visible:outline-ring"
     >
       {picture && url && (
         // A file from this workspace, at an address only this page has.
@@ -33,10 +33,10 @@ export function CommentFile({ task, file }: { task: Task; file: TaskFile }) {
         <img src={url} alt="" className="max-h-40 max-w-full object-contain" />
       )}
       <span className="flex items-center gap-2 px-3 py-2 text-xs font-medium">
-        <FileText className="size-4 shrink-0" aria-hidden />
+        <FileTextIcon className="size-4 shrink-0" />
         <span className="truncate">{file.name}</span>
         <span className="text-muted-foreground">{fileSize(file.size)}</span>
-        <Download className="size-3.5 shrink-0" aria-hidden />
+        <DownloadIcon className="size-3.5 shrink-0" />
       </span>
     </a>
   )

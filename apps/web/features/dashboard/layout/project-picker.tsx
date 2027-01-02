@@ -1,12 +1,12 @@
 import { Menu } from "@base-ui/react/menu"
 import {
-  ChevronDown,
-  Folder,
-  Layers,
-  MessageSquare,
-  Plus,
-  Settings2,
-} from "lucide-react"
+  ChevronDownIcon,
+  FolderIcon,
+  LayersIcon,
+  MessageSquareIcon,
+  PlusIcon,
+  Settings2Icon,
+} from "@/components/icons/hover-icons"
 import { useState } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import {
@@ -18,34 +18,40 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
-import { useWorkspace } from "../context"
+import { tabOf, useWorkspace } from "../context"
 import { ProjectForm } from "../../projects/project-form"
+import { ProjectMark } from "../../projects/project-mark"
 import type { Project } from "../model"
-import { canManage } from "../modules"
-import { tones } from "../tones"
+import { useShell } from "./shell"
 import { useTranslation } from "react-i18next"
 
 const trigger =
-  "flex h-9 min-w-0 max-w-56 cursor-pointer items-center gap-2 rounded-full border bg-card ps-1.5 pe-3 text-xs font-medium shadow-xs transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted"
+  "flex h-9 min-w-0 max-w-56 cursor-pointer items-center gap-2 rounded-full border border-transparent bg-card ps-1.5 pe-3 text-xs font-medium shadow-soft transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted"
 
-/** The square mark of one project, or of all of them together. */
+/** The mark of one project, or of the list when none is open. */
 function Tile({
   project,
   small = false,
 }: {
-  project?: Project | undefined
+  project?: Pick<Project, "accent" | "image"> | undefined
   small?: boolean
 }) {
-  const Icon = project ? Folder : Layers
+  const size = cn("rounded-full", small ? "size-6" : "size-7")
+  const icon = small ? "size-3" : "size-3.5"
+  if (project)
+    return (
+      <ProjectMark project={project} className={size}>
+        <FolderIcon className={icon} />
+      </ProjectMark>
+    )
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center rounded-full",
-        small ? "size-6" : "size-7",
-        project ? tones[project.accent] : "bg-primary text-primary-foreground"
+        "grid shrink-0 place-items-center bg-button text-button-foreground",
+        size
       )}
     >
-      <Icon className={small ? "size-3" : "size-3.5"} aria-hidden />
+      <LayersIcon className={icon} aria-hidden />
     </span>
   )
 }
@@ -56,7 +62,7 @@ function Row({
   name,
   open,
 }: {
-  project?: Project
+  project: Project
   name: string
   open: number
 }) {
@@ -67,118 +73,113 @@ function Row({
       <span className="min-w-0">
         <span className="block truncate font-medium">{name}</span>
         <span className="block text-xs text-muted-foreground">
-          {open} {tr("open")} {open === 1 ? "task" : tr("tasks")}
+          {tr("openTaskCount", { count: open })}
         </span>
       </span>
     </span>
   )
 }
 
-/** Chooses whose tasks the board shows: every project, or one of them. */
-export function ProjectPicker() {
+/** Its own component, so only an open menu follows every change to a card. */
+function ProjectMenu({ add }: { add: () => void }) {
   const { t: tr } = useTranslation()
   const { data, view, navigate, openChat } = useWorkspace()
-  const [adding, setAdding] = useState(false)
-  const manager = canManage(data.viewer.role)
+  const { manager, project: shown } = useShell()
   const projects = data.projects.filter((p) => !p.archived)
-  // An archived project can still be open, so it is looked up in the full list.
-  const current =
-    typeof view === "object"
-      ? data.projects.find((p) => p.id === view.project)
-      : undefined
-  const only = projects.length === 1 ? projects[0] : undefined
+  // None is marked on pages outside a project, so any of them can be pressed.
+  const current = typeof view === "object" ? view.project : ""
+  const openIn = (id: string) =>
+    data.tasks.filter((t) => !t.done && t.project === id).length
+  return (
+    <div className="w-64">
+      <div className="flex items-center justify-between ps-3 pe-1">
+        <p className="text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">
+          {tr("Projects")}
+        </p>
+        {manager && (
+          <Menu.Item
+            aria-label={tr("New project")}
+            title={tr("New project")}
+            className="grid size-7 cursor-pointer place-items-center rounded-full bg-button text-button-foreground outline-none data-highlighted:ring-2 data-highlighted:ring-ring data-highlighted:ring-offset-2 data-highlighted:ring-offset-popover"
+            onClick={add}
+          >
+            <PlusIcon className="size-4" />
+          </Menu.Item>
+        )}
+      </div>
+      <DropdownMenuRadioGroup
+        aria-label={tr("Project")}
+        value={current}
+        onValueChange={(id: string) =>
+          // Stays on the same tab, now for the chosen project.
+          navigate({ project: id, tab: tabOf(view) })
+        }
+      >
+        {projects.map((project) => (
+          <DropdownMenuRadioItem key={project.id} value={project.id}>
+            <Row
+              project={project}
+              name={project.name}
+              open={openIn(project.id)}
+            />
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+      <div aria-hidden className="mx-2 my-1.5 h-px bg-border" />
+      {shown && (
+        <DropdownMenuItem onClick={() => openChat({ project: shown.id })}>
+          <span className="flex items-center gap-2.5">
+            <MessageSquareIcon className="size-4" />
+            {tr("Team chat")}
+          </span>
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem onClick={() => navigate("Projects")}>
+        <span className="flex items-center gap-2.5">
+          <Settings2Icon className="size-4" />
+          {tr("Manage projects")}
+        </span>
+      </DropdownMenuItem>
+    </div>
+  )
+}
+
+/** Names the open project, or the last one, and chooses another. */
+export function ProjectPicker() {
+  const { t: tr } = useTranslation()
+  const { project, projects, solo, manager, navigate } = useShell()
+  const [adding, setAdding] = useState(false)
 
   // Whoever can create projects needs the menu even with one or none.
-  if (!projects.length && !manager) return null
-  const openIn = (ids: string[]) =>
-    data.tasks.filter((t) => !t.done && ids.includes(t.project)).length
-  if (only && !manager && (!current || current.id === only.id))
+  if (!projects && !manager) return null
+  if (project && solo && !manager)
     return (
       <button
         type="button"
-        title={only.name}
+        title={project.name}
         className={trigger}
-        onClick={() => navigate({ project: only.id })}
+        onClick={() => navigate({ project: project.id })}
       >
-        <Tile project={only} small />
-        <span className="truncate">{only.name}</span>
+        <Tile project={project} small />
+        <span className="truncate">{project.name}</span>
       </button>
     )
 
-  const shown = current ?? only
-  const label = shown?.name ?? tr("All projects")
+  const label = project?.name ?? tr("Projects")
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          openOnHover
-          delay={100}
           aria-label={tr("Project: {{name}}", { name: label })}
           title={label}
           className={trigger}
         >
-          <Tile project={shown} small />
+          <Tile project={project} small />
           <span className="truncate">{label}</span>
-          <ChevronDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
+          <ChevronDownIcon className="size-3.5 shrink-0 opacity-60" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <div className="w-64">
-            <div className="flex items-center justify-between ps-3 pe-1">
-              <p className="text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">
-                {tr("Projects")}
-              </p>
-              {manager && (
-                <Menu.Item
-                  aria-label={tr("New project")}
-                  title={tr("New project")}
-                  className="grid size-7 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground outline-none data-highlighted:ring-2 data-highlighted:ring-ring data-highlighted:ring-offset-2 data-highlighted:ring-offset-popover"
-                  onClick={() => setAdding(true)}
-                >
-                  <Plus className="size-4" aria-hidden />
-                </Menu.Item>
-              )}
-            </div>
-            <DropdownMenuRadioGroup
-              aria-label={tr("Project")}
-              value={current?.id ?? ""}
-              onValueChange={(id: string) =>
-                navigate(id ? { project: id } : "Kanban board")
-              }
-            >
-              <DropdownMenuRadioItem value="">
-                <Row
-                  name="All projects"
-                  open={openIn(projects.map((p) => p.id))}
-                />
-              </DropdownMenuRadioItem>
-              {projects.map((project) => (
-                <DropdownMenuRadioItem key={project.id} value={project.id}>
-                  <Row
-                    project={project}
-                    name={project.name}
-                    open={openIn([project.id])}
-                  />
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-            <div aria-hidden className="mx-2 my-1.5 h-px bg-border" />
-            {current && (
-              <DropdownMenuItem
-                onClick={() => openChat({ project: current.id })}
-              >
-                <span className="flex items-center gap-2.5">
-                  <MessageSquare className="size-4" aria-hidden />
-                  {tr("Team chat")}
-                </span>
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onClick={() => navigate("Projects")}>
-              <span className="flex items-center gap-2.5">
-                <Settings2 className="size-4" aria-hidden />
-                {tr("Manage projects")}
-              </span>
-            </DropdownMenuItem>
-          </div>
+          <ProjectMenu add={() => setAdding(true)} />
         </DropdownMenuContent>
       </DropdownMenu>
       <Dialog open={adding} onOpenChange={setAdding}>

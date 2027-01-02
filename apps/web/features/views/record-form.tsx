@@ -1,4 +1,7 @@
+import { FormError } from "@/components/ui/form-error"
+import { panel } from "@/components/ui/panel"
 import { useState, type FormEvent } from "react"
+import { FoldSend } from "@/components/react-bits/fold-send"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
@@ -23,6 +26,7 @@ export function RecordForm({
   label,
   fields,
   submitLabel,
+  sends = false,
   version,
   toChange,
   done,
@@ -32,6 +36,8 @@ export function RecordForm({
   label: string
   fields: Field[]
   submitLabel: string
+  /** It goes out to someone: the button is a paper plane that flies off. */
+  sends?: boolean
   /** Of the item being edited; the one from when the form opened is used. */
   version?: number | undefined
   toChange: (
@@ -73,7 +79,8 @@ export function RecordForm({
         if (e.key === "Escape" && !pending) cancel?.()
       }}
       className={cn(
-        "grid gap-3 rounded-2xl border bg-card p-4 text-sm font-medium shadow-panel motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in sm:grid-cols-2",
+        panel,
+        "grid gap-3 p-4 text-sm font-medium motion-safe:animate-in motion-safe:duration-400 motion-safe:fade-in sm:grid-cols-2",
         className
       )}
     >
@@ -121,15 +128,22 @@ export function RecordForm({
           )}
         </label>
       ))}
-      {error && (
-        <p role="alert" className="text-destructive sm:col-span-2">
-          {t(error)}
-        </p>
-      )}
+      {error && <FormError className="sm:col-span-2">{t(error)}</FormError>}
       <div className="flex gap-2 sm:col-span-2">
-        <Button type="submit" size="sm" disabled={pending}>
-          {submitLabel}
-        </Button>
+        {sends ? (
+          <FoldSend
+            pending={pending}
+            failed={Boolean(error)}
+            label={submitLabel}
+            pendingLabel={t("Sending…")}
+            successLabel={t("Sent")}
+            retryLabel={t("Try again")}
+          />
+        ) : (
+          <Button type="submit" size="sm" loading={pending}>
+            {submitLabel}
+          </Button>
+        )}
         {cancel && (
           <Button type="button" size="sm" variant="ghost" onClick={cancel}>
             {t("Cancel")}

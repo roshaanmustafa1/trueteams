@@ -1,12 +1,11 @@
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { Reveal } from "@/components/ui/reveal"
 import { useState } from "react"
-import { Plus } from "lucide-react"
+import { PlusIcon } from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { useWorkspace } from "../dashboard/context"
 import {
-  canWrite,
   issueStatuses,
   severities,
   testResults,
@@ -14,6 +13,7 @@ import {
   type TestCase,
 } from "../dashboard/modules"
 import { Card } from "@/components/ui/card"
+import { useConfirm } from "@/components/ui/confirm"
 import { Empty } from "@/components/ui/empty"
 import { RecordForm, type Field } from "./record-form"
 import { useTranslation } from "react-i18next"
@@ -26,7 +26,6 @@ export function QaView() {
   const [status, setStatus] = useState("")
   const [severity, setSeverity] = useState("")
   const [result, setResult] = useState("")
-  const writes = canWrite(data.viewer.role)
   const close = () => setEditing("")
   const projectOptions = [
     { value: "", label: tr("No project") },
@@ -34,13 +33,17 @@ export function QaView() {
   ]
   const projectName = (id: string) =>
     data.projects.find((p) => p.id === id)?.name ?? tr("No project")
-  function remove(
+  const [confirm, confirmDialog] = useConfirm()
+  async function remove(
     collection: "issues" | "testCases",
     id: string,
     name: string
   ) {
-    if (window.confirm(tr('Delete "{{name}}"?', { name })))
-      void save({ type: "remove", collection, id })
+    const yes = await confirm({
+      title: tr('Delete "{{name}}"?', { name }),
+      action: tr("Delete"),
+    })
+    if (yes) void save({ type: "remove", collection, id })
   }
   function issueForm(issue?: Issue) {
     const fields: Field[] = [
@@ -186,12 +189,10 @@ export function QaView() {
             close()
           }}
         />
-        {writes && (
-          <Button onClick={() => setEditing("new")}>
-            <Plus aria-hidden />
-            {tab === "Issues" ? tr("New issue") : tr("New test case")}
-          </Button>
-        )}
+        <Button onClick={() => setEditing("new")}>
+          <PlusIcon />
+          {tab === "Issues" ? tr("New issue") : tr("New test case")}
+        </Button>
         {tab === "Issues" && (
           <>
             <Select
@@ -235,7 +236,7 @@ export function QaView() {
           </Select>
         )}
       </div>
-      <Reveal open={editing === "new"}>
+      <Reveal open={editing === "new"} className="mb-5">
         {tab === "Issues" ? issueForm() : testForm()}
       </Reveal>
       {tab === "Issues" ? (
@@ -273,32 +274,28 @@ export function QaView() {
                             {task.title}
                           </Button>
                         )}
-                        {writes && (
-                          <>
-                            <Button
-                              variant="ghost"
-                              aria-label={tr("Edit {{name}}", {
-                                name: issue.title,
-                              })}
-                              size="xs"
-                              onClick={() => setEditing(issue.id)}
-                            >
-                              {tr("Edit")}
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              aria-label={tr("Delete {{name}}", {
-                                name: issue.title,
-                              })}
-                              size="xs"
-                              onClick={() =>
-                                remove("issues", issue.id, issue.title)
-                              }
-                            >
-                              {tr("Delete")}
-                            </Button>
-                          </>
-                        )}
+                        <Button
+                          variant="ghost"
+                          aria-label={tr("Edit {{name}}", {
+                            name: issue.title,
+                          })}
+                          size="xs"
+                          onClick={() => setEditing(issue.id)}
+                        >
+                          {tr("Edit")}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          aria-label={tr("Delete {{name}}", {
+                            name: issue.title,
+                          })}
+                          size="xs"
+                          onClick={() =>
+                            void remove("issues", issue.id, issue.title)
+                          }
+                        >
+                          {tr("Delete")}
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -338,7 +335,6 @@ export function QaView() {
                         aria-label={tr("Result of {{name}}", {
                           name: test.title,
                         })}
-                        disabled={!writes}
                         value={test.result}
                         onChange={(e) => {
                           const next = testResults.find(
@@ -358,32 +354,28 @@ export function QaView() {
                           </option>
                         ))}
                       </Select>
-                      {writes && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            aria-label={tr("Edit {{name}}", {
-                              name: test.title,
-                            })}
-                            size="xs"
-                            onClick={() => setEditing(test.id)}
-                          >
-                            {tr("Edit")}
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            aria-label={tr("Delete {{name}}", {
-                              name: test.title,
-                            })}
-                            size="xs"
-                            onClick={() =>
-                              remove("testCases", test.id, test.title)
-                            }
-                          >
-                            {tr("Delete")}
-                          </Button>
-                        </>
-                      )}
+                      <Button
+                        variant="ghost"
+                        aria-label={tr("Edit {{name}}", {
+                          name: test.title,
+                        })}
+                        size="xs"
+                        onClick={() => setEditing(test.id)}
+                      >
+                        {tr("Edit")}
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        aria-label={tr("Delete {{name}}", {
+                          name: test.title,
+                        })}
+                        size="xs"
+                        onClick={() =>
+                          void remove("testCases", test.id, test.title)
+                        }
+                      >
+                        {tr("Delete")}
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -393,6 +385,7 @@ export function QaView() {
           {!tests.length && <Empty>{tr("No test cases to show.")}</Empty>}
         </Card>
       )}
+      {confirmDialog}
     </>
   )
 }

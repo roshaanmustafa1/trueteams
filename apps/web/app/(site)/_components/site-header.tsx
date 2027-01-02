@@ -1,24 +1,23 @@
 "use client"
 
 import {
-  ChevronRight,
-  CircleHelp,
-  CreditCard,
-  LayoutGrid,
-  ListOrdered,
-  Menu,
-  X,
-} from "lucide-react"
+  ChevronRightIcon,
+  CircleHelpIcon,
+  CreditCardIcon,
+  LayoutGridIcon,
+  ListOrderedIcon,
+} from "@/components/icons/hover-icons"
+import { StateIcon } from "@/components/icons/state-icon"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { ThemeButton } from "./theme-button"
 
 const links = [
-  ["Features", "/home#features", LayoutGrid, "Everything in the platform"],
-  ["How it works", "/home#how", ListOrdered, "Running in three steps"],
-  ["Pricing", "/home#pricing", CreditCard, "Plans for every team size"],
-  ["Questions", "/home#faq", CircleHelp, "Quick answers"],
+  ["Features", "/home#features", LayoutGridIcon, "Everything in the platform"],
+  ["How it works", "/home#how", ListOrderedIcon, "Running in three steps"],
+  ["Pricing", "/home#pricing", CreditCardIcon, "Plans for every team size"],
+  ["Questions", "/home#faq", CircleHelpIcon, "Quick answers"],
 ] as const
 
 /** Glides to a section of the page being read instead of jumping to it. */
@@ -132,11 +131,7 @@ export function SiteHeader({ brand }: { brand: React.ReactNode }) {
               onClick={() => setMenu(!menu)}
               className="btn btn-glass !min-h-10 !w-10 !px-0 lg:!hidden"
             >
-              {menu ? (
-                <X className="size-4" aria-hidden />
-              ) : (
-                <Menu className="size-4" aria-hidden />
-              )}
+              <StateIcon icon={menu ? "x" : "menu"} className="size-4" />
             </button>
           </div>
         </div>
@@ -158,7 +153,7 @@ export function SiteHeader({ brand }: { brand: React.ReactNode }) {
                   <span className="block text-sm font-semibold">{label}</span>
                   <span className="muted-d block text-xs">{hint}</span>
                 </span>
-                <ChevronRight className="muted-d size-4" aria-hidden />
+                <ChevronRightIcon className="muted-d size-4" />
               </Link>
             ))}
             <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--line)] pt-3">

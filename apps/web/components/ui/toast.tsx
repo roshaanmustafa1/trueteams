@@ -1,13 +1,15 @@
 "use client"
 
 import { Toast } from "@base-ui/react/toast"
-import { X } from "lucide-react"
+import { XIcon } from "@/components/icons/hover-icons"
 import type { ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 import { Button } from "./button"
 
 export const useToast = Toast.useToastManager
 
 function ToastList() {
+  const { t } = useTranslation()
   const { toasts } = useToast()
   return (
     <Toast.Portal>
@@ -16,7 +18,7 @@ function ToastList() {
           <Toast.Root
             key={toast.id}
             toast={toast}
-            className="flex items-center gap-3 rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-sm data-ending-style:opacity-0 data-limited:hidden data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-400"
+            className="flex items-center gap-3 rounded-2xl bg-popover p-3 text-sm text-popover-foreground shadow-raised data-ending-style:opacity-0 data-limited:hidden data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-400"
           >
             <div className="min-w-0 flex-1 wrap-anywhere">
               <Toast.Title className="font-medium" />
@@ -29,11 +31,11 @@ function ToastList() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Dismiss notification"
+                  aria-label={t("Dismiss notification")}
                 />
               }
             >
-              <X aria-hidden />
+              <XIcon />
             </Toast.Close>
           </Toast.Root>
         ))}

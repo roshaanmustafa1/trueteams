@@ -1,12 +1,11 @@
 "use client"
 
+import { LoaderCircle, MousePointer2 } from "lucide-react"
 import {
-  ArrowRight,
-  ChevronDown,
-  LoaderCircle,
-  MousePointer2,
-  Plus,
-} from "lucide-react"
+  ArrowRightIcon,
+  ChevronDownIcon,
+  PlusIcon,
+} from "@/components/icons/hover-icons"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -43,7 +42,7 @@ export function ButtonExamples() {
             }
           >
             {sizes[size]}
-            <ChevronDown aria-hidden />
+            <ChevronDownIcon />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuRadioGroup
@@ -63,7 +62,7 @@ export function ButtonExamples() {
     >
       <div className="flex flex-wrap items-center gap-3">
         <Button size={size} onClick={() => preview("Primary")}>
-          <Plus aria-hidden />
+          <PlusIcon />
           Primary
         </Button>
         <Button
@@ -93,7 +92,7 @@ export function ButtonExamples() {
           Disabled
         </Button>
         <Button size={size} variant="link" onClick={() => preview("Link")}>
-          Continue <ArrowRight aria-hidden />
+          Continue <ArrowRightIcon />
         </Button>
       </div>
     </PreviewSection>

@@ -1,3 +1,4 @@
+import { panel as box } from "@/components/ui/panel"
 import type { ReactNode } from "react"
 import { Monogram } from "@/components/logo"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -25,7 +26,7 @@ function Loading({
   )
 }
 
-const panel = "rounded-2xl border bg-card p-5 shadow-panel"
+const panel = cn(box, "p-5")
 const count = (length: number) => Array.from({ length }, (_, index) => index)
 // Uneven widths read as text rather than as a block.
 const widths = ["w-3/4", "w-1/2", "w-2/3", "w-5/6", "w-3/5"]
@@ -76,7 +77,7 @@ export function CalendarSkeleton() {
         <Skeleton className="h-9 w-32 rounded-full" />
         <Skeleton className="ms-auto h-9 w-36 rounded-full" />
       </div>
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-panel">
+      <div className={cn(box, "overflow-hidden")}>
         <div className="grid grid-cols-7 gap-2 border-b p-2">
           {count(7).map((day) => (
             <Skeleton key={day} className="h-3" />
@@ -228,33 +229,33 @@ export function WorkspaceSkeleton() {
     <main
       aria-busy="true"
       aria-label={t("Loading workspace")}
-      className="flex min-h-svh gap-[5px] p-[5px]"
+      className="flex min-h-svh p-[5px] lg:px-1.5"
     >
       <p role="status" className="sr-only">
         {t("Loading workspace…")}
       </p>
-      <div className="hidden w-11 shrink-0 flex-col items-center gap-2 py-1.5 lg:flex">
+      <div className="hidden w-13 shrink-0 flex-col items-center gap-2 py-1.5 lg:flex">
         {count(8).map((item) => (
           <Skeleton key={item} className="size-9 rounded-full opacity-50" />
         ))}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex h-12 items-center gap-2 px-4 lg:px-2">
+        <div className="flex h-12 items-center gap-2 px-4 lg:pe-1">
           <Skeleton className="h-9 w-44 rounded-full" />
           <Skeleton className="ms-auto h-9 w-44 rounded-full 2xl:w-64" />
           <Skeleton className="size-9 rounded-full" />
           <Skeleton className="size-9 rounded-full" />
         </div>
-        <div className="space-y-2.5 px-4 pt-1 lg:px-2">
+        <div className="space-y-2.5 px-4 pt-1 lg:pe-1">
           <div className="flex items-center justify-between gap-3">
             <Skeleton className="h-8 w-96 max-w-full rounded-full" />
             <Skeleton className="h-7 w-28 rounded-full" />
           </div>
-          <div className="stagger grid [grid-auto-columns:max(17rem,calc((100%-1.875rem)/4))] grid-flow-col gap-2.5 overflow-hidden">
+          <div className="stagger grid [grid-auto-columns:min(320px,100%)] grid-flow-col gap-2.5 overflow-hidden">
             {[3, 2, 3, 4].map((cards, column) => (
               <div
                 key={column}
-                className="h-[calc(100svh-6.5rem)] space-y-1.5 rounded-2xl bg-column p-1.5"
+                className="space-y-3 self-start rounded-2xl bg-column p-1.5 shadow-soft"
               >
                 <div className="flex items-center gap-2 px-1 pb-1">
                   <Skeleton className="h-4 w-20" />
@@ -264,7 +265,7 @@ export function WorkspaceSkeleton() {
                 {count(cards).map((card) => (
                   <div
                     key={card}
-                    className="space-y-1.5 rounded-xl border bg-card p-2.5 shadow-xs"
+                    className="space-y-1.5 rounded-xl border border-transparent bg-task p-2.5 shadow-even"
                   >
                     <div className="flex gap-2">
                       <Skeleton className="h-4 w-14 rounded-full" />
@@ -293,7 +294,7 @@ export function SessionSplash() {
     <main className="grid min-h-svh place-items-center">
       <div role="status" className="grid place-items-center *:[grid-area:1/1]">
         {/* The empty bottle, and the same logo as the liquid in it. */}
-        <Monogram className="size-16 opacity-15 grayscale" />
+        <Monogram className="size-16 opacity-15 grayscale dark:opacity-40" />
         <span className="logo-fill">
           <Monogram className="size-16" />
         </span>

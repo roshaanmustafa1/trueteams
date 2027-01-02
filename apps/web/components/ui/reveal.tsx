@@ -7,10 +7,13 @@ import { cn } from "@/lib/utils"
 /** A section that slides and fades open, and closed again, instead of popping. */
 export function Reveal({
   open,
+  id,
   className,
   children,
 }: {
   open: boolean
+  /** Names the part that changes height, for whoever measures it. */
+  id?: string
   /**
    * For a margin below: the wrapper has no box, so a parent's spacing does
    * not reach this. The margin closes together with the section.
@@ -24,6 +27,7 @@ export function Reveal({
   return (
     <Collapsible.Root open={open} className="contents">
       <Collapsible.Panel
+        id={id}
         onTransitionEnd={(event) => {
           if (open && event.target === event.currentTarget) setSettled(true)
         }}

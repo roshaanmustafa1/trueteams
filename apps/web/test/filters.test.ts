@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { localDay, type Task } from "@/features/dashboard/model"
-import { defaults, filterTasks } from "@/features/kanban/filters"
+import { activeFilters, defaults, filterTasks } from "@/features/kanban/filters"
 
 const task = (id: string, owner: string, done: boolean, offset: number) =>
   ({
@@ -27,4 +27,10 @@ test("a person's count shows only their cards of that status", () => {
   assert.deepEqual(shown("Overdue"), ["late"])
   assert.deepEqual(shown("Completed"), ["done late"])
   assert.deepEqual(shown(""), ["late", "today", "done late"])
+})
+
+test("the chosen person counts as a filter, the order does not", () => {
+  assert.equal(activeFilters(defaults), 0)
+  assert.equal(activeFilters({ ...defaults, sort: "Title" }), 0)
+  assert.equal(activeFilters({ ...defaults, owner: "a", due: "Today" }), 2)
 })

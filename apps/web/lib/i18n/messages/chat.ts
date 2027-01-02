@@ -90,6 +90,13 @@ export const chat: Messages = {
     "Saisissez un nom",
   ],
   Suggested: ["مقترحون", "Vorschläge", "Sugeridos", "Suggestions"],
+  "Sending…": ["جارٍ الإرسال…", "Wird gesendet…", "Enviando…", "Envoi…"],
+  "Message not sent": [
+    "لم تُرسل الرسالة",
+    "Nachricht nicht gesendet",
+    "Mensaje no enviado",
+    "Message non envoyé",
+  ],
   "Could not send. Try again.": [
     "تعذّر الإرسال. حاول مرة أخرى.",
     "Senden fehlgeschlagen. Versuche es erneut.",
@@ -115,12 +122,6 @@ export const chat: Messages = {
     "Impossible de charger les messages.",
   ],
   You: ["أنت", "Du", "Tú", "Vous"],
-  "Your role can read messages but not send them.": [
-    "يسمح دورك بقراءة الرسائل دون إرسالها.",
-    "Mit deiner Rolle kannst du Nachrichten lesen, aber nicht senden.",
-    "Tu rol permite leer mensajes, pero no enviarlos.",
-    "Votre rôle permet de lire les messages, pas d’en envoyer.",
-  ],
   "New messages could not be loaded. Retrying.": [
     "تعذّر تحميل الرسائل الجديدة. تتم إعادة المحاولة.",
     "Neue Nachrichten konnten nicht geladen werden. Neuer Versuch läuft.",

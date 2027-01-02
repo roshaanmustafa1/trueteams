@@ -23,14 +23,6 @@ const roles = {
   owner: access.newRole(ownerAc.statements),
   admin: access.newRole(adminAc.statements),
   member: access.newRole(memberAc.statements),
-  // Spelled out, so widening what members may do never widens viewers.
-  viewer: access.newRole({
-    organization: [],
-    member: [],
-    invitation: [],
-    team: [],
-    ac: ["read"],
-  }),
 }
 
 // Other members load this, so a remote address is not accepted.

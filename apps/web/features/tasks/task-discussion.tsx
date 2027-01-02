@@ -39,7 +39,7 @@ export function TaskDiscussion({ task }: { task: Task }) {
                 return (
                   <li key={comment.id} className="flex gap-3">
                     {author && <MemberButton member={author} />}
-                    <article className="min-w-0 flex-1 rounded-2xl border bg-card p-3 text-card-foreground">
+                    <article className="min-w-0 flex-1 rounded-2xl bg-card p-3 text-card-foreground shadow-soft">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="text-sm font-medium">
                           {author?.name ?? t("Former member")}

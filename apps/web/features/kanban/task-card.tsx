@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from "react"
-import { useDraggable } from "@dnd-kit/core"
+import { Badge } from "@/components/ui/badge"
+import { memo, useEffect, useRef, useState, type ReactNode } from "react"
+import { draggable } from "@atlaskit/pragmatic-drag-and-drop/element/adapter"
+import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview"
 import {
   AlignLeft,
-  ArrowRight,
-  Flag,
   GripVertical,
   ListChecks,
   MessageSquare,
@@ -12,35 +12,31 @@ import {
   Trash2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useToast } from "@/components/ui/toast"
-import { useWorkspace, type TaskSection } from "../dashboard/context"
-import {
-  assigneesOf,
-  deadlineOf,
-  dueLabel,
-  localDay,
-  stagesOf,
-  type Task,
-} from "../dashboard/model"
+import { useStable } from "@/hooks/use-stable"
+import { useActions, useBasics, type TaskSection } from "../dashboard/context"
+import { assigneesOf, stagesOf, type Task } from "../dashboard/model"
 import { MemberButton } from "../dashboard/member-button"
 import { canManage } from "../dashboard/modules"
 import { Avatar } from "@/components/ui/avatar"
-import { confirmDeleteTask } from "../tasks/confirm-delete"
+import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm"
+import { deleteTaskQuestion } from "../tasks/confirm-delete"
 import { CardTimer } from "../views/timer"
+import { cardHelp } from "./drag-spot"
 import { CardMenu } from "./card-menu"
+import { DatePill, PriorityPill } from "./card-pills"
 import { useTranslation } from "react-i18next"
 
-const priorityTone = {
-  High: "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300",
-  Medium:
-    "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300",
-  Low: "bg-zinc-200 text-zinc-700 dark:bg-slate-500/20 dark:text-slate-300",
-}
 type CardProps = {
   task: Task
   manual?: boolean
   before?: Task | undefined
   after?: Task | undefined
+  /**
+   * When the timer on this task was started, if it is running. Passed in, so
+   * that starting or stopping it renders no other card.
+   */
+  since?: number | undefined
   /** The copy that follows the pointer while the card is dragged. */
   floating?: boolean
   /** Stands in for the title on the copy shown with the card's menu. */
@@ -60,7 +56,10 @@ function CardFact({
   children: ReactNode
 }) {
   // The padding widens the target without moving the icon.
-  const style = cn("-mx-1 flex h-6 items-center gap-1 px-1", className)
+  const style = cn(
+    "-mx-1 flex h-6 items-center gap-1 px-1 touch:h-8",
+    className
+  )
   if (!onOpen) return <span className={style}>{children}</span>
   return (
     <button
@@ -77,43 +76,195 @@ function CardFact({
   )
 }
 
-export function TaskCard({
+/**
+ * Actions that fade in on hover, sliding out from the faces beside them. They
+ * keep their room while hidden, so the faces never move.
+ */
+const slideIn =
+  "translate-x-4 opacity-0 rtl:-translate-x-4 group-hover:translate-x-0 group-hover:opacity-100 motion-safe:transition-[translate,opacity] motion-safe:duration-200 motion-safe:ease-out touch:translate-x-0! touch:opacity-100"
+
+/**
+ * What the card shows. Apart from the card, which the drag library renders
+ * whenever any card is dragged over another list.
+ */
+const CardBody = memo(function CardBody({
+  task,
+  since,
+  floating,
+  titleField,
+  onDelete,
+}: Required<Pick<CardProps, "task" | "floating">> & {
+  since: number | undefined
+  titleField: ReactNode
+  onDelete: () => void
+}) {
+  const { t } = useTranslation()
+  const { open } = useActions()
+  const { members, viewer } = useBasics()
+  const assigned = assigneesOf(task)
+  const people = members.filter((m) => assigned.includes(m.id))
+  const running = since !== undefined
+  const checked = task.subtasks.filter((s) => s.done).length
+  const comments = t("commentCount", { count: task.comments.length })
+  // The copies shown while dragging or under the menu only look like the card.
+  const opens = (section: TaskSection) =>
+    floating ? undefined : () => open({ id: task.id, section })
+  return (
+    <div className="space-y-1.5 p-2.5">
+      <div className="flex flex-wrap items-center gap-1.5 pe-6 text-[10px] touch:pe-16">
+        {task.done && (
+          <Badge tone="success" className="px-2 text-[10px] leading-normal">
+            {t("Done")}
+          </Badge>
+        )}
+        <PriorityPill priority={task.priority} />
+        <DatePill start={task.start} due={task.due} done={task.done} />
+      </div>
+      {titleField ?? (
+        <button
+          type="button"
+          className="block w-full cursor-pointer pe-6 text-start text-[0.8125rem] leading-snug font-medium wrap-anywhere hover:text-primary data-done:text-muted-foreground data-done:line-through"
+          data-done={task.done || undefined}
+          onClick={() => open(task)}
+        >
+          {task.title}
+        </button>
+      )}
+      <div className="flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground">
+        {task.description && (
+          <CardFact
+            title={t("Has a description")}
+            onOpen={opens("description")}
+          >
+            <AlignLeft className="size-3.5" aria-hidden />
+            <span className="sr-only">{t("Has a description")}</span>
+          </CardFact>
+        )}
+        {task.subtasks.length > 0 && (
+          <CardFact
+            title={t("Checklist")}
+            onOpen={opens("checklist")}
+            className={
+              checked === task.subtasks.length ? "text-success" : undefined
+            }
+          >
+            <ListChecks className="size-3.5" aria-hidden />
+            <span className="sr-only">{t("Checklist")} </span>
+            {checked}/{task.subtasks.length}
+          </CardFact>
+        )}
+        {!!task.attachments?.length && (
+          <CardFact
+            title={t("fileCount", { count: task.attachments.length })}
+            onOpen={opens("files")}
+          >
+            <Paperclip className="size-3.5" aria-hidden />
+            <span aria-hidden>{task.attachments.length}</span>
+            <span className="sr-only">
+              {task.attachments.length} {t("files")}
+            </span>
+          </CardFact>
+        )}
+        {task.comments.length > 0 && (
+          <CardFact title={comments} onOpen={opens("comments")}>
+            <MessageSquare className="size-3.5" aria-hidden />
+            <span aria-hidden>{task.comments.length}</span>
+            <span className="sr-only">{comments}</span>
+          </CardFact>
+        )}
+        <span className="ms-auto flex items-center gap-1">
+          {(!task.done || running) && (
+            <span
+              className={cn(
+                !running && slideIn,
+                "focus-within:translate-x-0 focus-within:opacity-100"
+              )}
+            >
+              <CardTimer taskId={task.id} title={task.title} since={since} />
+            </span>
+          )}
+          {!titleField && !floating && canManage(viewer.role) && (
+            <button
+              type="button"
+              aria-label={t("Delete {{name}}", { name: task.title })}
+              title={t("Delete task")}
+              // A press here must not start dragging the card.
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={onDelete}
+              className={cn(
+                slideIn,
+                "grid size-6 cursor-pointer place-items-center rounded-full text-destructive hover:bg-destructive/10 focus-visible:translate-x-0 focus-visible:opacity-100 focus-visible:outline-ring touch:size-8"
+              )}
+            >
+              <Trash2 className="size-3.5" />
+            </button>
+          )}
+          {/* Above the actions, which slide out from behind the faces. */}
+          <span className="relative flex -space-x-1.5">
+            {people.map((person) => (
+              <span
+                key={person.id}
+                className="flex rounded-full ring-2 ring-task"
+              >
+                {floating ? (
+                  <Avatar
+                    member={person}
+                    className="size-6 text-[10px] touch:size-7"
+                  />
+                ) : (
+                  <MemberButton
+                    member={person}
+                    className="size-6 text-[10px] touch:size-7"
+                  />
+                )}
+              </span>
+            ))}
+          </span>
+        </span>
+      </div>
+    </div>
+  )
+})
+
+/**
+ * One card. The board has many, so it reads only what seldom changes and
+ * renders again just for its own task or neighbours.
+ */
+export const TaskCard = memo(function TaskCard({
   task,
   manual,
   before,
   after,
+  since,
   floating = false,
   titleField,
 }: CardProps) {
   const { t } = useTranslation()
-  const { data, open, save } = useWorkspace()
-  const assigned = assigneesOf(task)
-  const people = data.members.filter((m) => assigned.includes(m.id))
-  const {
-    setNodeRef: setDragRef,
-    setActivatorNodeRef,
-    attributes,
-    listeners,
-    isDragging,
-  } = useDraggable({
-    id: floating ? task.id + ":floating" : task.id,
-    disabled: floating,
-  })
-  const toast = useToast()
+  const { save, notify, retryCard, removeUnsaved } = useActions()
+  const { projects } = useBasics()
+  const [confirm, confirmDialog] = useConfirm()
+  const article = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (floating || !article.current) return
+    return draggable({
+      element: article.current,
+      getInitialData: () => ({ card: task.id }),
+      // The board draws the card under the pointer itself.
+      onGenerateDragPreview: disableNativeDragPreview,
+    })
+  }, [floating, task.id])
   // Set while the card's menu is open, to where the card was.
   const [menu, setMenu] = useState<DOMRect | null>(null)
   function openMenu(element: Element) {
     const card = element.closest("article")
     if (card) setMenu(card.getBoundingClientRect())
   }
-  const checked = task.subtasks.filter((s) => s.done).length
-  const comments = t("commentCount", { count: task.comments.length })
-  // The copies shown while dragging or under the menu only look like the card.
-  const opens = (section: TaskSection) =>
-    floating ? undefined : () => open({ id: task.id, section })
-  const deadline = deadlineOf(task)
-  const running = data.timer?.task === task.id
-  const stages = stagesOf(data.projects.find((p) => p.id === task.project))
+  const { unsaved } = task
+  const stages = stagesOf(projects.find((p) => p.id === task.project))
+  const remove = useStable(async () => {
+    if (await confirm(deleteTaskQuestion(task.title)))
+      void save({ type: "delete-task", id: task.id })
+  })
   async function moveWithKeyboard(
     event: React.KeyboardEvent<HTMLButtonElement>
   ) {
@@ -142,7 +293,7 @@ export function TaskCard({
       const title = horizontal
         ? t("Moved to {{stage}}", { stage: t(stage) })
         : t("Card reordered")
-      toast.add({ title, description: task.title })
+      notify(title, task.title)
       const status = document.getElementById("board-status")
       if (status) status.textContent = title + ": " + task.title
       requestAnimationFrame(() =>
@@ -151,10 +302,18 @@ export function TaskCard({
     }
   }
   return (
-    <div data-card={floating ? undefined : task.id} className="rounded-xl">
+    <div
+      data-card={floating ? undefined : task.id}
+      data-unsaved={unsaved ? "" : undefined}
+      // Off the list while it is dragged, but still on the page: the browser
+      // ends a drag when the element it started from is gone.
+      className="rounded-xl data-lifted:pointer-events-none data-lifted:absolute data-lifted:start-0 data-lifted:top-0 data-lifted:opacity-0"
+    >
       <article
-        ref={setDragRef}
-        {...listeners}
+        ref={article}
+        // Nothing can be done with a card the server does not know yet.
+        inert={Boolean(unsaved)}
+        aria-busy={unsaved === "saving"}
         // Right click, or the menu key while the card has focus.
         onContextMenu={(event) => {
           if (floating) return
@@ -162,199 +321,30 @@ export function TaskCard({
           openMenu(event.currentTarget)
         }}
         className={cn(
-          "group relative cursor-grab rounded-xl border bg-card text-card-foreground shadow-xs transition-[border-color,box-shadow] duration-200 select-none hover:border-primary/40 hover:shadow-raised",
-          task.done && "border-success/50",
-          deadline && "deadline-" + deadline,
-          isDragging && "opacity-0",
+          "group relative cursor-grab rounded-xl border border-transparent bg-task text-card-foreground shadow-even transition-[border-color,box-shadow] duration-200 select-none hover:shadow-even-raised",
+          unsaved && "opacity-70",
           floating &&
             (titleField ? "shadow-raised" : "cursor-grabbing shadow-raised"),
-          data.timer?.task === task.id
-            ? "border-primary ring-2 ring-primary/40"
-            : "hover:ring-1 hover:ring-primary/40"
+          since !== undefined && "border-primary ring-2 ring-primary/40"
         )}
       >
-        <div className="space-y-1.5 p-2.5">
-          <div className="flex flex-wrap items-center gap-1.5 pe-6 text-[10px]">
-            {task.done && (
-              <span className="rounded-full bg-success px-2 py-0.5 font-semibold text-card">
-                {t("Done")}
-              </span>
-            )}
-            <span
-              className={cn(
-                "flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold",
-                priorityTone[task.priority]
-              )}
-            >
-              <Flag className="size-3" aria-hidden />
-              <span aria-hidden>
-                {t(task.priority === "Medium" ? "Med" : task.priority)}
-              </span>
-              <span className="sr-only">
-                {t(task.priority)} {t("priority")}
-              </span>
-            </span>
-            {/* The arrow says which is which; the words are in the tooltip and
-                for screen readers. */}
-            <span
-              className="flex items-center gap-1 rounded-full border px-2 py-0.5 whitespace-nowrap"
-              title={
-                t("Start") +
-                " " +
-                dueLabel(task.start) +
-                " · " +
-                t("Due") +
-                " " +
-                dueLabel(task.due)
-              }
-            >
-              <span className="text-muted-foreground">
-                <span className="sr-only">{t("Start")} </span>
-                <time
-                  dateTime={task.start}
-                  className="font-medium text-foreground"
-                >
-                  {dueLabel(task.start)}
-                </time>
-              </span>
-              <ArrowRight
-                className="size-3 text-muted-foreground rtl:rotate-180"
-                aria-hidden
-              />
-              <span
-                className={cn(
-                  "text-muted-foreground",
-                  !task.done && task.due < localDay() && "text-destructive",
-                  !task.done && task.due === localDay() && "text-warning"
-                )}
-              >
-                <span className="sr-only">{t("Due")} </span>
-                <time
-                  dateTime={task.due}
-                  className={cn(
-                    "font-semibold",
-                    (task.done || task.due > localDay()) && "text-foreground"
-                  )}
-                >
-                  {dueLabel(task.due)}
-                </time>
-              </span>
-            </span>
-          </div>
-          {titleField ?? (
-            <button
-              type="button"
-              className="block w-full cursor-pointer pe-6 text-start text-[0.8125rem] leading-snug font-medium wrap-anywhere hover:text-primary data-done:text-muted-foreground data-done:line-through"
-              data-done={task.done || undefined}
-              onClick={() => open(task)}
-            >
-              {task.title}
-            </button>
-          )}
-          <div className="flex min-h-6 items-center gap-2.5 text-[10px] text-muted-foreground">
-            {task.description && (
-              <CardFact
-                title={t("Has a description")}
-                onOpen={opens("description")}
-              >
-                <AlignLeft className="size-3.5" aria-hidden />
-                <span className="sr-only">{t("Has a description")}</span>
-              </CardFact>
-            )}
-            {task.subtasks.length > 0 && (
-              <CardFact
-                title={t("Checklist")}
-                onOpen={opens("checklist")}
-                className={
-                  checked === task.subtasks.length ? "text-success" : undefined
-                }
-              >
-                <ListChecks className="size-3.5" aria-hidden />
-                <span className="sr-only">{t("Checklist")} </span>
-                {checked}/{task.subtasks.length}
-              </CardFact>
-            )}
-            {!!task.attachments?.length && (
-              <CardFact
-                title={t("fileCount", { count: task.attachments.length })}
-                onOpen={opens("files")}
-              >
-                <Paperclip className="size-3.5" aria-hidden />
-                <span aria-hidden>{task.attachments.length}</span>
-                <span className="sr-only">
-                  {task.attachments.length} {t("files")}
-                </span>
-              </CardFact>
-            )}
-            {task.comments.length > 0 && (
-              <CardFact title={comments} onOpen={opens("comments")}>
-                <MessageSquare className="size-3.5" aria-hidden />
-                <span aria-hidden>{task.comments.length}</span>
-                <span className="sr-only">{comments}</span>
-              </CardFact>
-            )}
-            <span className="ms-auto flex items-center gap-1">
-              {(!task.done || running) && (
-                <span
-                  className={cn(
-                    !running &&
-                      "opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
-                  )}
-                >
-                  <CardTimer taskId={task.id} title={task.title} />
-                </span>
-              )}
-              <span className="flex -space-x-1.5">
-                {people.map((person) => (
-                  <span
-                    key={person.id}
-                    className="flex rounded-full ring-2 ring-card"
-                  >
-                    {floating ? (
-                      <Avatar
-                        member={person}
-                        className="size-5.5 text-[0.5625rem]"
-                      />
-                    ) : (
-                      <MemberButton
-                        member={person}
-                        className="size-5.5 text-[0.5625rem]"
-                      />
-                    )}
-                  </span>
-                ))}
-              </span>
-              {!titleField && !floating && canManage(data.viewer.role) && (
-                <button
-                  type="button"
-                  aria-label={t("Delete {{name}}", { name: task.title })}
-                  title={t("Delete task")}
-                  // A press here must not start dragging the card.
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={() => {
-                    if (confirmDeleteTask(task.title))
-                      void save({ type: "delete-task", id: task.id })
-                  }}
-                  // Takes no room until wanted, so the faces sit in the corner and
-                  // slide over when it appears.
-                  className="-ms-1 grid h-6 w-0 cursor-pointer place-items-center overflow-hidden rounded-full text-destructive opacity-0 group-hover:ms-0 group-hover:w-6 group-hover:opacity-100 hover:bg-destructive/10 focus-visible:ms-0 focus-visible:w-6 focus-visible:opacity-100 focus-visible:outline-ring motion-safe:transition-[width,margin,opacity] motion-safe:duration-200 [@media(hover:none)]:ms-0 [@media(hover:none)]:w-6 [@media(hover:none)]:opacity-100"
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
-              )}
-            </span>
-          </div>
-        </div>
+        <CardBody
+          task={task}
+          since={since}
+          floating={floating}
+          titleField={titleField}
+          onDelete={remove}
+        />
         <button
           type="button"
-          ref={setActivatorNodeRef}
-          {...attributes}
+          aria-roledescription="draggable"
+          aria-describedby={cardHelp}
           id={floating ? undefined : "handle-" + task.id}
           onKeyDown={moveWithKeyboard}
           aria-label={t("Move {{name}}", { name: task.title })}
           // Hidden with a mouse, which drags the card itself. Keyboard and
           // touch users still need it to move a card.
-          className="pointer-events-none absolute end-8 top-1.5 grid size-6 cursor-grab touch-none place-items-center rounded-md bg-card text-muted-foreground opacity-0 focus-visible:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
+          className="pointer-events-none absolute end-8 top-1.5 grid size-6 cursor-grab touch-none place-items-center rounded-md bg-task text-muted-foreground opacity-0 focus-visible:opacity-100 touch:pointer-events-auto touch:end-9.5 touch:top-1 touch:size-8 touch:opacity-100"
         >
           <GripVertical className="size-3.5" />
         </button>
@@ -365,22 +355,44 @@ export function TaskCard({
             aria-label={t("Options for {{name}}", { name: task.title })}
             aria-haspopup="dialog"
             onClick={(event) => openMenu(event.currentTarget)}
-            className="absolute end-1.5 top-1.5 grid size-6 cursor-pointer place-items-center rounded-full border bg-card opacity-0 shadow-sm group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100 focus-visible:outline-ring [@media(hover:none)]:opacity-100"
+            className="absolute end-1.5 top-1.5 grid size-6 cursor-pointer place-items-center rounded-full bg-card opacity-0 shadow-soft group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100 focus-visible:outline-ring touch:end-1 touch:top-1 touch:size-8 touch:opacity-100"
           >
             <Pencil className="size-3" />
           </button>
         )}
       </article>
+      {typeof unsaved === "object" && (
+        <div role="alert" className="px-2 pt-1 text-xs text-destructive">
+          <p>{unsaved.problem}</p>
+          <div className="flex gap-1">
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => retryCard(task.id)}
+            >
+              {t("Try again")}
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => removeUnsaved(task.id)}
+            >
+              {t("Remove")}
+            </Button>
+          </div>
+        </div>
+      )}
+      {confirmDialog}
       {menu && (
         <CardMenu
           task={task}
           at={menu}
           onClose={() => setMenu(null)}
           preview={(field) => (
-            <TaskCard task={task} floating titleField={field} />
+            <TaskCard task={task} since={since} floating titleField={field} />
           )}
         />
       )}
     </div>
   )
-}
+})

@@ -16,7 +16,7 @@ const members: Member[] = [
   { id: "liam", name: "Liam Parker", role: "Member" },
   { id: "emma", name: "Emma Collins", role: "Member" },
   { id: "anan", name: "Anan Khan", role: "Member" },
-  { id: "sara", name: "Sara Ahmed", role: "Viewer" },
+  { id: "sara", name: "Sara Ahmed", role: "Member" },
 ]
 const everyone = members.map((m) => m.id)
 const project = (

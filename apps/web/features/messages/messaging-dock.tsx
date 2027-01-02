@@ -1,21 +1,19 @@
-import {
-  ChevronDown,
-  ChevronUp,
-  MoreHorizontal,
-  Search,
-  SquarePen,
-  Star,
-  BellOff,
-} from "lucide-react"
-import { useEffect, useState } from "react"
+import { CountBadge } from "@/components/ui/badge"
+import { SearchInput } from "@/components/ui/search-input"
+import { RubberSegment } from "@/components/react-bits/rubber-segment"
+import { Star, BellOff } from "lucide-react"
+import { EllipsisIcon, SquarePenIcon } from "@/components/icons/hover-icons"
+import { StateIcon } from "@/components/icons/state-icon"
+import { memo, useEffect, useState } from "react"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { keepSame } from "@/lib/keep-same"
 import { cn } from "@/lib/utils"
-import { useWorkspace } from "../dashboard/context"
+import { useActions, useBasics, useChat } from "../dashboard/context"
 import { Avatar } from "@/components/ui/avatar"
 import { ChatMenu } from "./chat-menu"
 import { ChatWindow } from "./chat-window"
@@ -33,9 +31,11 @@ const HEARTBEAT_MS = 30_000
 const tabs = ["Direct", "Teams", "Archived"] as const
 
 /** The messaging bar in the corner of every page, with its chat window. */
-export function MessagingDock() {
+export const MessagingDock = memo(function MessagingDock() {
   const { t } = useTranslation()
-  const { data, navigate, chat, openChat, dock, setDock } = useWorkspace()
+  const { navigate, openChat, setDock } = useActions()
+  const { chat, dock } = useChat()
+  const data = useBasics()
   const workspace = data.workspace.id
   const viewer = data.viewer.id
   const prefs = useChatPrefs(
@@ -51,7 +51,7 @@ export function MessagingDock() {
     return pollVisible(
       HEARTBEAT_MS,
       () => messagesProvider.status(workspace),
-      (next) => setPresence(next.presence)
+      (next) => setPresence((now) => keepSame(now, next.presence))
     )
   }, [workspace])
 
@@ -59,7 +59,7 @@ export function MessagingDock() {
     return pollVisible(
       dock ? REFRESH_MS : COLLAPSED_MS,
       () => messagesProvider.recent(workspace, viewer),
-      setRecent
+      (next) => setRecent((now) => keepSame(now, next))
     )
   }, [workspace, viewer, sent, dock])
 
@@ -145,10 +145,10 @@ export function MessagingDock() {
               {t("Messaging")}
             </span>
             {unread > 0 && (
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[0.6875rem] font-semibold text-primary-foreground tabular-nums">
+              <CountBadge>
                 {unread}
                 <span className="sr-only"> {t("unread conversations")}</span>
-              </span>
+              </CountBadge>
             )}
           </button>
           <DropdownMenu>
@@ -156,7 +156,7 @@ export function MessagingDock() {
               aria-label={t("Messaging options")}
               className={cn(iconButton, !dock && "max-sm:hidden")}
             >
-              <MoreHorizontal className="size-4" aria-hidden />
+              <EllipsisIcon className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem onClick={prefs.readAll}>
@@ -174,7 +174,7 @@ export function MessagingDock() {
             className={cn(iconButton, !dock && "max-sm:hidden")}
             onClick={() => openChat("new")}
           >
-            <SquarePen className="size-4" aria-hidden />
+            <SquarePenIcon className="size-4" />
           </button>
           <button
             type="button"
@@ -182,41 +182,30 @@ export function MessagingDock() {
             className={iconButton}
             onClick={() => setDock(!dock)}
           >
-            {dock ? (
-              <ChevronDown className="size-4" aria-hidden />
-            ) : (
-              <ChevronUp className="size-4" aria-hidden />
-            )}
+            <StateIcon
+              icon={dock ? "chevron-down" : "chevron-up"}
+              className="size-4"
+            />
           </button>
         </header>
         {/* Always rendered, so it slides out of sight instead of vanishing. */}
         <div inert={!dock} className="flex min-h-0 flex-1 flex-col">
-          <div className="relative shrink-0 px-3 pt-3">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute start-6 top-5.5 size-4 text-muted-foreground"
+          <SearchInput
+            label={t("Search messages")}
+            value={query}
+            onChange={setQuery}
+            className="mx-3 mt-3 shrink-0"
+            inputClassName="h-9"
+          />
+          <div className="m-3 mb-2 shrink-0">
+            <RubberSegment
+              id="messages"
+              fill
+              label={t("Messaging")}
+              options={tabs.map((name) => ({ value: name, label: t(name) }))}
+              value={tab}
+              onChange={(name) => setTab(name)}
             />
-            <input
-              type="search"
-              aria-label={t("Search messages")}
-              placeholder={t("Search messages")}
-              className="h-9 w-full rounded-full border border-transparent bg-muted ps-10 pe-4 text-sm transition-colors outline-none focus:border-primary/50 focus:bg-card"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-          <div className="m-3 mb-2 flex shrink-0 rounded-full bg-muted p-1">
-            {tabs.map((name) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={tab === name}
-                className="flex-1 cursor-pointer rounded-full py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm"
-                onClick={() => setTab(name)}
-              >
-                {t(name)}
-              </button>
-            ))}
           </div>
           <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
             {rows.map((contact) => {
@@ -308,7 +297,7 @@ export function MessagingDock() {
                       )
                         openChat(undefined)
                     }}
-                    className="absolute end-2 top-1.5 border bg-card opacity-0 shadow-sm group-hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="absolute end-2 top-1.5 bg-card opacity-0 shadow-soft group-hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 [@media(hover:none)]:opacity-100"
                   />
                 </li>
               )
@@ -323,4 +312,4 @@ export function MessagingDock() {
       </section>
     </div>
   )
-}
+})

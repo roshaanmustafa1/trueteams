@@ -28,11 +28,14 @@ import type { ApiRequest } from "./http.js"
 export const AUTH = Symbol("Auth")
 export const CONFIG = Symbol("Config")
 
-/** read: everyone. write: not viewers. manage: owners and admins. */
+/**
+ * read and write: every member. manage: owners and admins. A stored role that
+ * is not on these lists is refused everything.
+ */
 export type Permission = "read" | "write" | "manage"
 const allowed: Record<Permission, readonly WorkspaceRole[]> = {
   read: workspaceRoles,
-  write: ["owner", "admin", "member"],
+  write: workspaceRoles,
   manage: ["owner", "admin"],
 }
 const PERMISSION = "trueteams:permission"

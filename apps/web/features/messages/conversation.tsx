@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useWorkspace } from "../dashboard/context"
+import { useActions, useBasics } from "../dashboard/context"
 import type { Member } from "../dashboard/model"
-import { canWrite } from "../dashboard/modules"
 import { ChatSkeleton } from "../dashboard/skeletons"
 import { messagesProvider, type Chat, type Message } from "./data"
 import { MessageComposer } from "./message-composer"
-import { MessageList } from "./message-list"
+import { MessageList, type Shown } from "./message-list"
 import { chatKey, type Contact } from "./parts"
+import { keepSame } from "@/lib/keep-same"
+import { stillWaiting, withKnown, type Waiting } from "@/lib/still-waiting"
 import { pollVisible } from "./poll-visible"
 import type { ChatPrefs } from "./prefs"
 import { Typing } from "./status"
@@ -16,6 +17,18 @@ const REFRESH_MS = 4000
 const STATUS_MS = 3000
 /** Typing stops being reported this long after the last key. */
 const IDLE_MS = 4000
+
+/** A message shown before the server has it. */
+type Outgoing = Waiting & {
+  message: Message
+  text: string
+  file: File | undefined
+  /** Why it was not sent; undefined while it is on its way. */
+  problem?: string | undefined
+}
+
+const isSameMessage = ({ message }: Outgoing, row: Message) =>
+  row.from === message.from && row.body === message.body
 
 /** One open chat: loads it, follows new messages and sends. */
 export function Conversation({
@@ -28,11 +41,26 @@ export function Conversation({
   onSent: () => void
 }) {
   const { t } = useTranslation()
-  const { data } = useWorkspace()
+  const data = useBasics()
+  const { notify } = useActions()
+  const viewer = data.viewer.id
   const workspace = data.workspace.id
   const [all, setMessages] = useState<Message[]>()
   const [failed, setFailed] = useState(false)
   const [sent, setSent] = useState(0)
+  const [outgoing, setOutgoing] = useState<Outgoing[]>([])
+  // Keeps a message sent from here in place, with its picture, once saved.
+  const [origins, setOrigins] = useState<
+    Record<string, Pick<Shown, "shownAs" | "file">>
+  >({})
+  const sending = useRef(Promise.resolve())
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
   const list = useRef<HTMLDivElement>(null)
   // Follow new messages unless the reader has scrolled up to older ones.
   const follow = useRef(true)
@@ -54,7 +82,8 @@ export function Conversation({
       REFRESH_MS,
       () => messagesProvider.list(workspace, target),
       (next) => {
-        setMessages(next)
+        setMessages((now) => keepSame(now, next))
+        setOutgoing((now) => stillWaiting(now, next, isSameMessage))
         setFailed(false)
       },
       () => setFailed(true)
@@ -67,10 +96,18 @@ export function Conversation({
   const newest = messages?.at(-1)
   const newestId = newest?.id
   const newestTime = newest?.time
+  const shown = (messages || outgoing.length > 0 || undefined) && [
+    ...(messages ?? []).map((m): Shown => ({ ...m, ...origins[m.id] })),
+    ...outgoing.map(({ message, file, problem }): Shown => ({
+      ...message,
+      file,
+      unsent: problem === undefined ? "sending" : { problem },
+    })),
+  ]
   useLayoutEffect(() => {
     const view = list.current
     if (view && follow.current) view.scrollTop = view.scrollHeight
-  }, [newestId])
+  }, [newestId, outgoing])
   useEffect(() => {
     const target: Chat = member ? { member } : project ? { project } : null
     return pollVisible(
@@ -81,7 +118,7 @@ export function Conversation({
           typing: Date.now() - lastKey.current < IDLE_MS,
           readAt: newestTime,
         }),
-      setOthers
+      (next) => setOthers((now) => keepSame(now, next))
     )
   }, [workspace, member, project, newestTime, pulse])
   const typing = others.typing.length
@@ -104,11 +141,73 @@ export function Conversation({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, newestTime])
 
-  async function send(body: string, file?: File) {
-    await messagesProvider.send(workspace, data.viewer.id, chat, body, file)
+  /** One after another, so that they arrive in the order they were written. */
+  function deliver({ message, text, file }: Outgoing) {
+    sending.current = sending.current.then(async () => {
+      try {
+        const saved = await messagesProvider.send(
+          workspace,
+          viewer,
+          chat,
+          text,
+          file
+        )
+        setOrigins((now) => ({
+          ...now,
+          [saved.id]: { shownAs: message.id, file },
+        }))
+        setMessages((now) =>
+          now && !now.some((m) => m.id === saved.id) ? [...now, saved] : now
+        )
+        setOutgoing((now) =>
+          now
+            .filter((one) => one.message.id !== message.id)
+            .map((one) => withKnown(one, [saved.id]))
+        )
+        onSent()
+      } catch (reason) {
+        const problem =
+          reason instanceof Error
+            ? t(reason.message)
+            : t("Could not send. Try again.")
+        setOutgoing((now) =>
+          now.map((one) =>
+            one.message.id === message.id ? { ...one, problem } : one
+          )
+        )
+        // Nobody would see it in a chat that has been closed.
+        if (!open.current) notify(t("Message not sent"), message.body)
+      }
+      // Also after a failure: it may have arrived without an answer.
+      setSent((n) => n + 1)
+    })
+  }
+  function send(text: string, file?: File) {
+    const one: Outgoing = {
+      message: {
+        id: crypto.randomUUID(),
+        from: viewer,
+        body: text || (file?.name.slice(0, 200) ?? ""),
+        time: Date.now(),
+        attachment: file
+          ? { name: file.name.slice(0, 200), type: file.type, size: file.size }
+          : null,
+      },
+      text,
+      file,
+      before: all && new Set(all.map((m) => m.id)),
+    }
     follow.current = true
-    setSent((n) => n + 1)
-    onSent()
+    setOutgoing((now) => [...now, one])
+    deliver(one)
+  }
+  function retry(id: string) {
+    const one = outgoing.find((o) => o.message.id === id)
+    if (!one) return
+    setOutgoing((now) =>
+      now.map((o) => (o.message.id === id ? { ...o, problem: undefined } : o))
+    )
+    deliver(one)
   }
 
   const author = (id: string): Member =>
@@ -135,21 +234,25 @@ export function Conversation({
         {/* A short chat sits just above the box, not at the far top. */}
         <div className="mt-auto">
           {!messages && !failed && <ChatSkeleton />}
-          {!messages?.length && (messages || failed) && (
+          {!shown?.length && (shown || failed) && (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              {messages
+              {shown
                 ? t("No messages yet. Say hello.")
                 : t("Could not load messages.")}
             </p>
           )}
-          {messages && (
+          {shown && (
             <MessageList
-              messages={messages}
+              messages={shown}
               workspace={workspace}
-              viewer={data.viewer.id}
+              viewer={viewer}
               direct={Boolean(member)}
               seenAt={others.readAt}
               author={author}
+              onRetry={retry}
+              onRemove={(id) =>
+                setOutgoing((now) => now.filter((o) => o.message.id !== id))
+              }
             />
           )}
           {others.typing.map((id) => (
@@ -159,18 +262,12 @@ export function Conversation({
           ))}
         </div>
       </div>
-      {!canWrite(data.viewer.role) ? (
-        <p className="border-t p-3 text-center text-sm text-muted-foreground">
-          {t("Your role can read messages but not send them.")}
-        </p>
-      ) : (
-        <MessageComposer
-          name={contact.name}
-          stale={failed && Boolean(messages)}
-          onType={reportTyping}
-          onSend={send}
-        />
-      )}
+      <MessageComposer
+        name={contact.name}
+        stale={failed && Boolean(messages)}
+        onType={reportTyping}
+        onSend={send}
+      />
     </>
   )
 }

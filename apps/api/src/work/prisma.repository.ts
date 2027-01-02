@@ -1,6 +1,8 @@
 import { ConflictException } from "@nestjs/common"
+import { BACKGROUND_LIMIT } from "@trueteams/api-contracts"
 import type {
   ActivityRecord,
+  BackgroundRecord,
   CommentRecord,
   MessageRecord,
   ProjectRecord,
@@ -95,6 +97,7 @@ export class PrismaWorkRepository implements WorkRepository {
       name: row.name,
       description: row.description,
       accent: row.accent as ProjectRecord["accent"],
+      image: row.image,
       lists: row.lists,
       listOwners: row.listOwners as Record<string, string>,
       memberIds: row.memberIds,
@@ -526,6 +529,46 @@ export class PrismaWorkRepository implements WorkRepository {
     }))
   }
 
+  // Not tenant-scoped, so every query names the person.
+  async listBackgrounds(userId: string): Promise<BackgroundRecord[]> {
+    const rows = await this.database.background.findMany({
+      where: { userId },
+      orderBy: { createdAt: "asc" },
+      omit: { data: true },
+    })
+    return rows.map((row) => ({
+      id: row.id,
+      type: row.type as BackgroundRecord["type"],
+      size: row.size,
+      createdAt: row.createdAt.toISOString(),
+    }))
+  }
+  async addBackground(userId: string, record: BackgroundRecord, data: Buffer) {
+    return this.database.$transaction(async (tx) => {
+      // Two uploads at once must not both take the last place.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"backgrounds:" + userId}))`
+      if (
+        (await tx.background.count({ where: { userId } })) >= BACKGROUND_LIMIT
+      )
+        return false
+      await tx.background.create({
+        data: { ...record, userId, data: new Uint8Array(data) },
+      })
+      return true
+    })
+  }
+  async readBackground(userId: string, id: string) {
+    const row = await this.database.background.findFirst({
+      where: { id, userId },
+    })
+    return row ? { type: row.type, data: row.data } : undefined
+  }
+  async deleteBackground(userId: string, id: string) {
+    const { count } = await this.database.background.deleteMany({
+      where: { id, userId },
+    })
+    return count > 0
+  }
   async purge(workspaceId: string) {
     // Deleting the workspace already cascades; this covers a direct call.
     await this.in(workspaceId, async (tx) => {

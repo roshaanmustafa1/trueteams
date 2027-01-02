@@ -1,19 +1,17 @@
+import { useConfirm } from "@/components/ui/confirm"
 import { FormError } from "@/components/ui/form-error"
 import {
-  Download,
-  FileText,
-  Image as ImageIcon,
-  Paperclip,
-  Trash2,
-} from "lucide-react"
+  DownloadIcon,
+  PaperclipIcon,
+  Trash2Icon,
+} from "@/components/icons/hover-icons"
 import { useState } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { fileSize } from "@/lib/files"
+import { FileRow } from "@/components/ui/file-row"
 import { cn } from "@/lib/utils"
 import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import type { Task, TaskFile } from "../dashboard/model"
-import { canWrite } from "../dashboard/modules"
 import { ACCEPTED, readFiles, requestTaskFile } from "./files"
 import { useTaskAction } from "./use-task-action"
 import { useTranslation } from "react-i18next"
@@ -29,7 +27,7 @@ export function TaskFiles({
   const { data } = useWorkspace()
   const { commit, pending, error } = useTaskAction()
   const [problem, setProblem] = useState("")
-  const writer = !readOnly && canWrite(data.viewer.role)
+  const [confirm, confirmDialog] = useConfirm()
   const files = task.attachments ?? []
 
   async function add(input: HTMLInputElement) {
@@ -72,7 +70,7 @@ export function TaskFiles({
         <h3 id="files-heading" className="text-sm font-semibold">
           {t("Files")}
         </h3>
-        {writer && (
+        {!readOnly && (
           <label
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
@@ -80,7 +78,7 @@ export function TaskFiles({
               pending && "pointer-events-none opacity-50"
             )}
           >
-            <Paperclip aria-hidden />
+            <PaperclipIcon />
             {t("Add file")}
             <input
               type="file"
@@ -94,48 +92,42 @@ export function TaskFiles({
         )}
       </div>
       {files.length > 0 ? (
-        <ul className="divide-y rounded-2xl border">
+        <ul className="space-y-1.5">
           {files.map((file) => {
-            const Icon = file.type.startsWith("image/") ? ImageIcon : FileText
             return (
-              <li key={file.id} className="flex items-center gap-3 px-3 py-2">
-                <Icon className="size-4 shrink-0" aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm">{file.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {fileSize(file.size)}
-                  </span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={t("Download {{name}}", { name: file.name })}
-                  onClick={() => void download(file)}
-                >
-                  <Download aria-hidden />
-                </Button>
-                {writer && (
+              <li key={file.id}>
+                <FileRow file={file}>
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={t("Remove {{name}}", { name: file.name })}
-                    disabled={pending}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          t('Delete "{{name}}"?', { name: file.name })
-                        )
-                      )
-                        commit({
-                          type: "detach",
-                          id: task.id,
-                          attachment: file.id,
-                        })
-                    }}
+                    aria-label={t("Download {{name}}", { name: file.name })}
+                    onClick={() => void download(file)}
                   >
-                    <Trash2 aria-hidden />
+                    <DownloadIcon />
                   </Button>
-                )}
+                  {!readOnly && (
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={t("Remove {{name}}", { name: file.name })}
+                      disabled={pending}
+                      onClick={async () => {
+                        const yes = await confirm({
+                          title: t('Delete "{{name}}"?', { name: file.name }),
+                          action: t("Delete"),
+                        })
+                        if (yes)
+                          commit({
+                            type: "detach",
+                            id: task.id,
+                            attachment: file.id,
+                          })
+                      }}
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  )}
+                </FileRow>
               </li>
             )
           })}
@@ -146,6 +138,7 @@ export function TaskFiles({
         </p>
       )}
       {(problem || error) && <FormError>{problem || error}</FormError>}
+      {confirmDialog}
     </section>
   )
 }

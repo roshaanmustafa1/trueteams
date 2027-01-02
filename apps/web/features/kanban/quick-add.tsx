@@ -1,16 +1,22 @@
 import { FormError } from "@/components/ui/form-error"
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react"
 import {
   AlignLeft,
   Calendar,
   CalendarClock,
   Flag,
-  FolderKanban,
   ListChecks,
   Paperclip,
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useWorkspace } from "../dashboard/context"
@@ -24,14 +30,9 @@ import {
 } from "../dashboard/model"
 import { Avatar } from "@/components/ui/avatar"
 import { ACCEPTED, readFiles } from "../tasks/files"
-import {
-  ChipList,
-  FileList,
-  OptionList,
-  type Chip,
-  type Option,
-} from "./quick-add-parts"
+import { FileList, OptionList, Removable, type Option } from "./quick-add-parts"
 import { dayChoices, dayLabel } from "./quick-dates"
+import { DatePill, PriorityPill } from "./card-pills"
 import { useTranslation } from "react-i18next"
 
 /** What "/" can add to the new card. */
@@ -39,16 +40,16 @@ const commands = [
   ["start", "Start date", CalendarClock],
   ["due", "Due date", Calendar],
   ["priority", "Priority", Flag],
-  ["project", "Project", FolderKanban],
   ["description", "Description", AlignLeft],
   ["checklist", "Checklist", ListChecks],
   ["file", "Image or document", Paperclip],
 ] as const
-type Command = (typeof commands)[number][0]
+/** Details with an editor of their own under the card, one open at a time. */
+type Section = "description" | "checklist" | "files"
 /** Details chosen from a list under the title, without leaving it. */
-type Listed = "start" | "due" | "priority" | "project"
+type Listed = "start" | "due" | "priority"
 const isListed = (key: string): key is Listed =>
-  ["start", "due", "priority", "project"].includes(key)
+  ["start", "due", "priority"].includes(key)
 
 /** The "@..." or "/..." being typed just before the cursor. */
 function triggerAt(text: string, cursor: number) {
@@ -61,7 +62,8 @@ function triggerAt(text: string, cursor: number) {
 /**
  * A title is all a new card needs. Typing "@" assigns people and "/" adds
  * details, all from the keyboard: the cursor stays in the title. It stays
- * open so several cards can be added in a row.
+ * open so several cards can be added in a row. Details show up where the
+ * finished card has them.
  */
 export function QuickAdd({
   stage,
@@ -72,7 +74,7 @@ export function QuickAdd({
   onSaved,
 }: {
   stage: Stage
-  /** The open or filtered project; empty when showing all of them. */
+  /** The open project. */
   project: string
   /** The member whose cards are showing; empty assigns the viewer. */
   owner: string
@@ -81,14 +83,13 @@ export function QuickAdd({
   onSaved: () => void
 }) {
   const { t } = useTranslation()
-  const { data, save } = useWorkspace()
+  const { data, addCard } = useWorkspace()
   const [title, setTitle] = useState("")
   const [cursor, setCursor] = useState(0)
   const [highlight, setHighlight] = useState(0)
   const [dismissed, setDismissed] = useState(false)
   const [assignees, setAssignees] = useState<string[]>([])
-  const [shown, setShown] = useState<Command[]>([])
-  const [chosenProject, setChosenProject] = useState("")
+  const [section, setSection] = useState<Section | null>(null)
   const [start, setStart] = useState("")
   const [due, setDue] = useState("")
   const [priority, setPriority] = useState<Priority | "">("")
@@ -101,17 +102,16 @@ export function QuickAdd({
   const [item, setItem] = useState("")
   const [files, setFiles] = useState<NewFile[]>([])
   const picker = useRef<HTMLInputElement>(null)
-  const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
   const input = useRef<HTMLTextAreaElement>(null)
 
-  const active = data.projects.filter((p) => !p.archived)
-  const wanted = chosenProject || project
-  const target = active.find((p) => p.id === wanted) ?? active[0]
-  // One project's people when it is the one in view, otherwise everyone.
-  const people = wanted ? projectMembers(data, wanted) : data.members
+  const target = data.projects.find((p) => p.id === project && !p.archived)
+  const people = projectMembers(data, project)
 
   const today = localDay()
+  // Whichever date was left alone gives way to the one that was chosen.
+  const first = start || (due && due < today ? due : today)
+  const last = due || (first > today ? first : today)
   const trigger = dismissed || asking ? null : triggerAt(title, cursor)
   // What has been typed to narrow or name the detail being chosen.
   const typed = asking ? title.slice(asking.from, cursor) : ""
@@ -125,20 +125,12 @@ export function QuickAdd({
             label: p,
             icon: <Flag className="size-4" aria-hidden />,
           }))
-      : asking.key === "project"
-        ? active
-            .filter((p) => p.name.toLowerCase().includes(query))
-            .map((p) => ({
-              key: p.id,
-              label: p.name,
-              icon: <FolderKanban className="size-4" aria-hidden />,
-            }))
-        : dayChoices(query, today).map(({ day, label }) => ({
-            key: day,
-            label,
-            hint: label === dayLabel(day) ? "" : dayLabel(day),
-            icon: <Calendar className="size-4" aria-hidden />,
-          }))
+      : dayChoices(query, today).map(({ day, label }) => ({
+          key: day,
+          label,
+          hint: label === dayLabel(day) ? "" : dayLabel(day),
+          icon: <Calendar className="size-4" aria-hidden />,
+        }))
     : !trigger
       ? []
       : trigger.sign === "@"
@@ -185,7 +177,6 @@ export function QuickAdd({
     if (asking) {
       if (asking.key === "start") setStart(key)
       else if (asking.key === "due") setDue(key)
-      else if (asking.key === "project") setChosenProject(key)
       else setPriority(priorities.find((p) => p === key) ?? "")
       onDirty()
       return stopAsking()
@@ -209,12 +200,44 @@ export function QuickAdd({
       picker.current?.click()
       return backToTitle(trigger.from)
     }
-    if (!shown.includes(key as Command)) setShown([...shown, key as Command])
-    // A text box takes the cursor until the user is done with it.
+    if (key === "description" || key === "checklist") openSection(key)
+  }
+
+  /** Adds the checklist item being typed. */
+  function keepItem() {
+    if (item.trim()) setChecklist([...checklist, item.trim()])
+    setItem("")
+  }
+
+  /** Its editor takes the cursor until the user is done with it. */
+  function openSection(key: Section) {
+    keepItem()
+    setSection(key)
     requestAnimationFrame(() =>
       document.getElementById("new-card-" + key)?.focus()
     )
   }
+  /** What was written stays on the card; only its editor goes away. */
+  function closeSection() {
+    if (!section) return
+    keepItem()
+    setSection(null)
+  }
+  const toggleSection = (key: Section) =>
+    section === key ? closeSection() : openSection(key)
+  // On click, not on blur: closing as the mouse goes down would move whatever
+  // is being pressed.
+  useEffect(() => {
+    if (!section) return
+    function outside({ target }: MouseEvent) {
+      // Something just removed, such as a checklist item, was inside.
+      if (!(target instanceof Element) || !target.isConnected) return
+      if (!target.closest("#new-card-section, [data-opens-section]"))
+        closeSection()
+    }
+    document.addEventListener("click", outside)
+    return () => document.removeEventListener("click", outside)
+  })
 
   function keys(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.nativeEvent.isComposing) return
@@ -236,53 +259,42 @@ export function QuickAdd({
       }
       return
     }
-    if (event.key === "Escape" && !pending) close()
+    if (event.key === "Escape") close()
     if (event.key === "Enter") {
       event.preventDefault()
-      void submit()
+      submit()
     }
   }
 
-  async function submit(event?: FormEvent) {
+  function submit(event?: FormEvent) {
     event?.preventDefault()
     // A value still being typed is not part of the title.
     const name = (
       asking ? title.slice(0, asking.from) + title.slice(cursor) : title
     ).trim()
-    if (pending || !name || !target) return
-    setPending(true)
-    setError("")
-    // Whichever date was left alone gives way to the one that was chosen.
-    const first = start || (due && due < today ? due : today)
+    if (!name || !target) return
     const [lead = owner || data.viewer.id, ...helpers] = assignees
-    const message = await save(
-      {
-        type: "create",
-        fields: {
-          title: name,
-          stage,
-          project: target.id,
-          owner: lead,
-          helpers,
-          start: first,
-          due: due || (first > today ? first : today),
-          dueDefaulted: !due,
-          priority: priority || "Medium",
-          labels: [],
-          description,
-          checklist: item.trim() ? [...checklist, item.trim()] : checklist,
-          files,
-        },
-      },
-      true
-    )
-    setPending(false)
-    if (message) setError(message)
-    else {
+    const problem = addCard({
+      title: name,
+      stage,
+      project: target.id,
+      owner: lead,
+      helpers,
+      start: first,
+      due: last,
+      dueDefaulted: !due,
+      priority: priority || "Medium",
+      labels: [],
+      description: description.trim() && description,
+      checklist: item.trim() ? [...checklist, item.trim()] : checklist,
+      files,
+    })
+    setError(problem ?? "")
+    // The card is on the board already; the form is free for the next one.
+    if (!problem) {
       setTitle("")
       setAssignees([])
-      setShown([])
-      setChosenProject("")
+      setSection(null)
       setStart("")
       setDue("")
       setPriority("")
@@ -293,59 +305,22 @@ export function QuickAdd({
       setFiles([])
       onSaved()
     }
-    input.current?.focus()
+    // After the reset is on screen: focusing the title closes the open editor.
+    backToTitle()
   }
 
-  function addItem() {
-    if (!item.trim()) return
-    setChecklist([...checklist, item.trim()])
-    setItem("")
+  /** Opens the list for a detail that is already on the card. */
+  function change(key: Listed) {
+    setAsking({ key, from: asking ? asking.from : cursor })
+    setHighlight(0)
+    backToTitle(cursor)
   }
 
-  const chips: Chip[] = [
-    ...data.members
-      .filter((m) => assignees.includes(m.id))
-      .map((m) => ({
-        key: m.id,
-        label: m.name,
-        remove: () => setAssignees(assignees.filter((id) => id !== m.id)),
-      })),
-    ...(start
-      ? [
-          {
-            key: "start",
-            label: t("Start {{date}}", { date: dayLabel(start) }),
-            remove: () => setStart(""),
-          },
-        ]
-      : []),
-    ...(due
-      ? [
-          {
-            key: "due",
-            label: t("Due {{date}}", { date: dayLabel(due) }),
-            remove: () => setDue(""),
-          },
-        ]
-      : []),
-    ...(priority
-      ? [
-          {
-            key: "priority",
-            label: t("{{priority}} priority", { priority: t(priority) }),
-            remove: () => setPriority(""),
-          },
-        ]
-      : []),
-    ...active
-      .filter((p) => p.id === chosenProject)
-      .map((p) => ({
-        key: "project",
-        label: p.name,
-        remove: () => setChosenProject(""),
-      })),
-  ]
-
+  const chosen = data.members.filter((m) => assignees.includes(m.id))
+  const items = checklist.length + Number(Boolean(item.trim()))
+  const heads = priority || start || due
+  const described = Boolean(description.trim())
+  const feet = described || items > 0 || files.length > 0 || chosen.length > 0
   async function attach(input: HTMLInputElement) {
     if (!input.files?.length) return
     setError("")
@@ -362,14 +337,49 @@ export function QuickAdd({
     backToTitle()
   }
 
-  const field = "h-8 w-full sm:text-xs font-normal"
+  // Placed like the same icons at the foot of a card.
+  const fact =
+    "-mx-1 flex h-6 cursor-pointer items-center gap-1 rounded-md px-1 hover:bg-muted hover:text-primary focus-visible:outline-ring touch:h-8"
   return (
     <form id="new-card" onSubmit={submit} className="space-y-2">
-      <div className="space-y-1.5 rounded-xl border bg-card p-2.5 shadow-xs focus-within:border-primary">
+      <div className="space-y-1.5 rounded-xl border border-transparent bg-task p-2.5 shadow-even focus-within:border-primary">
+        {heads && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+            {priority && (
+              <Removable
+                name={t("Priority")}
+                onRemove={() => {
+                  setPriority("")
+                  backToTitle()
+                }}
+              >
+                <button
+                  type="button"
+                  className="cursor-pointer rounded-full focus-visible:outline-ring"
+                  onClick={() => change("priority")}
+                >
+                  <PriorityPill priority={priority} />
+                </button>
+              </Removable>
+            )}
+            {(start || due) && (
+              <Removable
+                name={t("Start date") + ", " + t("Due date")}
+                onRemove={() => {
+                  setStart("")
+                  setDue("")
+                  backToTitle()
+                }}
+              >
+                <DatePill start={first} due={last} onPick={change} />
+              </Removable>
+            )}
+          </div>
+        )}
         <textarea
           ref={input}
           autoFocus
-          rows={2}
+          rows={1}
           maxLength={120}
           aria-label={t("Title of the new card in {{stage}}", {
             stage: t(stage),
@@ -379,9 +389,11 @@ export function QuickAdd({
             options.length ? "option-" + options[current]!.key : undefined
           }
           placeholder={t("Enter a title, @ to assign, / for more")}
-          className="block w-full resize-none bg-transparent text-base outline-none sm:text-[0.8125rem]"
+          className={cn(
+            "block field-sizing-content w-full resize-none bg-transparent text-base leading-snug font-medium outline-none placeholder:font-normal sm:text-[0.8125rem]",
+            !heads && !feet && "min-h-10"
+          )}
           value={title}
-          readOnly={pending}
           onChange={(event) => {
             setTitle(event.target.value.replace(/\n/g, " "))
             setCursor(event.target.selectionStart)
@@ -396,10 +408,74 @@ export function QuickAdd({
             setCursor(at)
             if (asking && at < asking.from) setAsking(null)
           }}
+          onFocus={closeSection}
           onKeyDown={keys}
         />
+        {feet && (
+          <div className="flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground">
+            {described && (
+              <button
+                type="button"
+                aria-label={t("Description")}
+                title={t("Description")}
+                className={fact}
+                data-opens-section
+                aria-expanded={section === "description"}
+                onClick={() => toggleSection("description")}
+              >
+                <AlignLeft className="size-3.5" aria-hidden />
+              </button>
+            )}
+            {items > 0 && (
+              <button
+                type="button"
+                title={t("Checklist")}
+                className={fact}
+                data-opens-section
+                aria-expanded={section === "checklist"}
+                onClick={() => toggleSection("checklist")}
+              >
+                <ListChecks className="size-3.5" aria-hidden />
+                <span className="sr-only">{t("Checklist")} </span>0/{items}
+              </button>
+            )}
+            {files.length > 0 && (
+              <button
+                type="button"
+                aria-label={t("fileCount", { count: files.length })}
+                title={t("Files")}
+                className={fact}
+                data-opens-section
+                aria-expanded={section === "files"}
+                onClick={() => toggleSection("files")}
+              >
+                <Paperclip className="size-3.5" aria-hidden />
+                {files.length}
+              </button>
+            )}
+            <span className="ms-auto flex -space-x-1.5">
+              {chosen.map((person) => (
+                <Removable
+                  key={person.id}
+                  name={person.name}
+                  className="rounded-full ring-2 ring-task"
+                  onRemove={() => {
+                    setAssignees(assignees.filter((id) => id !== person.id))
+                    backToTitle()
+                  }}
+                >
+                  <Avatar
+                    member={person}
+                    className="size-6 text-[10px] touch:size-7"
+                  />
+                  <span className="sr-only">{person.name}</span>
+                </Removable>
+              ))}
+            </span>
+          </div>
+        )}
         {(trigger || asking) && (
-          <div className="border-t pt-1">
+          <div data-opens-section className="border-t pt-1">
             {asking && (
               <p className="px-2 py-1 text-xs text-muted-foreground">
                 {commands.find(([key]) => key === asking.key)?.[1]}
@@ -434,12 +510,11 @@ export function QuickAdd({
             )}
           </div>
         )}
-        {chips.length > 0 && <ChipList chips={chips} onRemoved={backToTitle} />}
       </div>
-      {files.length > 0 && <FileList files={files} onChange={setFiles} />}
       <input
         ref={picker}
         type="file"
+        data-opens-section
         multiple
         accept={ACCEPTED}
         aria-label={t("Attach an image or document")}
@@ -447,83 +522,116 @@ export function QuickAdd({
         className="sr-only"
         onChange={(event) => void attach(event.currentTarget)}
       />
-      {shown.length > 0 && (
-        <div className="grid gap-2 rounded-xl border bg-card p-2.5 text-xs font-medium shadow-xs">
-          {commands
-            .filter(([key]) => shown.includes(key))
-            .map(([key, label]) => (
-              <label key={key} className="grid gap-1 text-muted-foreground">
-                {t(label)}
-                {key === "description" ? (
-                  <>
-                    <Textarea
-                      id="new-card-description"
-                      maxLength={10000}
-                      className="font-normal"
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      onKeyDown={(e) => {
-                        const done =
-                          e.key === "Escape" ||
-                          (e.key === "Enter" && (e.ctrlKey || e.metaKey))
-                        if (!done) return
-                        e.preventDefault()
-                        backToTitle()
-                      }}
-                    />
-                    <span className="font-normal">
-                      {t("Ctrl+Enter returns to the title")}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    {checklist.map((entry, index) => (
-                      <span
-                        key={index}
-                        className="flex items-center gap-2 text-foreground"
-                      >
-                        <span className="min-w-0 flex-1 wrap-anywhere">
-                          {entry}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={t("Remove {{name}}", { name: entry })}
-                          className="cursor-pointer focus-visible:outline-ring"
-                          onClick={() =>
-                            setChecklist(
-                              checklist.filter((_, i) => i !== index)
-                            )
-                          }
-                        >
-                          <X className="size-3" aria-hidden />
-                        </button>
-                      </span>
-                    ))}
-                    <Input
-                      id="new-card-checklist"
-                      className={field}
-                      maxLength={120}
-                      placeholder={t(
-                        "Type an item, Enter. Enter again to finish"
-                      )}
-                      value={item}
-                      onChange={(e) => setItem(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key !== "Enter" && e.key !== "Escape") return
-                        e.preventDefault()
-                        if (e.key === "Enter" && item.trim()) addItem()
-                        else backToTitle()
-                      }}
-                    />
-                  </>
-                )}
+      {section && (
+        <div
+          id="new-card-section"
+          className="space-y-1 rounded-xl border border-transparent bg-task p-2.5 text-xs shadow-even"
+        >
+          {section === "description" && (
+            <>
+              <label
+                htmlFor="new-card-description"
+                className="font-medium text-muted-foreground"
+              >
+                {t("Description")}
               </label>
-            ))}
+              <Textarea
+                id="new-card-description"
+                maxLength={10000}
+                className="font-normal"
+                value={description}
+                onChange={(e) => {
+                  setDescription(e.target.value)
+                  onDirty()
+                }}
+                onKeyDown={(e) => {
+                  const done =
+                    e.key === "Escape" ||
+                    (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+                  if (!done) return
+                  e.preventDefault()
+                  backToTitle()
+                }}
+              />
+              <p className="text-muted-foreground">
+                {t("Ctrl+Enter returns to the title")}
+              </p>
+            </>
+          )}
+          {section === "checklist" && (
+            <>
+              <label
+                htmlFor="new-card-checklist"
+                className="font-medium text-muted-foreground"
+              >
+                {t("Checklist")}
+              </label>
+              {checklist.map((entry, index) => (
+                <p key={index} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 wrap-anywhere">{entry}</span>
+                  <button
+                    type="button"
+                    aria-label={t("Remove {{name}}", { name: entry })}
+                    className="cursor-pointer focus-visible:outline-ring"
+                    onClick={() => {
+                      setChecklist(checklist.filter((_, i) => i !== index))
+                      document.getElementById("new-card-checklist")?.focus()
+                    }}
+                  >
+                    <X className="size-3" aria-hidden />
+                  </button>
+                </p>
+              ))}
+              <Input
+                id="new-card-checklist"
+                className="h-8 w-full font-normal sm:text-xs"
+                maxLength={120}
+                placeholder={t("Type an item, Enter. Enter again to finish")}
+                value={item}
+                onChange={(e) => {
+                  setItem(e.target.value)
+                  onDirty()
+                }}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return
+                  if (e.key !== "Enter" && e.key !== "Escape") return
+                  e.preventDefault()
+                  // Going back to the title keeps the item being typed.
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+                    return backToTitle()
+                  if (e.key === "Enter" && item.trim()) return keepItem()
+                  setItem("")
+                  backToTitle()
+                }}
+              />
+              <p className="text-muted-foreground">
+                {t("Ctrl+Enter returns to the title")}
+              </p>
+            </>
+          )}
+          {section === "files" && (
+            <div
+              id="new-card-files"
+              tabIndex={-1}
+              className="outline-none"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") backToTitle()
+              }}
+            >
+              <FileList
+                files={files}
+                onChange={(next) => {
+                  setFiles(next)
+                  if (!next.length) backToTitle()
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
       {error && <FormError className="text-xs">{error}</FormError>}
       <div className="flex items-center gap-1">
-        <Button type="submit" size="sm" disabled={pending || !title.trim()}>
+        <Button type="submit" size="sm" disabled={!title.trim()}>
           {t("Add card")}
         </Button>
         <Button
@@ -532,7 +640,6 @@ export function QuickAdd({
           size="icon-sm"
           aria-label={t("Attach an image or document")}
           title={t("Attach an image or document")}
-          disabled={pending}
           onClick={() => picker.current?.click()}
         >
           <Paperclip />
@@ -543,7 +650,8 @@ export function QuickAdd({
           size="icon-sm"
           className="ms-auto"
           aria-label={t("Close")}
-          disabled={pending}
+          // An open detail editor closes together with the form, not before it.
+          data-opens-section
           onClick={close}
         >
           <X />

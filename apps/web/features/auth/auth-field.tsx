@@ -1,6 +1,7 @@
 "use client"
 
-import { CircleAlert, Eye, EyeOff } from "lucide-react"
+import { CircleAlert } from "lucide-react"
+import { StateIcon } from "@/components/icons/state-icon"
 import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Input } from "@/components/ui/input"
@@ -74,11 +75,7 @@ export function AuthField({
             onClick={() => setVisible(!visible)}
             className="absolute inset-y-0 end-0 grid w-12 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-ring"
           >
-            {visible ? (
-              <EyeOff className="size-4" aria-hidden />
-            ) : (
-              <Eye className="size-4" aria-hidden />
-            )}
+            <StateIcon icon={visible ? "eye-off" : "eye"} className="size-4" />
           </button>
         )}
       </div>

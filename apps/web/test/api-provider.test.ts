@@ -49,6 +49,7 @@ const snapshot = {
       name: "Site",
       description: "",
       accent: "info",
+      image: null,
       archived: false,
       memberIds: [],
       lists: [],

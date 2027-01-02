@@ -1,3 +1,4 @@
+import { FormError } from "@/components/ui/form-error"
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -43,7 +44,7 @@ export function AddTask() {
       setPending(false)
     } else {
       open(null)
-      toast.add({ title: "Task added to My tasks" })
+      toast.add({ title: t("Task added to My tasks") })
     }
   }
   if (!projects.length)
@@ -91,12 +92,8 @@ export function AddTask() {
           onChange={() => setDated(true)}
         />
       </label>
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
-      <Button type="submit" disabled={pending || !title.trim()}>
+      {error && <FormError>{error}</FormError>}
+      <Button type="submit" loading={pending} disabled={!title.trim()}>
         {t("Create task")}
       </Button>
     </form>

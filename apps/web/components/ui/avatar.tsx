@@ -20,7 +20,13 @@ export function Avatar({
       {/* Only inline images: a remote address could track who views it. */}
       {member.image?.startsWith("data:image/") ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={member.image} alt="" className="size-full object-cover" />
+        <img
+          src={member.image}
+          alt=""
+          // On a card, dragging starts the card and not the picture.
+          draggable={false}
+          className="size-full object-cover"
+        />
       ) : (
         member.name
           .split(" ")

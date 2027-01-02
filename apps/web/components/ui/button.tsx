@@ -9,10 +9,10 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary bg-(image:--primary-image) bg-origin-border text-primary-foreground shadow-sm hover:bg-primary/90 hover:[filter:var(--primary-hover)] active:shadow-none",
+          "bg-button bg-(image:--primary-image) bg-origin-border text-button-foreground shadow-sm hover:bg-button-hover active:shadow-none",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/75",
-        outline: "border-input bg-card text-card-foreground hover:bg-muted",
+        outline: "bg-card text-card-foreground shadow-soft hover:bg-muted",
         ghost: "hover:bg-muted hover:text-foreground",
         destructive: "text-destructive hover:bg-destructive/10",
         link: "text-primary underline-offset-4 hover:underline",

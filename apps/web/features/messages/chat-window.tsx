@@ -1,8 +1,12 @@
-import { Maximize2, Minimize2, X } from "lucide-react"
+import {
+  Maximize2Icon,
+  Minimize2Icon,
+  XIcon,
+} from "@/components/icons/hover-icons"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
-import { useWorkspace } from "../dashboard/context"
+import { useActions, useBasics } from "../dashboard/context"
 import { ChatMenu } from "./chat-menu"
 import { Conversation } from "./conversation"
 import type { Chat } from "./data"
@@ -28,7 +32,8 @@ export function ChatWindow({
   onSent: () => void
 }) {
   const { t } = useTranslation()
-  const { data, openChat } = useWorkspace()
+  const { openChat } = useActions()
+  const data = useBasics()
   const [large, setLarge] = useState(false)
   const { people, teams } = contacts(data)
   const contact =
@@ -48,7 +53,12 @@ export function ChatWindow({
         "motion-safe:animate-in motion-safe:transition-[width,height] motion-safe:duration-400 motion-safe:ease-out motion-safe:fade-in motion-safe:slide-in-from-bottom-4"
       )}
       onKeyDown={(event) => {
-        if (event.key === "Escape") openChat(undefined)
+        // Not for a menu or question opened from here, which closes itself.
+        if (
+          event.key === "Escape" &&
+          event.currentTarget.contains(event.target as Node)
+        )
+          openChat(undefined)
       }}
     >
       <header className="flex h-14 shrink-0 items-center gap-0.5 border-b ps-3 pe-2">
@@ -90,9 +100,9 @@ export function ChatWindow({
           onClick={() => setLarge(!large)}
         >
           {large ? (
-            <Minimize2 className="size-4" aria-hidden />
+            <Minimize2Icon className="size-4" />
           ) : (
-            <Maximize2 className="size-4" aria-hidden />
+            <Maximize2Icon className="size-4" />
           )}
         </button>
         <button
@@ -101,7 +111,7 @@ export function ChatWindow({
           className={iconButton}
           onClick={() => openChat(undefined)}
         >
-          <X className="size-4" aria-hidden />
+          <XIcon className="size-4" />
         </button>
       </header>
       {contact ? (

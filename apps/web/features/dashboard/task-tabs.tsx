@@ -1,44 +1,29 @@
 import { useTranslation } from "react-i18next"
-import { useWorkspace } from "./context"
-
-const tabs = [
-  ["Tasks", "Kanban board"],
-  ["Documents", "Documents"],
-  ["Time", "Time"],
-  ["Calendar", "Calendar"],
-  ["Deadlines", "Deadlines"],
-] as const
-
-/** The views that open below the tabs, beside the task board itself. */
-export const tabViews: readonly string[] = tabs.slice(1).map(([, view]) => view)
+import { RubberSegment } from "@/components/react-bits/rubber-segment"
+import { tabOf, tabViews, useWorkspace } from "./context"
 
 /** Stays in place while the content below it changes. */
-export function TaskTabs({ onTasks }: { onTasks?: () => void }) {
+export function TaskTabs() {
   const { t } = useTranslation()
   const { view, navigate } = useWorkspace()
-  const current =
-    typeof view === "string" && tabViews.includes(view) ? view : "Kanban board"
+  const current = tabOf(view)
+  // Nothing to switch between until there is a project.
+  if (typeof view !== "object") return null
   return (
-    <nav
-      aria-label={t("Project sections")}
-      // The same pill switch as the messaging panel's tabs.
-      className="flex w-fit max-w-full overflow-x-auto rounded-3xl border bg-card p-[3px] shadow-xs dark:border-transparent dark:bg-muted dark:shadow-none"
-    >
-      {tabs.map(([label, target]) => (
-        <button
-          key={target}
-          type="button"
-          aria-current={current === target ? "page" : undefined}
-          className="shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:bg-(image:--primary-image) aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-sm sm:px-4 dark:aria-[current=page]:bg-card dark:aria-[current=page]:text-foreground"
-          onClick={() => {
-            if (current === target) return
-            if (label === "Tasks") onTasks?.()
-            else navigate(target)
-          }}
-        >
-          {t(label)}
-        </button>
-      ))}
-    </nav>
+    <RubberSegment
+      // The board and the other tabs each render their own copy.
+      id="project-sections"
+      nav
+      label={t("Project sections")}
+      options={(["Tasks", ...tabViews] as const).map((name) => ({
+        value: name,
+        label: t(name),
+      }))}
+      value={current ?? "Tasks"}
+      onChange={(name) => {
+        const tab = name === "Tasks" ? undefined : name
+        if (current !== tab) navigate({ project: view.project, tab })
+      }}
+    />
   )
 }

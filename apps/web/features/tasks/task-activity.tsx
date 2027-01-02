@@ -7,7 +7,7 @@ export function TaskActivity({ taskId }: { taskId: string }) {
   const { data } = useWorkspace()
   const entries = data.activity.filter((entry) => entry.task === taskId)
   return (
-    <details className="rounded-2xl border p-4">
+    <details className="rounded-2xl bg-card p-4 shadow-soft">
       <summary className="cursor-pointer text-sm font-semibold">
         {t("Activity ·")} {entries.length}
       </summary>

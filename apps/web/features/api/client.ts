@@ -4,6 +4,7 @@ import {
   signOutSchema,
   type Schema,
 } from "@trueteams/api-contracts"
+import { translate } from "@/lib/i18n"
 import { isPreview } from "../preview/mode"
 import { ValidationError } from "../dashboard/data/errors"
 
@@ -214,8 +215,9 @@ export async function signOut() {
     await requestJson("/api/auth/sign-out", signOutSchema, { body: {} })
   } catch (error) {
     window.alert(
-      "You are still signed in. " +
-        (error instanceof Error ? error.message : "Try again.")
+      translate("You are still signed in.") +
+        " " +
+        translate(error instanceof Error ? error.message : "Try again.")
     )
     return
   }

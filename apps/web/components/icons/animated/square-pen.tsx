@@ -1,0 +1,26 @@
+import * as m from "motion/react-m"
+import { createAnimatedIcon } from "./create-animated-icon"
+import { pivot, pose, springy } from "./helpers"
+
+const scribble = pose(
+  { x: [0, -1.4, 1.4, 0], y: [0, -0.6, 0.6, 0], rotate: [0, -6, 4.8, 0] },
+  {
+    duration: 0.75,
+    times: [0, 0.15, 0.4, 1],
+    ease: ["easeInOut", "easeInOut", springy],
+  }
+)
+
+export default createAnimatedIcon({
+  name: "square-pen",
+  render: (part) => (
+    <>
+      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <m.path
+        {...part(scribble)}
+        d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"
+        style={pivot(9, 15)}
+      />
+    </>
+  ),
+})

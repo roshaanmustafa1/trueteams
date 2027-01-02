@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useState } from "react"
 import { Play, Square } from "lucide-react"
+import { StateIcon } from "@/components/icons/state-icon"
 import Counter from "@/components/react-bits/counter"
 import { Button } from "@/components/ui/button"
-import { Hint } from "@/components/ui/hint"
+import { Tooltip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { useWorkspace } from "../dashboard/context"
+import { useActions, useWorkspace } from "../dashboard/context"
 import { useTranslation } from "react-i18next"
 
 function Elapsed({ since }: { since: number }) {
@@ -35,21 +36,24 @@ function Elapsed({ since }: { since: number }) {
 export function CardTimer({
   taskId,
   title,
+  since,
 }: {
   taskId: string
   title: string
+  /** When it was started, if it is running. */
+  since: number | undefined
 }) {
   const { t } = useTranslation()
-  const { data, save } = useWorkspace()
-  const running = data.timer?.task === taskId ? data.timer : null
+  const { save } = useActions()
+  const running = since !== undefined
   return (
     <span className="flex items-center gap-1.5">
       {running && (
         <span className="font-semibold text-primary">
-          <Elapsed since={running.started} />
+          <Elapsed since={since} />
         </span>
       )}
-      <Hint label={running ? t("Stop timer") : t("Start timer")}>
+      <Tooltip content={running ? t("Stop timer") : t("Start timer")}>
         <button
           type="button"
           onClick={() =>
@@ -64,10 +68,10 @@ export function CardTimer({
             { name: title }
           )}
           className={cn(
-            "grid size-6 cursor-pointer place-items-center rounded-full border transition-colors focus-visible:outline-ring",
+            "grid size-6 cursor-pointer place-items-center rounded-full border border-transparent shadow-soft transition-colors focus-visible:outline-ring touch:size-8",
             running
-              ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-              : "text-foreground hover:border-primary/40 hover:bg-muted"
+              ? "border-button bg-button text-button-foreground hover:bg-button-hover"
+              : "text-foreground hover:bg-muted"
           )}
         >
           {running ? (
@@ -76,7 +80,7 @@ export function CardTimer({
             <Play className="size-2.5 fill-current" aria-hidden />
           )}
         </button>
-      </Hint>
+      </Tooltip>
     </span>
   )
 }
@@ -86,14 +90,29 @@ export function TaskTimer({ taskId }: { taskId: string }) {
   const { t } = useTranslation()
   const { data, save } = useWorkspace()
   const running = data.timer?.task === taskId ? data.timer : null
-  if (running)
-    return (
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Elapsed since={running.started} />
-        <Button size="sm" onClick={() => save({ type: "stop-timer" })}>
-          <Square aria-hidden />
-          {t("Stop timer")}
-        </Button>
+  return (
+    // One button for both, so that its icon can change and it keeps the focus.
+    <div
+      className={
+        running ? "flex flex-wrap items-center gap-3 text-sm" : "contents"
+      }
+    >
+      {running && <Elapsed since={running.started} />}
+      <Button
+        size="sm"
+        variant={running ? "default" : "outline"}
+        onClick={() =>
+          save(
+            running
+              ? { type: "stop-timer" }
+              : { type: "start-timer", task: taskId }
+          )
+        }
+      >
+        <StateIcon icon={running ? "square" : "play"} />
+        {running ? t("Stop timer") : t("Start timer")}
+      </Button>
+      {running && (
         <Button
           size="sm"
           variant="ghost"
@@ -101,16 +120,7 @@ export function TaskTimer({ taskId }: { taskId: string }) {
         >
           {t("Discard")}
         </Button>
-      </div>
-    )
-  return (
-    <Button
-      size="sm"
-      variant="outline"
-      onClick={() => save({ type: "start-timer", task: taskId })}
-    >
-      <Play aria-hidden />
-      {t("Start timer")}
-    </Button>
+      )}
+    </div>
   )
 }

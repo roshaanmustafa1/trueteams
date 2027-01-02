@@ -1,12 +1,15 @@
+import { FormError } from "@/components/ui/form-error"
 import { currentLocale } from "@/lib/i18n"
+import { LoaderCircle } from "lucide-react"
 import { useEffect, useState, type ChangeEvent } from "react"
-import { Camera, Trash2 } from "lucide-react"
+import { CameraIcon, Trash2Icon } from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import {
   authStatusSchema,
   sessionSchema,
   type Session,
 } from "@trueteams/api-contracts"
+import { thumbnail } from "@/lib/webp"
 import { connected, requestJson } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import { roleName } from "../dashboard/modules"
@@ -17,37 +20,12 @@ import { useTranslation } from "react-i18next"
 
 type Account = Session["user"]
 
-/** Crops to a small square, so the photo fits the API's request limit. */
-async function thumbnail(file: File) {
-  const bitmap = await createImageBitmap(file)
-  const side = Math.min(bitmap.width, bitmap.height)
-  const canvas = document.createElement("canvas")
-  canvas.width = canvas.height = 128
-  const context = canvas.getContext("2d")!
-  // JPEG has no transparency; without this, clear areas turn black.
-  context.fillStyle = "#fff"
-  context.fillRect(0, 0, 128, 128)
-  context.drawImage(
-    bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    128,
-    128
-  )
-  bitmap.close()
-  return canvas.toDataURL("image/jpeg", 0.85)
-}
-
 export function ProfileCard() {
   const { t } = useTranslation()
   const { data, save } = useWorkspace()
   const { viewer, preferences } = data
   const [account, setAccount] = useState<Account>()
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState<"photo" | "remove">()
   const [error, setError] = useState("")
   useEffect(() => {
     if (!connected) return
@@ -63,8 +41,11 @@ export function ProfileCard() {
     }
   }, [])
 
-  async function setImage(image: () => Promise<string | null>) {
-    setPending(true)
+  async function setImage(
+    what: "photo" | "remove",
+    image: () => Promise<string | null>
+  ) {
+    setPending(what)
     setError("")
     try {
       await requestJson("/api/auth/update-user", authStatusSchema, {
@@ -75,17 +56,17 @@ export function ProfileCard() {
     } catch (reason) {
       setError(
         reason instanceof Error
-          ? reason.message
+          ? t(reason.message)
           : t("Could not save the photo.")
       )
     }
-    setPending(false)
+    setPending(undefined)
   }
 
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ""
-    if (file) void setImage(() => thumbnail(file))
+    if (file) void setImage("photo", () => thumbnail(file))
   }
 
   const details = [
@@ -128,14 +109,21 @@ export function ProfileCard() {
           </div>
           {connected && (
             <div className="flex flex-wrap gap-2">
-              <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border px-3 font-medium hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50">
-                <Camera className="size-4" aria-hidden />
+              <label className="relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-full bg-card px-3 font-medium shadow-soft hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50">
+                {pending === "photo" ? (
+                  <LoaderCircle
+                    className="size-4 motion-safe:animate-spin"
+                    aria-hidden
+                  />
+                ) : (
+                  <CameraIcon className="size-4" />
+                )}
                 {viewer.image ? t("Change photo") : t("Upload photo")}
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   className="sr-only"
-                  disabled={pending}
+                  disabled={Boolean(pending)}
                   onChange={choose}
                 />
               </label>
@@ -143,21 +131,18 @@ export function ProfileCard() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={pending}
-                  onClick={() => void setImage(async () => null)}
+                  loading={pending === "remove"}
+                  disabled={Boolean(pending)}
+                  onClick={() => void setImage("remove", async () => null)}
                 >
-                  <Trash2 />
+                  <Trash2Icon />
                   {t("Remove")}
                 </Button>
               )}
             </div>
           )}
         </div>
-        {error && (
-          <p role="alert" className="px-5 pt-3 text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <FormError className="px-5 pt-3">{error}</FormError>}
         <dl className="mt-5 grid gap-x-6 gap-y-4 border-y px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
           {details.map(([term, value]) => (
             <div key={term} className="min-w-0">

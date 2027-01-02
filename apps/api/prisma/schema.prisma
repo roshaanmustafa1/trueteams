@@ -119,6 +119,7 @@ model Project {
   name        String
   description String
   accent      String
+  image       String?
   archived    Boolean @default(false)
   memberIds   String[] @default([]) @map("member_ids") @db.Uuid
   lists       String[] @default([])
@@ -273,6 +274,17 @@ model Message {
   attachmentData Bytes?  @map("attachment_data")
 
   @@map("messages")
+}
+
+model Background {
+  id        String   @id @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+
+  @@map("backgrounds")
 }
 
 model ChatState {

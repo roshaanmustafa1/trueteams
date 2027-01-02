@@ -12,6 +12,7 @@ import {
 } from "../model"
 import { ValidationError } from "./errors"
 import type { ModuleChange } from "../modules"
+import type { Waiting } from "@/lib/still-waiting"
 
 function seedLabel(title: string) {
   if (/test|qa|check|audit/i.test(title)) return "QA"
@@ -184,4 +185,27 @@ export function changeTask(data: Dashboard, change: TaskChange) {
             ? "reordered"
             : "edited"
   return { task, tasks, action }
+}
+
+export type Move = Extract<TaskChange, { type: "move" }>
+
+/** A card shown before the server has confirmed it. */
+export type NewCard = Waiting & { task: Task; fields: TaskFields }
+
+/** Whether the server's task is this new card. */
+export const isSameCard = ({ task }: NewCard, saved: Task) =>
+  task.title === saved.title &&
+  task.project === saved.project &&
+  task.owner === saved.owner
+
+/** The data with these moves made. One that no longer applies is left out. */
+export function withMoves(data: Dashboard, moves: Move[]) {
+  return moves.reduce((now, move) => {
+    try {
+      return { ...now, tasks: changeTask(now, move).tasks }
+    } catch {
+      // The card is gone; saving the move reports that.
+      return now
+    }
+  }, data)
 }

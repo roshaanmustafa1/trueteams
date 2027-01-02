@@ -175,7 +175,7 @@ function Report({ member, onOpen }: { member: Member; onOpen: () => void }) {
                 type="button"
                 aria-pressed={shown === key}
                 onClick={() => setShown(key)}
-                className="cursor-pointer rounded-2xl border bg-card p-3 text-start transition-colors hover:bg-muted aria-pressed:border-primary"
+                className="cursor-pointer rounded-2xl border border-transparent bg-card p-3 text-start shadow-soft transition-colors hover:bg-muted aria-pressed:border-primary"
               >
                 <span className="block text-xs text-muted-foreground">
                   {tr(label)}

@@ -11,7 +11,7 @@ import {
 export const taskStages = ["To do", "In progress", "In review", "Done"] as const
 export const taskPriorities = ["High", "Medium", "Low"] as const
 export const projectAccents = ["success", "info", "warning"] as const
-export const workspaceRoles = ["owner", "admin", "member", "viewer"] as const
+export const workspaceRoles = ["owner", "admin", "member"] as const
 export type WorkspaceRole = (typeof workspaceRoles)[number]
 
 /** A default column or one of the project's own lists; the server checks which. */
@@ -23,16 +23,31 @@ const labels = z
   .max(20)
   .refine((list) => list.join(", ").length <= 180, "Labels are too long")
 
+/** A small square picture kept inline. Never an address: that could track who
+ *  views it. */
+export const PROJECT_IMAGE_LENGTH = 60_000
+const projectImage = z
+  .string()
+  .max(PROJECT_IMAGE_LENGTH, "This picture is too large.")
+  .regex(
+    /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/,
+    "That picture is not valid."
+  )
+  .nullable()
+
 export const projectInputSchema = z.strictObject({
   name: nonEmptyStringSchema.max(60),
   description: textSchema.trim().max(500).default(""),
   accent: z.enum(projectAccents).default("info"),
+  image: projectImage.default(null),
   memberIds: z.array(id).max(200).default([]),
 })
 export const projectPatchSchema = z.strictObject({
   name: nonEmptyStringSchema.max(60).optional(),
   description: textSchema.trim().max(500).optional(),
   accent: z.enum(projectAccents).optional(),
+  /** Null takes the picture away. */
+  image: projectImage.optional(),
   archived: z.boolean().optional(),
   memberIds: z.array(id).max(200).optional(),
 })
@@ -111,6 +126,7 @@ export const projectSchema = z.object({
   name: z.string(),
   description: z.string(),
   accent: z.enum(projectAccents),
+  image: z.string().nullable(),
   archived: z.boolean(),
   memberIds: z.array(id),
   /** Its own board columns, after the default ones. */
@@ -276,6 +292,27 @@ export const taskAttachmentSchema = z.object({
   createdAt: timestampSchema,
 })
 export type TaskAttachmentRecord = z.infer<typeof taskAttachmentSchema>
+
+/** Pictures one person can keep for the background of the app. */
+export const BACKGROUND_LIMIT = 3
+/** Already made smaller and converted by the app. */
+export const BACKGROUND_BYTES = 512 * 1024
+export const backgroundInputSchema = z.strictObject({
+  /** The picture, base64: WebP, or JPEG from browsers that cannot write it. */
+  data: z
+    .base64()
+    .min(4)
+    .max(Math.ceil(BACKGROUND_BYTES / 3) * 4),
+})
+export type BackgroundInput = z.infer<typeof backgroundInputSchema>
+/** Its bytes are fetched separately. */
+export const backgroundSchema = z.object({
+  id,
+  type: z.enum(["image/webp", "image/jpeg"]),
+  size: z.int().nonnegative(),
+  createdAt: timestampSchema,
+})
+export type BackgroundRecord = z.infer<typeof backgroundSchema>
 export type MessageInput = z.infer<typeof messageInputSchema>
 export type MessageQuery = z.infer<typeof messageQuerySchema>
 export const messageSchema = z.object({

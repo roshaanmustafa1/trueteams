@@ -63,6 +63,7 @@ test("an answer that breaks its contract is not sent", async (t) => {
     name: "Site",
     description: "",
     accent: "info",
+    image: null,
     memberIds: [],
     lists: [],
     listOwners: {},

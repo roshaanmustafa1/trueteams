@@ -1,7 +1,11 @@
+import { panel } from "@/components/ui/panel"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { assigneesOf } from "../dashboard/model"
 import { useState } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
@@ -13,18 +17,20 @@ import { tones } from "../dashboard/tones"
 import { ScheduleForm } from "./schedule-form"
 import { useTranslation } from "react-i18next"
 
-export function CalendarView() {
+export function CalendarView({
+  only,
+}: {
+  /** Shows one project's tasks. */
+  only: string
+}) {
   const { t: tr } = useTranslation()
   const { data, open } = useWorkspace()
   const today = localDay()
   const [selected, setSelected] = useState(today)
   const [month, setMonth] = useState(true)
-  const [project, setProject] = useState("")
   const [owner, setOwner] = useState("")
   const tasks = data.tasks.filter(
-    (t) =>
-      (!project || t.project === project) &&
-      (!owner || assigneesOf(t).includes(owner))
+    (t) => t.project === only && (!owner || assigneesOf(t).includes(owner))
   )
   const first = month ? selected.slice(0, 8) + "01" : weekStart(selected)
   const gridStart = weekStart(first)
@@ -52,7 +58,7 @@ export function CalendarView() {
           aria-label={month ? tr("Previous month") : tr("Previous week")}
           onClick={() => step(-1)}
         >
-          <ChevronLeft />
+          <ChevronLeftIcon />
         </Button>
         <Button variant="outline" onClick={() => setSelected(today)}>
           {tr("Today")}
@@ -63,7 +69,7 @@ export function CalendarView() {
           aria-label={month ? tr("Next month") : tr("Next week")}
           onClick={() => step(1)}
         >
-          <ChevronRight />
+          <ChevronRightIcon />
         </Button>
         <h2 aria-live="polite" className="me-auto font-semibold">
           {title}
@@ -77,18 +83,6 @@ export function CalendarView() {
           onChange={setMonth}
         />
         <Select
-          aria-label={tr("Project")}
-          value={project}
-          onChange={(e) => setProject(e.target.value)}
-        >
-          <option value="">{tr("All projects")}</option>
-          {data.projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
-        <Select
           aria-label={tr("Assignee")}
           value={owner}
           onChange={(e) => setOwner(e.target.value)}
@@ -101,7 +95,7 @@ export function CalendarView() {
           ))}
         </Select>
       </div>
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-panel">
+      <div className={cn(panel, "overflow-hidden")}>
         <div
           aria-hidden
           className="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground"
@@ -147,7 +141,7 @@ export function CalendarView() {
                     className={cn(
                       "grid size-6 place-items-center rounded-full",
                       day === today &&
-                        "bg-primary font-semibold text-primary-foreground"
+                        "bg-button font-semibold text-button-foreground"
                     )}
                   >
                     {Number(day.slice(8))}
@@ -185,7 +179,7 @@ export function CalendarView() {
       </div>
       <section
         aria-label={tr("Selected date")}
-        className="rounded-2xl border bg-card px-5 py-3 shadow-panel"
+        className={cn(panel, "px-5 py-3")}
       >
         <h2 className="py-2 font-semibold">
           {formatDay(selected, {

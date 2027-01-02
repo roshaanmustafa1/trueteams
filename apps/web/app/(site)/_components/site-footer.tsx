@@ -1,4 +1,4 @@
-import { ArrowUp } from "lucide-react"
+import { ArrowUpIcon } from "@/components/icons/hover-icons"
 import Link from "next/link"
 
 const columns = [
@@ -79,7 +79,7 @@ export function SiteFooter({ brand }: { brand: React.ReactNode }) {
           data-top
         >
           Back to top
-          <ArrowUp className="size-4" aria-hidden />
+          <ArrowUpIcon className="size-4" />
         </button>
       </div>
     </footer>

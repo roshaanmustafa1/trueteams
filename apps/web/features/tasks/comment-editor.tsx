@@ -1,13 +1,19 @@
 import { FormError } from "@/components/ui/form-error"
-import { Bold, FileUp, ImagePlus, Italic, List, X } from "lucide-react"
+import {
+  type HoverIcon,
+  BoldIcon,
+  FileUpIcon,
+  ImagePlusIcon,
+  ItalicIcon,
+  ListIcon,
+} from "@/components/icons/hover-icons"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
-import { fileSize } from "@/lib/files"
+import { FileRow } from "@/components/ui/file-row"
 import { connected } from "../api/client"
 import { useWorkspace } from "../dashboard/context"
 import type { NewFile, Task } from "../dashboard/model"
-import { canWrite } from "../dashboard/modules"
 import { ACCEPTED, readFiles } from "./files"
 import { useTaskAction } from "./use-task-action"
 
@@ -18,9 +24,9 @@ const tool =
   "grid size-6 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring focus-within:ring-2 focus-within:ring-ring"
 
 const TOOLS = [
-  ["Bold", Bold, "**", false],
-  ["Italic", Italic, "_", false],
-  ["Bulleted list", List, "- ", true],
+  ["Bold", BoldIcon, "**", false],
+  ["Italic", ItalicIcon, "_", false],
+  ["Bulleted list", ListIcon, "- ", true],
 ] as const
 
 export function CommentEditor({ task }: { task: Task }) {
@@ -97,7 +103,7 @@ export function CommentEditor({ task }: { task: Task }) {
     )
   }
 
-  const picker = (accept: string, label: string, Icon: typeof ImagePlus) => (
+  const picker = (accept: string, label: string, Icon: HoverIcon) => (
     <label className={tool} title={label}>
       <Icon className="size-3.5" aria-hidden />
       <input
@@ -123,7 +129,7 @@ export function CommentEditor({ task }: { task: Task }) {
       <label htmlFor="task-comment" className="block text-sm font-medium">
         {t("Comment as")} {data.viewer.name}
       </label>
-      <div className="overflow-hidden rounded-2xl border bg-muted focus-within:border-primary">
+      <div className="overflow-hidden rounded-2xl border border-transparent bg-muted focus-within:border-primary">
         <div className="flex items-center gap-0.5 border-b bg-card px-1.5 py-0.5">
           {TOOLS.map(([label, Icon, mark, lines]) => (
             <button
@@ -138,13 +144,9 @@ export function CommentEditor({ task }: { task: Task }) {
               <Icon className="size-3.5" aria-hidden />
             </button>
           ))}
-          {canWrite(data.viewer.role) && (
-            <>
-              <span className="mx-1 h-4 w-px bg-border" aria-hidden />
-              {picker("image/*", t("Add image"), ImagePlus)}
-              {picker(ACCEPTED, t("Add document"), FileUp)}
-            </>
-          )}
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden />
+          {picker("image/*", t("Add image"), ImagePlusIcon)}
+          {picker(ACCEPTED, t("Add document"), FileUpIcon)}
         </div>
         <textarea
           ref={field}
@@ -160,34 +162,12 @@ export function CommentEditor({ task }: { task: Task }) {
         {files.length > 0 && (
           <ul className="flex flex-wrap gap-2 px-2 pb-2">
             {files.map((file, index) => (
-              <li
-                key={index}
-                className="flex max-w-full items-center gap-2 rounded-xl border bg-card py-1 ps-1 pe-2 text-xs"
-              >
-                {file.type.startsWith("image/") ? (
-                  // The chosen file itself, not yet saved anywhere.
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={file.url}
-                    alt=""
-                    className="size-8 rounded-lg object-cover"
-                  />
-                ) : (
-                  <FileUp className="ms-2 size-4" aria-hidden />
-                )}
-                <span className="max-w-40 truncate">{file.name}</span>
-                <span className="text-muted-foreground">
-                  {fileSize(file.size)}
-                </span>
-                <button
-                  type="button"
-                  aria-label={t("Remove {{name}}", { name: file.name })}
+              <li key={index} className="max-w-full min-w-0">
+                <FileRow
+                  file={file}
                   disabled={busy}
-                  onClick={() => setFiles(files.filter((_, i) => i !== index))}
-                  className="cursor-pointer rounded-full p-0.5 hover:bg-muted focus-visible:outline-ring"
-                >
-                  <X className="size-3.5" aria-hidden />
-                </button>
+                  onRemove={() => setFiles(files.filter((_, i) => i !== index))}
+                />
               </li>
             ))}
           </ul>
@@ -201,7 +181,8 @@ export function CommentEditor({ task }: { task: Task }) {
         </p>
         <Button
           type="submit"
-          disabled={busy || (!body.trim() && !files.length)}
+          loading={busy}
+          disabled={!body.trim() && !files.length}
         >
           {busy ? t("Posting…") : t("Post comment")}
         </Button>

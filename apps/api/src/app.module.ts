@@ -15,6 +15,8 @@ import {
 } from "./records/repository.js"
 import { SnapshotController } from "./snapshot.controller.js"
 import { WorkController } from "./work/work.controller.js"
+import { BackgroundsController } from "./work/backgrounds.controller.js"
+import { BackgroundsService } from "./work/backgrounds.service.js"
 import { ChatService } from "./work/chat.service.js"
 import { NotificationsService } from "./work/notifications.service.js"
 import { ProjectsService } from "./work/projects.service.js"
@@ -41,6 +43,7 @@ export class AppModule {
         CollaborationController,
         RecordsController,
         SnapshotController,
+        BackgroundsController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -61,6 +64,7 @@ export class AppModule {
         TasksService,
         TaskDetailsService,
         ChatService,
+        BackgroundsService,
         NotificationsService,
         RecordsService,
         WorkspaceGuard,

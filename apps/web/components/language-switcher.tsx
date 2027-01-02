@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, Globe } from "lucide-react"
+import { ChevronDownIcon, GlobeIcon } from "@/components/icons/hover-icons"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -31,16 +31,13 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       <DropdownMenuTrigger
         aria-label={t("Language") + ": " + current.label}
         className={cn(
-          "flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-card px-2.5 text-sm font-medium text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted",
+          "flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-card px-2.5 text-sm font-medium text-foreground shadow-soft transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted",
           className
         )}
       >
-        <Globe aria-hidden="true" className="size-4 text-muted-foreground" />
+        <GlobeIcon className="size-4 text-muted-foreground" />
         <span className="uppercase">{current.code}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className="hidden size-4 opacity-60 sm:block"
-        />
+        <ChevronDownIcon className="hidden size-4 opacity-60 sm:block" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuRadioGroup value={current.code} onValueChange={choose}>

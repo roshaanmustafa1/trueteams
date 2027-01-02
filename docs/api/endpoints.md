@@ -52,6 +52,17 @@ A test compares these tables with the running routes.
 | `GET`    | `…/tasks/:taskId/attachments/:id` | read   |                    | `200 file`                 |                                                   |
 | `DELETE` | `…/tasks/:taskId/attachments/:id` | write  |                    | `204`                      |                                                   |
 
+## Backgrounds
+
+The caller's own pictures for the background of the app, the same in every workspace, three at most.
+
+| Method   | Path                | Access | Body                  | Answer                   | Notes                                |
+| -------- | ------------------- | ------ | --------------------- | ------------------------ | ------------------------------------ |
+| `GET`    | `…/backgrounds`     | read   |                       | `200 backgroundSchema[]` |                                      |
+| `POST`   | `…/backgrounds`     | read   | backgroundInputSchema | `201 backgroundSchema`   | WebP or JPEG as base64, up to 512 KB |
+| `GET`    | `…/backgrounds/:id` | read   |                       | `200 file`               | The browser keeps it for 30 days     |
+| `DELETE` | `…/backgrounds/:id` | read   |                       | `204`                    |                                      |
+
 ## Messages and notifications
 
 | Method  | Path                        | Access | Input                | Answer                         | Notes                                                        |

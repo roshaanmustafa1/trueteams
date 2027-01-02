@@ -1,6 +1,11 @@
 "use client"
 
-import { Bell, CircleHelp, MessageSquare, PanelsTopLeft } from "lucide-react"
+import { MessageSquare } from "lucide-react"
+import {
+  BellIcon,
+  CircleHelpIcon,
+  PanelsTopLeftIcon,
+} from "@/components/icons/hover-icons"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -19,7 +24,7 @@ export function FeedbackExamples() {
       <div className="flex flex-wrap items-center gap-3">
         <Dialog>
           <DialogTrigger render={<Button variant="outline" />}>
-            <PanelsTopLeft aria-hidden />
+            <PanelsTopLeftIcon />
             Open dialog
           </DialogTrigger>
           <DialogContent
@@ -48,12 +53,15 @@ export function FeedbackExamples() {
             })
           }
         >
-          <Bell aria-hidden />
+          <BellIcon />
           Show toast
         </Button>
-        <Tooltip content="Tooltips explain a control on hover or focus.">
+        <Tooltip
+          describes
+          content="Tooltips explain a control on hover or focus."
+        >
           <Button variant="ghost" aria-label="Tooltip example">
-            <CircleHelp aria-hidden />
+            <CircleHelpIcon />
             Tooltip
           </Button>
         </Tooltip>

@@ -25,12 +25,12 @@ The browser calls the API directly at `NEXT_PUBLIC_API_BASE_URL`. If `API_PROXY_
 
 Better Auth sets an HTTP-only session cookie. Every `/api/v1/workspaces/:workspaceId` route needs it, and needs membership of that workspace:
 
-| Access   | Who                            |
-| -------- | ------------------------------ |
-| `public` | Anyone                         |
-| `read`   | Every member, viewers included |
-| `write`  | Owner, admin, member           |
-| `manage` | Owner, admin                   |
+| Access   | Who                  |
+| -------- | -------------------- |
+| `public` | Anyone               |
+| `read`   | Owner, admin, member |
+| `write`  | Owner, admin, member |
+| `manage` | Owner, admin         |
 
 A few actions ask for more, such as changing another person's time entry. A change also needs an allowed `Origin` header. A client that is not a browser would need a token-based session, which is not built yet.
 
